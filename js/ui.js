@@ -21,7 +21,7 @@
     const f = globalThis.ATLAS.f[name];
     if (!f) return '<span class="ibox" style="width:' + box + 'px;height:' + box + 'px"></span>';
     const wpn = name.indexOf('weapon_') === 0;
-    const chr = !wpn && f[2] === 16 && f[3] === 28;      // 캐릭터: 아래 정렬 + 머리 위 여백 잘라내기
+    const chr = !wpn && f[2] === 18 && f[3] === 30;      // 캐릭터: 아래 정렬 + 머리 위 여백 잘라내기
     let sc;
     if (wpn) sc = Math.min(box * 1.6 / (f[2] + f[3]), box / 14);
     else if (chr) sc = box / 20;
@@ -103,7 +103,7 @@
       D.UP_ORDER.forEach((k) => {
         const d = D.UP[k], L = s.up[k], max = L >= d.max;
         const b = max ? null : G.upBulk(k, mult);
-        h += '<div class="row"><div class="slot">' + ibox(d.icon, 28) + '<b class="lv">Lv.' + U.comma(L) + '</b></div>' +
+        h += '<div class="row' + (UI.flashKey === k ? ' flash' : '') + '"><div class="slot">' + ibox(d.icon, 28) + '<b class="lv">Lv.' + U.comma(L) + '</b></div>' +
           '<div class="rinfo"><div class="rname">' + d.name + '</div>' +
           '<div class="rval"><b>' + upValText(k, L) + '</b>' + (max ? '' : ARR + '<u>' + upValText(k, L + b.n) + '</u>') + '</div></div>' +
           (max ? '<button class="btn max">MAX</button>'
@@ -117,7 +117,7 @@
         '<button class="btn gray sm rowbtn' + (used ? '' : ' cant') + '" data-act="traitReset">초기화' + cost('ic_gem', D.TRAIT_RESET_COST) + '</button></div>';
       D.TRAIT_ORDER.forEach((k) => {
         const d = D.TRAITS[k], n = s.traits[k], max = n >= d.max;
-        h += '<div class="row"><div class="slot">' + ibox(d.icon, 28) + '<b class="lv">Lv.' + n + '</b></div>' +
+        h += '<div class="row' + (UI.flashKey === k ? ' flash' : '') + '"><div class="slot">' + ibox(d.icon, 28) + '<b class="lv">Lv.' + n + '</b></div>' +
           '<div class="rinfo"><div class="rname">' + d.name + '</div>' +
           '<div class="rval">' + d.desc + ' <u>+' + U.pct(Math.min(n, d.max) * d.per) + '</u> <em>(+' + U.pct(d.per) + '/pt)</em></div></div>' +
           (max ? '<button class="btn max sm">MAX</button>'
@@ -377,11 +377,19 @@
     h += '</div><p class="gsum">최고 등급 <b class="gname g' + hi + '">' + gname(hi) + '</b>' + (news ? ' · 신규 <b>' + news + '</b>종' : '') +
       (res.lvAfter > res.lvBefore ? '<br><b>소환 레벨 UP! Lv.' + res.lvAfter + '</b>' : '') + '</p>';
     const c = D.SUMMON_COST[list.length];
-    UI.modal({ key: 'summon', title: D.SUMMON[kind].name + ' 결과', body: h, silent: true,
-      foot: '<button class="btn gray" data-act="close">확인</button><button class="btn' + cant('gem', c) + '" data-act="summon" data-arg="' + kind + ':' + list.length + '"' + need('gem', c) + '><small>한 번 더</small>' + cost('ic_gem', c) + '</button>' });
-    const n = Math.min(list.length, 12);
-    for (let i = 0; i < n; i++) setTimeout(() => sfx(list[i].grade >= 3 ? 'card_hi' : 'card'), i * 50);
-    if (hi >= 3) setTimeout(() => sfx('jackpot'), list.length * 45 + 80);
+    const foot = '<button class="btn gray" data-act="close">확인</button><button class="btn' + cant('gem', c) + '" data-act="summon" data-arg="' + kind + ':' + list.length + '"' + need('gem', c) + '><small>한 번 더</small>' + cost('ic_gem', c) + '</button>';
+    // 상자가 덜컹거리다 열리는 연출 → 결과 공개
+    const token = (UI.summonToken = (UI.summonToken || 0) + 1);
+    UI.modal({ key: 'summon', title: D.SUMMON[kind].name, silent: true, noClose: true,
+      body: '<div class="chestbox">' + spr(hi >= 3 ? 'chest_f1' : 'chest_f0', 6) + '<p>' + (hi >= 4 ? '눈부신 빛이…!' : (hi >= 3 ? '엇, 뭔가 반짝인다!' : '두근두근…')) + '</p></div>' });
+    sfx('open');
+    setTimeout(() => {
+      if (UI.modalKey !== 'summon' || UI.summonToken !== token) return;
+      UI.modal({ key: 'summon', title: D.SUMMON[kind].name + ' 결과', body: h, silent: true, foot });
+      const n = Math.min(list.length, 12);
+      for (let i = 0; i < n; i++) setTimeout(() => sfx(list[i].grade >= 3 ? 'card_hi' : 'card'), i * 50);
+      if (hi >= 3) setTimeout(() => sfx('jackpot'), list.length * 45 + 80);
+    }, hi >= 3 ? 900 : 600);
   }
 
   // ============================================================ 팝업들
@@ -407,6 +415,7 @@
       ['치명타 확률', U.pct(C.critC)], ['치명타 피해', U.pct(C.critD)], ['공격 속도', C.aspd.toFixed(2) + '회/초'],
       ['최종 피해', '+' + U.pct(C.final - 1)], ['골드 획득', '+' + U.pct(C.goldMul - 1)], ['경험치 획득', '+' + U.pct(C.expMul - 1)],
       ['최고 스테이지', D.stageLabel(s.maxStage)], ['누적 처치', U.comma(s.cnt.kills)],
+      ['여신의 손길', U.comma(s.cnt.bless || 0) + '회'], ['총 방치 시간', U.time(s.idle.total)], ['최장 방치 기록', U.time(s.idle.longest)],
     ];
     UI.modal({ key: 'profile', title: '원정대 정보', body: '<div class="statbox">' + rows.map((r) => '<div>' + r[0] + '<b>' + r[1] + '</b></div>').join('') + '</div>', foot: '<button class="btn gray" data-act="close">확인</button>' });
   }
@@ -424,14 +433,26 @@
   }
   UI.showOffline = function (r, onClaim) {
     if (!(r.gold > 0)) return;
-    UI.offlineClaim = function () { G.gain(r); UI.offlineClaim = null; sfx('reward'); UI.closeModal(true); UI.dirty = true; if (onClaim) onClaim(); };
-    UI.modal({ key: 'offline', title: '방치 보상', noClose: true, silent: true,
-      body: '<div class="rays">' + ibox('ic_gold_big', 64) + '</div><p class="mtext">원정대가 <b>' + U.time(r.sec) + '</b> 동안<br>모아 온 전리품입니다.' + (r.sec >= D.OFFLINE_MAX ? '<br><small>방치 보상은 최대 12시간까지 쌓입니다.</small>' : '') + '</p>' +
+    UI.offlineClaim = function () { G.gain(r); UI.offlineClaim = null; sfx('reward'); UI.closeModal(true); UI.dirty = true; B.emote(B.hero, 'heart', 1.6); G.emit('say', 'hero', U.pick(B.LINES.back)); if (onClaim) onClaim(); };
+    // 방치한 시간에 따라 용사의 말투가 달라진다
+    const hrs = r.sec / 3600;
+    const letter = hrs >= 11.5 ? '…반나절이나 방치하시다니요.<br>그래도 여신님 몫은 챙겨 뒀어요. 흥.'
+      : hrs >= 4 ? '한참 안 오셔서 저희끼리 열심히 했어요.<br>칭찬해 주실 거죠?'
+        : hrs >= 1 ? '잠깐 자리 비우신 동안<br>이만큼 모아 뒀어요!'
+          : '금방 오셨네요!<br>그새 조금 벌어 뒀어요.';
+    UI.modal({ key: 'offline', title: '방치 일지', noClose: true, silent: true,
+      body: '<div class="rays">' + spr('knight_m_idle_f0', 3) + '</div><p class="mtext">여신님이 안 계신 <b>' + U.time(r.sec) + '</b> 동안…<br>' + letter + (r.sec >= D.OFFLINE_MAX ? '<br><small>방치 보상은 최대 12시간까지 쌓입니다.</small>' : '') + '</p>' +
         '<div class="rewards"><div class="rw">' + ibox('ic_gold', 32) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>' +
         '<div class="rw"><span class="ibox exp" style="width:32px;height:32px">EXP</span><b>' + U.fmt(r.exp) + '</b><span>경험치</span></div>' +
         (r.stone ? '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>' : '') + '</div>',
-      foot: '<button class="btn gold" data-act="offlineClaim">받기</button>' });
+      foot: '<button class="btn gold" data-act="offlineClaim">미안, 고마워! (받기)</button>' });
     sfx('welcome');
+  };
+  /** 처음 시작할 때 한 번: 용사들의 편지 */
+  UI.showIntro = function () {
+    UI.modal({ key: 'intro', title: '용사들의 편지', noClose: true, silent: true,
+      body: '<div class="rays">' + spr('knight_m_idle_f0', 3) + '</div><p class="mtext" style="text-align:left;padding:0 6px">여신님께.<br><br>용사로 소환해 놓으시고는<br>벌써 사흘째 소식이 없으시네요…<br><br>기다리다 지쳐서 저희끼리 먼저 출발합니다.<br>가끔이라도 들여다봐 주세요.<br><b>화면을 눌러 주시면 힘이 날 거예요.</b><br><br><span style="float:right">— 방치된 용사 일동</span></p>',
+      foot: '<button class="btn gold" data-act="introOk">미안! 이제 볼게</button>' });
   };
   function showDungeonResult(e) {
     const def = D.DUNGEONS[e.type];
@@ -453,6 +474,7 @@
   function renderPanel() {
     $('panel-body').innerHTML = RENDER[UI.tab]();
     UI.dirty = false;
+    UI.flashKey = null;
     reapplyPressed();
   }
   let navSig = '';
@@ -612,18 +634,18 @@
     nav(arg) {
       const n = D.NAV.find((x) => x.key === arg);
       if (!G.unlocked(n.unlock)) return fail(lockText(n.unlock));
-      if (UI.tab !== arg) { UI.tab = arg; $('panel').scrollTop = 0; }
+      if (UI.tab !== arg) { UI.tab = arg; $('panel').scrollTop = 0; const pb = $('panel-body'); pb.classList.remove('swap'); void pb.offsetWidth; pb.classList.add('swap'); }
       UI.dirty = true; renderNav(); sfx('tab');
     },
     sub(arg) { const p = arg.split(':'); UI.sub[p[0]] = p[1]; UI.dirty = true; sfx('tab'); },
     mult(arg) { S().opt.mult = arg === 'max' ? 'max' : +arg; UI.dirty = true; sfx('tab'); },
     up(k) {
       const n = A.upgradeN(k, S().opt.mult || 1);
-      if (n) { sfx('upgrade'); UI.dirty = true; return true; }
+      if (n) { sfx('upgrade'); UI.flashKey = k; UI.dirty = true; return true; }
       if (S().up[k] < D.UP[k].max) fail('골드가 부족합니다');
       return false;
     },
-    trait(arg) { const p = arg.split(':'); if (A.trait(p[0], +p[1])) { sfx('upgrade'); UI.dirty = true; return true; } fail(S().tp > 0 ? '더 올릴 수 없습니다' : '특성 포인트가 없습니다'); return false; },
+    trait(arg) { const p = arg.split(':'); if (A.trait(p[0], +p[1])) { sfx('upgrade'); UI.flashKey = p[0]; UI.dirty = true; return true; } fail(S().tp > 0 ? '더 올릴 수 없습니다' : '특성 포인트가 없습니다'); return false; },
     traitReset() { if (A.traitReset()) { sfx('confirm'); UI.toast('특성을 초기화했습니다'); UI.dirty = true; } else fail('초기화할 수 없습니다'); },
     gearSel(arg) { const p = arg.split(':'); openGear(p[0], +p[1]); },
     equip(arg) { const p = arg.split(':'); if (A.equip(p[0], +p[1])) { sfx('equip'); UI.toast(gearName(p[0], +p[1]) + ' 장착', 'good'); UI.dirty = true; refreshModal(); } },
@@ -680,7 +702,8 @@
     autoboss() { const s = S(); s.autoBoss = !s.autoBoss; sfx('click'); UI.toast(s.autoBoss ? '보스 자동 도전 켜짐' : '보스 자동 도전 꺼짐'); },
     autoskill() { const s = S(); s.skills.auto = !s.skills.auto; sfx('click'); },
     speed() { const s = S(); s.opt.speed = s.opt.speed === 1 ? 1.5 : (s.opt.speed === 1.5 ? 2 : 1); sfx('click'); },
-    buff(k) { if (A.buff(k)) { sfx('buff'); UI.toast((k === 'atk' ? '공격력 2배' : '골드 획득 2배') + ' · ' + (D.BUFF_DUR / 60) + '분', 'good'); } else UI.toast('버프가 적용 중입니다'); },
+    buff(k) { if (A.buff(k)) { sfx('buff'); B.emote(B.hero, 'hearts', 1.4); UI.toast('여신의 가호 · ' + (k === 'atk' ? '공격력 2배' : '골드 획득 2배') + ' (' + (D.BUFF_DUR / 60) + '분)', 'good'); } else UI.toast('가호가 이미 적용 중입니다'); },
+    bless() { B.bless(); },
     slot(i) {
       const s = S(), key = s.skills.slots[+i];
       if (+i >= G.skillSlotsOpen()) return fail(lockText(D.SKILL_SLOT_UNLOCK[+i]));
@@ -689,8 +712,9 @@
     },
     leave() { B.leaveDungeon(); },
     offlineClaim() { if (UI.offlineClaim) UI.offlineClaim(); },
+    introOk() { S().introSeen = true; sfx('confirm'); UI.closeModal(true); B.emote(B.hero, 'hearts', 1.8); G.emit('say', 'hero', '여신님이다!! 드디어!'); G.save(); },
     close() { UI.closeModal(); },
-    backdrop(arg, el, ev) { if (ev.target === el && UI.modalKey !== 'offline') UI.closeModal(); },
+    backdrop(arg, el, ev) { if (ev.target === el && UI.modalKey !== 'offline' && UI.modalKey !== 'intro' && $('mfoot')) UI.closeModal(); },
   };
   function bump(id) { const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 
@@ -762,10 +786,28 @@
       UI.dirty = true;
     });
     G.on('boss', (name, chapter) => { UI.banner(chapter ? 'CHAPTER BOSS' : 'BOSS', 'red', name); G.Audio.music('bgm_boss'); });
-    G.on('stage', () => { G.Audio.music('bgm_main'); });
+    G.on('stage', () => { G.Audio.music('bgm_main'); const sp = document.querySelector('.stage-plate'); sp.classList.remove('bump'); void sp.offsetWidth; sp.classList.add('bump'); });
+    // 말풍선
+    const timers = {};
+    G.on('say', (who, text) => {
+      const el = $(who === 'boss' ? 'bubble-boss' : 'bubble-hero');
+      const sc = G.R.scale(), fh = $('field').clientHeight;
+      if (who === 'boss') {
+        if (!B.boss) return;
+        el.style.right = '50px'; el.style.left = 'auto';
+        el.style.top = '62px'; el.style.bottom = 'auto';
+      } else {
+        el.style.left = Math.max(4, B.hero.x * sc - 20) + 'px';
+        el.style.bottom = (fh - (B.hero.y - 34) * sc + 6) + 'px';
+      }
+      el.textContent = text;
+      el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+      clearTimeout(timers[who]);
+      timers[who] = setTimeout(() => el.classList.remove('on'), 2600);
+    });
     G.on('bossfail', (why) => { UI.banner('도전 실패', 'red', why === 'time' ? '시간 초과 — 더 강해져서 다시 도전하세요' : '쓰러졌습니다 — 체력을 강화하세요'); UI.dirty = true; });
     G.on('retreat', () => { UI.banner('후퇴', 'blue', '체력을 강화한 뒤 다시 도전하세요'); UI.dirty = true; });
-    G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 32, 'LEVEL UP!', 'level'); sfx('levelup'); if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
+    G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, 'LEVEL UP!', 'level'); B.levelFx(); sfx('levelup'); if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
     G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : 'Lv.' + lv); G.Audio.music('bgm_boss'); });
     G.on('dungeonEnd', (e) => { showDungeonResult(e); UI.dirty = true; });
     G.on('cast', (key) => { const i = S().skills.slots.indexOf(key), el = $('ss-' + i); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } });
@@ -778,7 +820,9 @@
       el.innerHTML = ibox(el.getAttribute('data-ico'), size);
     });
     $('avatar-spr').outerHTML = spr('knight_m_idle_f0', 2);
+    $('btn-daily').querySelector('em').textContent = '미션';
     $('title-party').innerHTML = ['lizard_m', 'wizzard_m', 'knight_m', 'elf_f', 'wizzard_f'].map((k) => spr(k + '_idle_f0', k === 'knight_m' ? 5 : 4)).join('');
+    $('title-back').innerHTML = ['tt_16', 'tt_4', 'tp_16', 'tt_15', 'tt_28', 'tt_16'].map((k, i) => spr(k, i % 2 ? 4 : 5)).join('');
     let pips = '';
     for (let i = 0; i < D.KILLS_PER_STAGE; i++) pips += '<i></i>';
     $('pips').innerHTML = pips + '<em>BOSS</em>';

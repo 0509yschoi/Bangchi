@@ -6,6 +6,7 @@
       --ox72   <0x72 DungeonTilesetII frames 폴더> \
       --dcss   <crawl-tiles releases/Nov-2015 폴더> \
       --kenney <Kenney Audio 폴더> \
+      --kenney2d <Kenney "2D assets" 폴더 (Tiny Town · Tiny Ski · Pixel Platformer · Emote Pack)> \
       --font   <Galmuri 서브셋 woff2 폴더> \
       --out    <저장소 루트>
 
@@ -26,6 +27,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--ox72', required=True)
 ap.add_argument('--dcss', required=True)
 ap.add_argument('--kenney', required=True)
+ap.add_argument('--kenney2d', required=True)
 ap.add_argument('--font', required=True)
 ap.add_argument('--out', required=True)
 A = ap.parse_args()
@@ -131,6 +133,28 @@ def set_hue(deg, sat_mul=1.0, sat_min=0.0, val=1.0):
     return fn
 
 
+OUTLINE = (63, 38, 49, 255)     # Kenney Tiny 시리즈와 같은 외곽선 색
+
+
+def outline(im, color=OUTLINE):
+    """1px 외곽선을 둘러 밝은 배경에서도 또렷하게 (캔버스는 사방 1px 씩 커진다)."""
+    w, h = im.size
+    out = Image.new('RGBA', (w + 2, h + 2), (0, 0, 0, 0))
+    out.paste(im, (1, 1))
+    src = out.copy().load()
+    px = out.load()
+    for y in range(h + 2):
+        for x in range(w + 2):
+            if src[x, y][3] > 40:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < w + 2 and 0 <= ny < h + 2 and src[nx, ny][3] > 40:
+                    px[x, y] = color
+                    break
+    return out
+
+
 # ---------------------------------------------------------------- 0x72 characters
 HEROES = ['knight_m', 'knight_f', 'elf_m', 'elf_f', 'wizzard_m', 'wizzard_f', 'lizard_m', 'lizard_f']
 MONSTERS = ['tiny_zombie', 'goblin', 'imp', 'skelet', 'muddy', 'swampy', 'zombie', 'ice_zombie',
@@ -196,6 +220,9 @@ for n in ['flask_big_red', 'flask_big_blue', 'flask_big_green', 'flask_big_yello
           'ui_heart_full', 'ui_heart_half', 'ui_heart_empty']:
     sprites[n] = ox(n)
 
+for _k in list(sprites):
+    sprites[_k] = outline(sprites[_k])
+
 # ---------------------------------------------------------------- themed dungeon tiles
 TILES = ['floor_1', 'floor_2', 'floor_3', 'floor_4', 'floor_5', 'floor_6', 'floor_7', 'floor_8',
          'wall_mid', 'wall_top_mid', 'wall_hole_1', 'wall_hole_2', 'wall_goo', 'wall_goo_base',
@@ -217,7 +244,11 @@ THEMES = [
     ((80, 55, 135), 0.58, 0.82),              # 6 공허의 회랑
     ((195, 155, 70), 0.45, 1.05),             # 7 황금 신전
 ]
+DUNGEON_THEMES = (2, 6, 7)     # 던전 콘텐츠(광산 · 탑 · 황금 던전)에서만 사용
 for ti, th in enumerate(THEMES):
+    if ti not in DUNGEON_THEMES:
+        continue
+
     def themed(im, name):
         if th is None:
             return im
@@ -230,6 +261,71 @@ for ti, th in enumerate(THEMES):
     for t in ANIM_TILES:
         for i in range(3):
             sprites[f't{ti}_{t}_f{i}'] = themed(ox(f'{t}_anim_f{i}'), t)
+
+# ---------------------------------------------------------------- 야외 타일 (Kenney Tiny Town / Tiny Ski, 16x16)
+K2 = A.kenney2d
+
+
+def sheet_tiles(path, size):
+    im = load(path)
+    cols = im.width // size
+    return lambda i: im.crop(((i % cols) * size, (i // cols) * size, (i % cols) * size + size, (i // cols) * size + size))
+
+
+def keep_dark(fn, vmin=0.32):
+    """외곽선 같은 어두운 색은 건드리지 않고 나머지만 재색칠."""
+    def g(r, gg, b):
+        if max(r, gg, b) / 255.0 < vmin:
+            return r, gg, b
+        return fn(r, gg, b)
+    return g
+
+
+def only_hue(lo, hi, fn):
+    """색상(hue)이 lo~hi 도 사이인 색만 재색칠."""
+    def g(r, gg, b):
+        h, s_, v = colorsys.rgb_to_hsv(r / 255, gg / 255, b / 255)
+        if s_ > 0.15 and lo <= h * 360 <= hi and v > 0.3:
+            return fn(r, gg, b)
+        return r, gg, b
+    return g
+
+
+tt = sheet_tiles(os.path.join(K2, 'Tiny Town', 'Tilemap', 'tilemap_packed.png'), 16)
+sk = sheet_tiles(os.path.join(K2, 'Tiny Ski', 'Tilemap', 'tilemap_packed.png'), 16)
+GROUND = [0, 1, 2, 12, 13, 14, 24, 25, 26, 36, 37, 38, 39, 40, 41, 42, 43]
+FOLIAGE = [4, 5, 6, 7, 8, 16, 17, 18, 19, 20, 28, 30, 31, 32]
+for i in range(108):
+    sprites[f'tt_{i}'] = tt(i)
+pink = only_hue(70, 170, hue_shift(215, 0.8, 1.12))                  # 초록 잎 → 벚꽃
+sand = only_hue(70, 170, set_hue(44, 0.62, 0.3, 1.16))               # 풀 → 모래
+snow_g = only_hue(70, 170, lambda r, g, b: (236, 244, 252) if g > 170 else (206, 224, 240))
+snow_d = only_hue(10, 45, lambda r, g, b: tuple(min(255, v) for v in colorize((150, 190, 235), 0.9, 1.05)(r, g, b)))
+for i in FOLIAGE:
+    sprites[f'tp_{i}'] = map_colors(tt(i), pink)
+for i in GROUND:
+    sprites[f'ts_{i}'] = map_colors(tt(i), sand)
+    sprites[f'tw_{i}'] = map_colors(map_colors(tt(i), snow_g), snow_d)
+for i in (0, 5, 6, 7, 12, 17, 18, 19, 30, 31, 69, 81):
+    sprites[f'sk_{i}'] = sk(i)
+
+# 먼 배경 실루엣 (Kenney Pixel Platformer backgrounds, 24x24) — 하늘색은 투명하게 빼서 직접 그린 하늘과 겹친다
+bgt = sheet_tiles(os.path.join(K2, 'Pixel Platformer', 'Tilemap', 'tilemap-backgrounds_packed.png'), 24)
+for key, idxs in (('a', (8, 9, 10, 11)), ('b', (12, 13)), ('c', (14, 15))):
+    for n, i in enumerate(idxs):
+        im = bgt(i)
+        sky = im.getpixel((0, 0))
+        px = im.load()
+        for yy in range(24):
+            for xx in range(24):
+                if px[xx, yy] == sky:
+                    px[xx, yy] = (0, 0, 0, 0)
+        sprites[f'far_{key}_{n}'] = im
+
+# 이모티콘 말풍선 (Kenney Emote Pack, pixel style 3)
+for e in ('alert', 'exclamation', 'exclamations', 'heart', 'hearts', 'star', 'stars', 'anger', 'drop', 'drops',
+          'music', 'sleep', 'laugh', 'faceHappy', 'faceAngry', 'faceSad', 'idea', 'question', 'swirl', 'cash'):
+    sprites[f'em_{e}'] = outline(load(os.path.join(K2, 'Emote Pack', 'PNG', 'Pixel', 'Style 3', f'emote_{e}.png')))
 
 # ---------------------------------------------------------------- DCSS icons (32x32)
 ARMOR = [
@@ -388,25 +484,32 @@ print(f'atlas {W}x{H}, {len(frames)} frames')
 
 # ---------------------------------------------------------------- app icons
 def app_icon(size):
+    """밝은 하늘 + 풀밭 위의 용사."""
     bg = Image.new('RGBA', (size, size), (0, 0, 0, 255))
     px = bg.load()
+    horizon = int(size * 0.72)
     for yy in range(size):
         for xx in range(size):
-            t = yy / size
-            d = ((xx - size / 2) ** 2 + (yy - size * 0.55) ** 2) ** 0.5 / (size * 0.75)
-            g = max(0.0, 1 - d)
-            px[xx, yy] = (int(22 + 60 * g + 10 * t), int(24 + 50 * g), int(44 + 90 * g), 255)
+            if yy < horizon:
+                t = yy / horizon
+                px[xx, yy] = (int(61 + (205 - 61) * t), int(168 + (243 - 168) * t), int(245 + (255 - 245) * t), 255)
+            elif yy < horizon + max(2, size // 48):
+                px[xx, yy] = (63, 38, 49, 255)
+            else:
+                px[xx, yy] = (132, 206, 110, 255) if (yy - horizon) < size * 0.06 else (116, 193, 96, 255)
     hero = sprites['knight_m_idle_f0']
-    hb = hero.getbbox()
-    hero = hero.crop(hb)
-    sc = max(1, int(size * 0.62 / hero.height))
+    hero = hero.crop(hero.getbbox())
+    sc = max(1, int(size * 0.56 / hero.height))
     hero = hero.resize((hero.width * sc, hero.height * sc), Image.NEAREST)
     sw = sprites['weapon_19'].rotate(-28, resample=Image.NEAREST, expand=True)
     sw = sw.resize((sw.width * sc, sw.height * sc), Image.NEAREST)
     hx = (size - hero.width) // 2 - sc * 2
-    hy = int(size * 0.2)
-    bg.paste(sw, (hx + hero.width - sc * 4, hy - sc * 3), sw)
+    hy = horizon - hero.height + sc * 2
+    bg.paste(sw, (hx + hero.width - sc * 5, hy - sc * 2), sw)
     bg.paste(hero, (hx, hy), hero)
+    em = sprites['em_hearts']
+    em = em.resize((em.width * sc // 2 * 2 // 2, em.height * sc // 2 * 2 // 2), Image.NEAREST)
+    bg.paste(em, (hx + hero.width - sc, max(2, hy - em.height + sc * 2)), em)
     return bg
 
 

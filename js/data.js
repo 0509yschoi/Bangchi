@@ -4,6 +4,7 @@
   const D = (G.D = {});
 
   D.TITLE = '방치 원정대';
+  D.TAGLINE = '여신님이 깜빡한 용사들';
   D.SAVE_KEY = 'bangchi_save_v1';
 
   // ------------------------------------------------------------ 등급
@@ -200,26 +201,27 @@
     necro_gold: { name: '신전 사제', hp: 0.9, atk: 1.3, spd: 34, ranged: 'dart' },
     zombie_dark: { name: '망자', hp: 1.2, atk: 1, spd: 32 },
     mimic: { name: '황금 미믹', hp: 1, atk: 0.6, spd: 36, frames: 3, noRun: true },
-    big_zombie: { name: '감옥의 간수', big: true },
-    ogre: { name: '늪지 오우거', big: true },
+    big_zombie: { name: '잠꾸러기 거인', big: true },
+    ogre: { name: '숲지기 오우거', big: true },
     ogre_red: { name: '족장 그롬', big: true },
-    big_zombie_dark: { name: '묘지기', big: true },
+    big_zombie_dark: { name: '달빛 거인', big: true },
     ogre_frost: { name: '서리 거인', big: true },
-    big_demon: { name: '화염 군주', big: true },
-    big_demon_void: { name: '공허의 군주', big: true },
+    big_demon: { name: '노을 대장', big: true },
+    big_demon_void: { name: '꽃샘 대마왕', big: true },
     ogre_gold: { name: '황금 골렘', big: true },
     big_demon_frost: { name: '빙결의 군주', big: true },
   };
 
+  // theme: 야외 배경 번호 (render.js 의 SCENES)
   D.CHAPTERS = [
-    { name: '버려진 지하 감옥', theme: 0, mobs: ['tiny_zombie', 'goblin', 'imp'], boss: 'big_zombie' },
-    { name: '이끼 낀 수로', theme: 1, mobs: ['muddy', 'swampy', 'zombie'], boss: 'ogre' },
-    { name: '오크 요새', theme: 2, mobs: ['masked_orc', 'orc_warrior', 'orc_shaman'], boss: 'ogre_red' },
-    { name: '망자의 묘지', theme: 3, mobs: ['skelet', 'zombie_dark', 'necromancer'], boss: 'big_zombie_dark' },
-    { name: '얼어붙은 회랑', theme: 4, mobs: ['ice_zombie', 'skelet_ice', 'wogol'], boss: 'ogre_frost' },
-    { name: '불타는 심연', theme: 5, mobs: ['imp', 'chort', 'goblin_red'], boss: 'big_demon' },
-    { name: '공허의 회랑', theme: 6, mobs: ['imp_void', 'chort_void', 'wogol_void'], boss: 'big_demon_void' },
-    { name: '황금 신전', theme: 7, mobs: ['skelet_gold', 'orc_gold', 'necro_gold'], boss: 'ogre_gold' },
+    { name: '햇살 마을', theme: 0, mobs: ['tiny_zombie', 'goblin', 'imp'], boss: 'big_zombie' },
+    { name: '초록 숲', theme: 1, mobs: ['muddy', 'swampy', 'zombie'], boss: 'ogre' },
+    { name: '단풍 고개', theme: 2, mobs: ['masked_orc', 'orc_warrior', 'orc_shaman'], boss: 'ogre_red' },
+    { name: '달빛 언덕', theme: 6, mobs: ['skelet', 'zombie_dark', 'necromancer'], boss: 'big_zombie_dark' },
+    { name: '눈꽃 마을', theme: 4, mobs: ['ice_zombie', 'skelet_ice', 'wogol'], boss: 'ogre_frost' },
+    { name: '노을 평원', theme: 5, mobs: ['imp', 'chort', 'goblin_red'], boss: 'big_demon' },
+    { name: '벚꽃 언덕', theme: 7, mobs: ['imp_void', 'chort_void', 'wogol_void'], boss: 'big_demon_void' },
+    { name: '황금 사막', theme: 3, mobs: ['skelet_gold', 'orc_gold', 'necro_gold'], boss: 'ogre_gold' },
   ];
   D.STAGES_PER_CHAPTER = 20;
   D.KILLS_PER_STAGE = 10;
@@ -339,6 +341,7 @@
     { k: 'summon', n: 11, r: 100, text: '소환 11회' },
     { k: 'skill', n: 30, r: 100, text: '스킬 30회 사용' },
     { k: 'dungeon', n: 2, r: 100, text: '던전 2회 입장' },
+    { k: 'bless', n: 50, r: 100, text: '여신의 손길 50회 (전투 화면 터치)' },
   ];
   D.DAILY_BONUS = 300;
 

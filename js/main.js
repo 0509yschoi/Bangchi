@@ -46,6 +46,9 @@
     if (sec < 60) return;
     G.dailyTick();
     G.calc();
+    const idle = G.S.idle;
+    idle.total += Math.min(sec, 30 * 86400); idle.times++;
+    if (sec > idle.longest) idle.longest = Math.min(sec, 30 * 86400);
     UI.showOffline(G.offlineReward(sec));
   }
 
@@ -57,7 +60,7 @@
     setTimeout(() => { $('title').style.display = 'none'; }, 500);
     running = true;
     G.S.seenTitle = true;
-    if (pendingOffline) { grantOffline(pendingOffline); pendingOffline = 0; }
+    if (pendingOffline >= 60) { grantOffline(pendingOffline); pendingOffline = 0; } else if (!G.S.introSeen) UI.showIntro();
   }
 
   function boot() {
@@ -76,7 +79,7 @@
 
     R.init($('cv'), () => {
       layout();
-      $('title-start').textContent = '화면을 터치하여 시작';
+      $('title-start').textContent = '용사들 보러 가기 ▶';
       $('title').addEventListener('click', start);
     });
 

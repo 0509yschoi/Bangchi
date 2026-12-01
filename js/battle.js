@@ -3,9 +3,9 @@
   'use strict';
   const D = G.D, U = G.U;
 
-  const HERO_X = 52, HERO_Y = 70, ENGAGE = 50, SCROLL_SPD = 48;
-  const LANES = [69, 64, 75, 60, 79];
-  const ALLY_POS = [[36, 76], [22, 64], [9, 77]];
+  const HERO_X = 52, HERO_Y = 72, ENGAGE = 50, SCROLL_SPD = 48;
+  const LANES = [71, 66, 77, 62, 82];
+  const ALLY_POS = [[36, 79], [22, 66], [9, 80]];
 
   const B = (G.B = {
     viewW: 136, H: 88,
@@ -14,7 +14,7 @@
     hero: null, allies: [], mobs: [], projs: [], fx: [], texts: [], coins: [], timers: [],
     kills: 0, scroll: 0, timeLeft: 0, timeMax: 0, boss: null, dg: null,
     cd: {}, buff: { berserk: 0, haste: 0 },
-    shake: 0, flash: 0, spawnT: 0, pendingBoss: 0, nextId: 1,
+    shake: 0, flash: 0, spawnT: 0, pendingBoss: 0, nextId: 1, hitStop: 0, chatT: 9,
     HERO_X, HERO_Y,
   });
 
@@ -26,10 +26,10 @@
 
   // ------------------------------------------------------------ 초기화
   B.init = function () {
-    B.hero = { x: HERO_X, y: HERO_Y, hp: G.C.hp, state: 'run', atkT: 0.3, swingT: -1, swingDur: 0.2, hitDone: true, hurtT: 0, deadT: 0, animT: 0, lunge: 0 };
+    B.hero = { x: HERO_X, y: HERO_Y, hp: G.C.hp, state: 'run', atkT: 0.3, swingT: -1, swingDur: 0.2, hitDone: true, hurtT: 0, deadT: 0, animT: 0, lunge: 0, dustT: 0, swingN: 0, emote: null, lowHp: false };
     B.mobs.length = 0; B.projs.length = 0; B.fx.length = 0; B.texts.length = 0; B.coins.length = 0; B.timers.length = 0;
     B.mode = 'stage'; B.kills = 0; B.boss = null; B.dg = null; B.pendingBoss = 0;
-    B.theme = D.chapterOf(G.S.stage).theme;
+    B.theme = 'o' + D.chapterOf(G.S.stage).theme;
     B.spawnT = 0.4;
     B.syncAllies();
   };
@@ -42,7 +42,7 @@
       const key = slots[i];
       if (!key) continue;
       const prev = old.find((a) => a.key === key);
-      B.allies.push({ key, def: D.ALLIES[key], slot: i, x: ALLY_POS[i][0], y: ALLY_POS[i][1], t: prev ? prev.t : 0.3 + i * 0.2, shootT: 1, animT: i * 0.37 });
+      B.allies.push({ key, def: D.ALLIES[key], slot: i, x: ALLY_POS[i][0], y: ALLY_POS[i][1], t: prev ? prev.t : 0.3 + i * 0.2, shootT: 1, animT: i * 0.37, emote: null });
     }
   };
 
@@ -62,6 +62,43 @@
     }
   }
   function after(t, fn) { B.timers.push({ t, fn }); }
+  /** 머리 위 이모티콘 말풍선 */
+  function emote(who, name, life) { if (B.fxOn && who) who.emote = { n: name, t: 0, life: life || 1.4 }; }
+  B.emote = emote;
+  function say(who, lines) { if (B.fxOn) G.emit('say', who, U.pick(lines)); }
+  function stars(x, y, n, color, big) {
+    if (!B.fxOn) return;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.283, d = U.rand(2, big ? 12 : 7);
+      fx({ k: 'star', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, r: U.rand(big ? 4 : 2.5, big ? 8 : 5), life: U.rand(0.16, 0.28), color: color || '#fff6a8', rot: Math.random() * 1.5 });
+    }
+  }
+  const CONFETTI = ['#ff6b7f', '#ffd23f', '#6fd451', '#5bb8ff', '#c48aff', '#ffffff'];
+  B.confetti = function (n) {
+    if (!B.fxOn) return;
+    for (let i = 0; i < (n || 36); i++) {
+      fx({ k: 'part', x: U.rand(0, B.viewW), y: U.rand(-14, 4), vx: U.rand(-18, 18), vy: U.rand(20, 70), g: 70, life: U.rand(0.9, 1.6), color: U.pick(CONFETTI), size: Math.random() < 0.5 ? 2 : 3, spin: true });
+    }
+  };
+  B.levelFx = function () {
+    const h = B.hero;
+    fx({ k: 'pillar', x: h.x, y: h.y, life: 0.6 });
+    fx({ k: 'ring', x: h.x, y: h.y - 3, r0: 4, r1: 30, life: 0.45, color: '#fff3a0' });
+    stars(h.x, h.y - 16, 8, '#fff3a0', true);
+    emote(h, 'star', 1.6);
+  };
+  // 용사들은 자기들을 소환해 놓고 깜빡한 '여신님'(= 플레이어)에게 말을 건다
+  const LINES = {
+    idle: ['여신님, 보고 계시죠?', '또 폰만 보시는 거 아니죠…?', '방치돼도 괜찮아요. 익숙하니까…', '저희끼리도 잘해요! 진짜예요!', '여신님 간식 드시러 가셨나…', '소환만 해 놓고… 흥.', '오늘은 몇 시간 방치하실 거예요?', '가끔 쓰다듬어 주셔도 되는데…', '골드는 제가 벌게요, 여신님은 쉬세요', '레벨 오르면 칭찬해 주실 거죠?', '여신님 없이도 씩씩하게!', '방치가 체질이 되어 버렸어…', '화면 한 번만 눌러 주세요, 네?'],
+    boss: ['여신님! 지금은 좀 봐 주세요!', '크다…! 가호가 필요해요!', '쫄지 마, 방치된 용사의 저력!'],
+    bossSay: ['여신에게 버림받은 녀석들이군!', '주인 없는 용사 따위!', '너희 여신은 자러 갔다던데?', '여긴 못 지나간다!'],
+    bossReply: ['버, 버림받은 거 아니거든!', '잠깐 깜빡하신 것뿐이야!', '여신님은 바쁘신 거라고!'],
+    clear: ['여신님, 방금 거 보셨죠?!', '칭찬은… 나중에 몰아서 받을게요', '해냈다! 방치의 힘!', '다음으로 가요!'],
+    fail: ['으악… 여신님, 조금만 도와주세요…', '강해져서 다시 올게요…', '이건 방치 탓이에요, 흥!'],
+    bless: ['헤헤, 여신님 손길이다!', '역시 보고 계셨군요!', '가호 감사합니다!', '힘이 나요!', '더, 더 해 주세요!', '오늘은 방치 아니네요!'],
+    back: ['여신님! 돌아오셨군요!', '어디 갔다 오셨어요…?', '기다렸어요!'],
+  };
+  B.LINES = LINES;
   function mobCenter(m) { return [m.x, m.y - m.h * m.scale * 0.5]; }
 
   // ------------------------------------------------------------ 몬스터 생성
@@ -75,7 +112,7 @@
       x: opt.x, y: opt.y, w: sz[0], h: sz[1], scale,
       hp: 1, maxHp: 1, atk: 1,
       spd: (def.spd || 30) * (opt.boss ? 0.8 : 1), state: 'walk', atkT: U.rand(0.3, 0.9), atkInt: opt.boss ? 1.5 : 1.3,
-      deadT: 0, hitT: 0, kb: 0, lungeT: 1, freezeT: 0, animT: Math.random(),
+      deadT: 0, hitT: 0, kb: 0, lungeT: 1, freezeT: 0, animT: Math.random(), sq: 0, emote: null, tvx: 0, tvy: 0, spin: 0,
       boss: !!opt.boss, ranged: def.ranged || null, rank: 0,
       goldMul: opt.goldMul === undefined ? 1 : opt.goldMul, stage,
     };
@@ -120,7 +157,7 @@
   // ------------------------------------------------------------ 스테이지 흐름
   B.startStage = function () {
     B.mode = 'stage'; B.boss = null; B.dg = null; B.pendingBoss = 0;
-    B.theme = D.chapterOf(G.S.stage).theme;
+    B.theme = 'o' + D.chapterOf(G.S.stage).theme;
     B.spawnT = 0.3;
     G.emit('stage');
   };
@@ -152,6 +189,10 @@
     }
     B.shake = 0.35;
     sfx('boss');
+    emote(B.hero, 'exclamation', 1.3);
+    const bossRef = B.boss;
+    after(0.9, () => { if (B.boss === bossRef) { emote(bossRef, 'anger', 1.5); say('boss', LINES.bossSay); } });
+    after(3.7, () => { if (B.boss === bossRef && B.hero.state !== 'dead') say('hero', Math.random() < 0.6 ? LINES.bossReply : LINES.boss); });
     G.emit('boss', B.boss.name, chapterBoss);
   }
 
@@ -167,11 +208,15 @@
     }
     G.gain(reward);
     G.count('boss');
-    const prevTheme = B.theme;
+    const prevTheme = D.chapterOf(S.stage).theme;
     S.stage++;
     B.kills = 0;
     B.hero.hp = G.C.hp;
     sfx('clear');
+    B.confetti(chapterBoss ? 70 : 30);
+    emote(B.hero, U.pick(['heart', 'music', 'laugh', 'star']), 1.6);
+    for (const a of B.allies) if (Math.random() < 0.6) emote(a, U.pick(['music', 'laugh', 'heart']), 1.4);
+    if (chapterBoss || Math.random() < 0.3) say('hero', LINES.clear);
     G.emit('stageclear', { stage: S.stage - 1, first, reward, chapterBoss, newChapter: D.chapterOf(S.stage).theme !== prevTheme });
     B.startStage();
     B.spawnT = 1.0;
@@ -183,6 +228,8 @@
     clearMobs(true);
     B.hero.hp = G.C.hp; B.hero.state = 'run'; B.hero.deadT = 0;
     sfx('fail');
+    emote(B.hero, 'drops', 1.8);
+    say('hero', LINES.fail);
     G.emit('bossfail', reason);
     B.startStage();
     B.spawnT = 1.2;
@@ -197,7 +244,7 @@
     B.mode = 'dungeon'; B.pendingBoss = 0;
     B.dg = { type, lv, stage: def.stageOf(lv), total: 0, spawned: 0, killed: 0 };
     B.timeMax = B.timeLeft = def.time;
-    B.theme = def.theme;
+    B.theme = 'd' + def.theme;
     B.hero.hp = G.C.hp;
     G.count('dg_enter');
     if (type === 'gold') {
@@ -273,8 +320,11 @@
     opt = opt || {};
     m.hp -= d.dmg;
     m.hitT = 0.12;
-    if (!m.boss) m.kb = Math.min(4, m.kb + (d.crit ? 3 : 1.5));
+    m.sq = 0.16;
+    if (!m.boss) m.kb = Math.min(5, m.kb + (d.crit ? 3.5 : 1.8));
     const c = mobCenter(m);
+    if (!opt.noSpark) stars(c[0], c[1], d.crit ? 3 : 1, d.crit ? '#ffe45c' : (opt.color || '#ffffff'), d.crit);
+    if (d.crit && !opt.quiet) B.hitStop = Math.max(B.hitStop, 0.05);
     B.text(m.x, m.y - m.h * m.scale - 3, U.fmt(Math.max(1, d.dmg)), d.crit ? 'crit' : (opt.style || 'dmg'));
     if (d.crit && !opt.quiet) { B.shake = Math.max(B.shake, 0.12); }
     if (!opt.noSpark) particles(c[0], c[1], d.crit ? 6 : 3, opt.color || '#fff3c4', 55, 0.3);
@@ -284,7 +334,10 @@
   function killMob(m) {
     const S = G.S, C = G.C;
     m.state = 'dead'; m.deadT = 0; m.hp = 0;
+    m.tvx = m.boss ? 14 : U.rand(34, 70); m.tvy = m.boss ? -40 : -U.rand(70, 120); m.spin = m.boss ? 2 : U.rand(7, 13);
     const c = mobCenter(m);
+    stars(c[0], c[1], m.boss ? 14 : 4, '#fff6a8', m.boss);
+    if (m.boss) B.hitStop = Math.max(B.hitStop, 0.3);
     if (B.fxOn) {
       fx({ k: 'puff', x: c[0], y: c[1], r: 7 * m.scale, life: 0.4, seed: Math.random() * 6 });
       particles(c[0], c[1], m.boss ? 26 : 7, '#ffffff', m.boss ? 110 : 70, 0.5);
@@ -325,6 +378,7 @@
     h.hp -= dmg;
     h.hurtT = 0.14;
     if (Math.random() < 0.35) B.text(h.x - 6, h.y - 26, '-' + U.fmt(Math.max(1, dmg)), 'hurt');
+    if (!h.lowHp && h.hp > 0 && h.hp < G.C.hp * 0.3) { h.lowHp = true; emote(h, 'drops', 1.4); }
     if (h.hp <= 0) {
       h.hp = 0; h.state = 'dead'; h.deadT = 0; h.swingT = -1;
       particles(h.x, h.y - 10, 14, '#ff6b6b', 80, 0.6);
@@ -342,10 +396,35 @@
     B.kills = 0;
     clearMobs(true);
     h.hp = G.C.hp; h.state = 'run'; h.deadT = 0;
+    emote(h, 'drops', 1.8);
+    say('hero', LINES.fail);
     G.emit('retreat');
     B.startStage();
     B.spawnT = 1.0;
   }
+
+  // ------------------------------------------------------------ 여신의 손길 (전투 화면 터치)
+  B.blessT = 0; B.blessN = 0;
+  B.bless = function () {
+    const h = B.hero;
+    if (B.blessT > 0 || h.state === 'dead') return false;
+    B.blessT = 0.16;
+    B.blessN++;
+    G.count('bless');
+    const m = frontMob();
+    if (m && onScreen(m)) {
+      const c = mobCenter(m);
+      fx({ k: 'pillar', x: m.x, y: m.y, life: 0.28, thin: true });
+      hurtMob(m, heroDamage(0.6), { color: '#fff3a0', style: 'ally', quiet: true });
+      void c;
+    } else {
+      fx({ k: 'pillar', x: h.x, y: h.y, life: 0.3, thin: true });
+      stars(h.x, h.y - 16, 2, '#fff3a0');
+    }
+    if (B.blessN % 12 === 1) { emote(h, U.pick(['heart', 'hearts', 'faceHappy', 'music']), 1.3); if (Math.random() < 0.7) say('hero', LINES.bless); }
+    sfx('card');
+    return true;
+  };
 
   // ------------------------------------------------------------ 대상 선택
   function frontMob() {
@@ -526,6 +605,7 @@
   // ------------------------------------------------------------ 메인 업데이트
   B.update = function (dt) {
     const S = G.S, C = G.C, h = B.hero;
+    if (B.hitStop > 0) { B.hitStop -= dt; dt *= 0.06; }      // 치명타·보스 처치 순간의 짧은 멈춤
     B.t += dt;
 
     // 예약된 효과
@@ -537,6 +617,7 @@
 
     // 쿨다운 / 버프
     for (const k in B.cd) if (B.cd[k] > 0) B.cd[k] -= dt;
+    if (B.blessT > 0) B.blessT -= dt;
     if (B.buff.berserk > 0) B.buff.berserk -= dt;
     if (B.buff.haste > 0) B.buff.haste -= dt;
     if (B.shake > 0) B.shake -= dt;
@@ -551,6 +632,7 @@
       if (h.deadT > 1.5) resolveHeroDeath();
     } else {
       h.hp = Math.min(C.hp, h.hp + C.regen * dt);
+      if (h.lowHp && h.hp > C.hp * 0.5) h.lowHp = false;
       const engaged = front && front.x - h.x <= ENGAGE;
       h.state = engaged ? 'fight' : 'run';
       const aspd = C.aspd * (B.buff.haste > 0 ? 1 + B.buff.hasteAmt : 1);
@@ -571,14 +653,24 @@
         if (h.swingT >= h.swingDur) h.swingT = -1;
       }
       if (engaged && h.atkT <= 0 && h.swingT < 0) {
-        h.swingT = 0; h.hitDone = false;
+        h.swingT = 0; h.hitDone = false; h.swingN++;
         h.swingDur = Math.min(0.2, 0.55 / aspd);
         h.atkT = 1 / aspd;
         sfx(Math.random() < 0.5 ? 'slash1' : 'slash2');
       }
     }
     const running = h.state === 'run';
-    if (running) B.scroll += SCROLL_SPD * dt;
+    if (running) {
+      B.scroll += SCROLL_SPD * dt;
+      h.dustT -= dt;
+      if (h.dustT <= 0) { h.dustT = 0.2; fx({ k: 'dust', x: h.x - 5, y: h.y - 1, life: 0.35, vx: -14 }); }
+    }
+    if (h.emote) { h.emote.t += dt; if (h.emote.t >= h.emote.life) h.emote = null; }
+    // 가끔 혼잣말
+    if (B.mode === 'stage' && h.state !== 'dead') {
+      B.chatT -= dt;
+      if (B.chatT <= 0) { B.chatT = U.rand(14, 26); say('hero', LINES.idle); }
+    }
 
     // ---- 자동 스킬
     if (S.skills.auto && h.state !== 'dead') {
@@ -589,6 +681,7 @@
     // ---- 동료
     for (const a of B.allies) {
       a.animT += dt; a.shootT += dt;
+      if (a.emote) { a.emote.t += dt; if (a.emote.t >= a.emote.life) a.emote = null; }
       if (a.t > 0) a.t -= dt;
       if (a.t <= 0 && h.state !== 'dead' && front && front.x < B.viewW - 2) {
         allyShoot(a, front);
@@ -607,11 +700,13 @@
       const m = B.mobs[i];
       if (m.hitT > 0) m.hitT -= dt;
       if (m.kb > 0) m.kb = Math.max(0, m.kb - 22 * dt);
+      if (m.sq > 0) m.sq -= dt;
+      if (m.emote) { m.emote.t += dt; if (m.emote.t >= m.emote.life) m.emote = null; }
       m.lungeT += dt;
       if (m.state === 'dead') {
         m.deadT += dt;
         if (running) m.x -= SCROLL_SPD * dt;
-        if (m.deadT > 0.35) B.mobs.splice(i, 1);
+        if (m.deadT > (m.boss ? 0.9 : 0.5)) { if (B.fxOn) fx({ k: 'puff', x: m.x + m.tvx * m.deadT, y: Math.min(m.y, m.y - m.h * 0.4 + m.tvy * m.deadT + 210 * m.deadT * m.deadT), r: 6 * m.scale, life: 0.3, seed: Math.random() * 6 }); B.mobs.splice(i, 1); }
         continue;
       }
       const frozen = m.freezeT > 0;
@@ -663,6 +758,7 @@
       const f = B.fx[i];
       f.t += dt;
       if (f.k === 'part') { f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; } else if (f.vx) f.x += f.vx * dt;
+      if (running && (f.k === 'dust' || f.k === 'puff')) f.x -= SCROLL_SPD * dt * 0.6;
       if (f.t >= f.life) B.fx.splice(i, 1);
     }
     for (let i = B.texts.length - 1; i >= 0; i--) {

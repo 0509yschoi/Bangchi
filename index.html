@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>방치 원정대</title>
 <meta name="description" content="방치 원정대 — 픽셀 던전 방치형 RPG">
-<meta name="theme-color" content="#13111c">
+<meta name="theme-color" content="#c98b4b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -31,7 +31,9 @@
     </header>
 
     <section id="field">
-      <canvas id="cv"></canvas>
+      <canvas id="cv" data-act="bless"></canvas>
+      <div class="bubble" id="bubble-hero"></div>
+      <div class="bubble boss" id="bubble-boss"></div>
       <div id="stagebox">
         <div class="stage-plate"><b id="t-stage">1-1</b><span id="t-chapter">버려진 지하 감옥</span></div>
         <div class="stage-prog" id="stage-prog">
@@ -63,7 +65,7 @@
     </section>
 
     <section id="questbar" data-act="quest">
-      <span class="qtag">가이드</span>
+      <span class="qtag">부탁</span>
       <span class="qtext" id="t-quest"></span>
       <span class="qreward"><span data-ico="ic_gem"></span><b id="t-qreward">0</b></span>
     </section>
@@ -77,13 +79,17 @@
   <div id="toast-root"></div>
 
   <div id="title">
+    <i class="cloud" style="top:9%;width:54px;animation-duration:46s;animation-delay:-8s"></i>
+    <i class="cloud" style="top:21%;width:38px;animation-duration:62s;animation-delay:-30s"></i>
+    <i class="cloud" style="top:33%;width:46px;animation-duration:54s;animation-delay:-44s"></i>
     <div class="title-inner">
-      <div class="title-party" id="title-party"></div>
       <h1>방치 원정대</h1>
-      <p class="title-sub">끝없는 던전 · 방치형 RPG</p>
+      <p class="title-sub">— 여신님이 깜빡한 용사들 —</p>
+      <div class="title-back" id="title-back"></div>
+      <div class="title-party" id="title-party"></div>
       <p class="title-start" id="title-start">불러오는 중…</p>
     </div>
-    <p class="title-foot">Art · 0x72 / Dungeon Crawl Stone Soup · Sound · Kenney · Font · Galmuri</p>
+    <p class="title-foot">Art · 0x72 / Kenney / Dungeon Crawl Stone Soup · Sound · Kenney · Font · Galmuri</p>
   </div>
 </div>
 

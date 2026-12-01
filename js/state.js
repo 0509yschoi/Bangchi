@@ -22,7 +22,9 @@
       dg: { gold: { lv: 0, keys: 2 }, stone: { lv: 0, keys: 2 }, tower: { lv: 0, keys: 0 } },
       quest: { idx: 0 },
       daily: { date: U.today(), c: {}, claimed: {}, bonus: false },
-      cnt: { kills: 0, boss: 0, equip: 0, skillEquip: 0, allyDeploy: 0, trait: 0, merge: 0, enhance: 0, dg_gold: 0, dg_stone: 0, tower: 0, upgrade: 0, skill: 0 },
+      cnt: { kills: 0, boss: 0, equip: 0, skillEquip: 0, allyDeploy: 0, trait: 0, merge: 0, enhance: 0, dg_gold: 0, dg_stone: 0, tower: 0, upgrade: 0, skill: 0, bless: 0 },
+      idle: { total: 0, longest: 0, times: 0 },     // 방치 기록 (초)
+      introSeen: false,
       buffs: { atk: 0, gold: 0 },
       opt: { sfx: true, bgm: true, speed: 1, shake: true, mult: 1 },
       seenTitle: false,
