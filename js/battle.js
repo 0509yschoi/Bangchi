@@ -96,7 +96,25 @@
     clear: ['여신님, 방금 거 보셨죠?!', '칭찬은… 나중에 몰아서 받을게요', '해냈다! 방치의 힘!', '다음으로 가요!'],
     fail: ['으악… 여신님, 조금만 도와주세요…', '강해져서 다시 올게요…', '이건 방치 탓이에요, 흥!'],
     bless: ['헤헤, 여신님 손길이다!', '역시 보고 계셨군요!', '가호 감사합니다!', '힘이 나요!', '더, 더 해 주세요!', '오늘은 방치 아니네요!'],
-    back: ['여신님! 돌아오셨군요!', '어디 갔다 오셨어요…?', '기다렸어요!'],
+    back: ['여신님! 돌아오셨군요!', '어디 갔다 오셨어요…?', '기다렸어요!', '앗, 여신님이다!'],
+    power: ['힘이 솟아요!', '여신님 감사합니다!', '근육이… 커졌어요!', '이 힘이면 보스도 한 방!', '골드는 이렇게 쓰는 거죠!'],
+    gear: {
+      weapon: ['새 무기다! 여신님 최고!', '오, 손에 착 감겨요!', '이거면 보스도 문제없어요!'],
+      armor: ['튼튼해요! 이제 안 아파요!', '반짝반짝 새 갑옷!'],
+      acc: ['예쁘다… 저 어때요?', '목걸이다! 소중히 할게요!'],
+    },
+    gachaGreat: ['여신님… 혹시 금손이세요?!', '이건 전설이에요! 전설!', '와아아아! 대박!!'],
+    gachaGood: ['오, 좋은 거 나왔다!', '반짝반짝! 감사합니다!', '이번 소환 괜찮은데요?'],
+    gachaMeh: ['다, 다음엔 좋은 거 나올 거예요!', '…괜찮아요, 합성하면 돼요!'],
+    skill: ['새 기술 연습해 볼게요!', '이 기술, 멋지게 써 볼게요!'],
+    quest: ['부탁 들어주셔서 감사해요!', '역시 여신님!', '다음 부탁도 잘 부탁해요!'],
+    daily: ['오늘 할 일 끝! 여신님 최고!', '오늘은 방치 아니었네요! 헤헤'],
+    // 화면을 켜 둔 채 손을 떼고 있을 때 (1분 · 3분 · 10분 이후)
+    afk: [
+      ['여신님…? 화면 켜 놓고 어디 가셨어요?', '혹시… 또 딴짓하세요?', '여신님? 여보세요~?'],
+      ['쉿, 여신님 주무시나 봐', '다들 조용히 싸우자…', '켜 놓고 주무시는 거 다 알아요'],
+      ['이게 진짜 방치구나…', '괜찮아요, 저희는 익숙하니까요', '여신님 몫까지 열심히 벌게요!', '(깨시면 칭찬받아야지…)'],
+    ],
   };
   B.LINES = LINES;
   function mobCenter(m) { return [m.x, m.y - m.h * m.scale * 0.5]; }
@@ -191,8 +209,14 @@
     sfx('boss');
     emote(B.hero, 'exclamation', 1.3);
     const bossRef = B.boss;
-    after(0.9, () => { if (B.boss === bossRef) { emote(bossRef, 'anger', 1.5); say('boss', LINES.bossSay); } });
-    after(3.7, () => { if (B.boss === bossRef && B.hero.state !== 'dead') say('hero', Math.random() < 0.6 ? LINES.bossReply : LINES.boss); });
+    const taunt = Math.random() < 0.6;          // 매번 떠들면 질리므로 가끔만 도발한다
+    after(0.9, () => { if (B.boss === bossRef) { emote(bossRef, 'anger', 1.5); if (taunt) say('boss', LINES.bossSay); } });
+    after(3.7, () => {
+      if (!taunt || B.boss !== bossRef || B.hero.state === 'dead') return;
+      // 광신도 성기사가 있으면 여신님 험담에 먼저 발끈한다
+      if (B.allies.some((a) => a.key === 'knight_f') && Math.random() < 0.7) say('knight_f', ['여신님을 모욕하다니, 용서 못 한다!', '감히 여신님을! 각오해라!']);
+      else say('hero', Math.random() < 0.6 ? LINES.bossReply : LINES.boss);
+    });
     G.emit('boss', B.boss.name, chapterBoss);
   }
 
@@ -405,24 +429,64 @@
 
   // ------------------------------------------------------------ 여신의 손길 (전투 화면 터치)
   B.blessT = 0; B.blessN = 0;
-  B.bless = function () {
+  B.bless = function (wx, wy) {
     const h = B.hero;
-    if (B.blessT > 0 || h.state === 'dead') return false;
+    if (h.state === 'dead') return false;
+    if (wx === undefined) { wx = h.x + 40; wy = h.y - 12; }
+    fx({ k: 'tap', x: wx, y: wy, life: 0.32 });
+    if (B.blessT > 0) return false;
     B.blessT = 0.16;
     B.blessN++;
     G.count('bless');
-    const m = frontMob();
-    if (m && onScreen(m)) {
-      const c = mobCenter(m);
+    let m = null, best = 1e9;
+    for (const o of B.mobs) {
+      if (o.state === 'dead' || !onScreen(o)) continue;
+      const c = mobCenter(o), d = Math.hypot(c[0] - wx, c[1] - wy);
+      if (d < best) { best = d; m = o; }
+    }
+    if (m) {
       fx({ k: 'pillar', x: m.x, y: m.y, life: 0.28, thin: true });
       hurtMob(m, heroDamage(0.6), { color: '#fff3a0', style: 'ally', quiet: true });
-      void c;
     } else {
-      fx({ k: 'pillar', x: h.x, y: h.y, life: 0.3, thin: true });
-      stars(h.x, h.y - 16, 2, '#fff3a0');
+      stars(wx, wy, 3, '#fff3a0');
     }
     if (B.blessN % 12 === 1) { emote(h, U.pick(['heart', 'hearts', 'faceHappy', 'music']), 1.3); if (Math.random() < 0.7) say('hero', LINES.bless); }
     sfx('card');
+    return true;
+  };
+
+  // ------------------------------------------------------------ 플레이어 행동에 대한 반응
+  const REACT_GAP = { upgrade: 30, gear: 6, gacha: 4, newAlly: 4, skill: 10, quest: 20, daily: 10 };
+  const lastReact = {};
+  let lastAny = 0;
+  /** kind 에 맞는 대사·이모티콘. 너무 자주 떠들지 않도록 종류별·전체 간격을 둔다 */
+  B.react = function (kind, arg) {
+    const h = B.hero;
+    if (!B.fxOn || h.state === 'dead') return false;
+    const now = Date.now() / 1000;
+    const force = kind === 'afk' || kind === 'back';
+    if (!force && (now - lastAny < 3 || (lastReact[kind] && now - lastReact[kind] < (REACT_GAP[kind] || 10)))) return false;
+    let lines = null, em = null;
+    switch (kind) {
+      case 'upgrade': if (Math.random() > 0.35) return false; lines = LINES.power; em = 'exclamation'; break;
+      case 'gear': lines = LINES.gear[arg] || LINES.gear.weapon; em = 'star'; break;
+      case 'gacha':
+        if (arg >= 4) { lines = LINES.gachaGreat; em = 'hearts'; } else if (arg >= 3) { lines = LINES.gachaGood; em = 'stars'; } else if (Math.random() < 0.3) { lines = LINES.gachaMeh; em = 'drop'; } else return false;
+        break;
+      case 'newAlly': { const n = D.ALLIES[arg].name; lines = [n + ', 환영해!', '어서 와, ' + n + '!', '새 동료다! 반가워, ' + n + '!']; em = 'heart'; break; }
+      case 'skill': lines = LINES.skill; em = 'idea'; break;
+      case 'quest': if (Math.random() > 0.5) return false; lines = LINES.quest; break;
+      case 'daily': lines = LINES.daily; em = 'stars'; break;
+      case 'afk': lines = LINES.afk[Math.min(arg, LINES.afk.length - 1)]; em = arg === 0 ? 'question' : (arg === 1 ? 'sleep' : 'drop'); break;
+      case 'back':
+        lines = LINES.back; em = 'exclamations';
+        for (const a of B.allies) emote(a, U.pick(['heart', 'hearts', 'faceHappy']), 1.6);
+        break;
+      default: return false;
+    }
+    lastReact[kind] = now; lastAny = now;
+    if (em) emote(h, em, 1.6);
+    if (lines) say('hero', lines);
     return true;
   };
 
@@ -669,7 +733,10 @@
     // 가끔 혼잣말
     if (B.mode === 'stage' && h.state !== 'dead') {
       B.chatT -= dt;
-      if (B.chatT <= 0) { B.chatT = U.rand(14, 26); say('hero', LINES.idle); }
+      if (B.chatT <= 0) {
+        B.chatT = U.rand(14, 26);
+        if (B.allies.length && Math.random() < 0.45) { const a = U.pick(B.allies); say(a.key, a.def.talk.idle); } else say('hero', LINES.idle);
+      }
     }
 
     // ---- 자동 스킬

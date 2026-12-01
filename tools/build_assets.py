@@ -577,7 +577,7 @@ with open(os.path.join(OUT, 'js', 'sfxdata.js'), 'w') as fh:
     fh.write('window.SFX_DATA=' + json.dumps(sfx_out, separators=(',', ':')) + ';\n')
 print('sfx', len(sfx_out), 'bytes', sum(len(v) for v in sfx_out.values()))
 
-MUSIC = {'bgm_main': ('Music Loops', 'Retro Mystic'), 'bgm_boss': ('Music Loops', 'Mission Plausible')}
+MUSIC = {'bgm_main': ('Music Loops', 'Mishief Stroll'), 'bgm_dungeon': ('Music Loops', 'Retro Mystic'), 'bgm_boss': ('Music Loops', 'Mission Plausible')}
 for key, (pack, name) in MUSIC.items():
     src = kfind(pack, name)
     shutil.copy(src, os.path.join(OUT, 'assets', 'audio', key + '.ogg'))

@@ -108,7 +108,7 @@ i, em { font-style: normal; }
 
 /* ------------------------------------------------------------ battlefield */
 #field { position: relative; height: var(--fh); flex: none; overflow: hidden; background: #7fd2ff; border-bottom: 2px solid var(--ink); }
-#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
 #stagebox { position: absolute; left: 0; right: 0; top: 0; padding: 6px 6px 0; display: flex; gap: 6px; align-items: flex-start; pointer-events: none; }
 .stage-plate { --bf: var(--wood); --bh: var(--wood-hi); --bl: var(--wood-lo); display: flex; flex-direction: column; gap: 3px; padding: 5px 9px 7px; flex: none; max-width: 46%; }
 .stage-plate b { font: var(--f24); color: var(--gold); text-shadow: var(--ol); }
@@ -164,6 +164,7 @@ i, em { font-style: normal; }
 
 /* 말풍선 */
 .bubble { --bf: #fff; --bh: #fff; --bl: #e3e9f2; --lh: 2px; position: absolute; z-index: 2; width: max-content; max-width: 168px; padding: 4px 8px 6px; font: var(--f11); line-height: 1.35; color: var(--ink); pointer-events: none; display: none; transform-origin: 20% 100%; clip-path: none; }
+.bubble small { display: block; font: var(--f9); color: var(--orange); margin-bottom: 1px; }
 .bubble.on { display: block; animation: bubble 2.6s steps(26) forwards; }
 .bubble::after { content: ''; position: absolute; left: 12px; bottom: -8px; width: 6px; height: 6px; background: #fff; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: skewX(40deg); }
 .bubble.boss { transform-origin: 80% 100%; --bf: #ffe9ec; --bh: #fff; --bl: #ffc9d0; }

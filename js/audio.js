@@ -7,6 +7,8 @@
   const MIN_GAP = { hit1: 0.07, hit2: 0.07, slash1: 0.09, slash2: 0.09, die: 0.08, coin: 0.25, upgrade: 0.05, crit: 0.08, fire: 0.1, card: 0.04 };
   const VOL = { slash1: 0.25, slash2: 0.25, hit1: 0.4, hit2: 0.4, crit: 0.6, die: 0.35, coin: 0.25, click: 0.5, tab: 0.5, upgrade: 0.45, fire: 0.4, zap: 0.35, boss: 0.7, shoot: 0.3, wind: 0.5, card: 0.5, card_hi: 0.7 };
   let bgm = null, bgmKey = null, wantKey = null;
+  // 원곡 음량 차이를 맞춘 값 (main · boss 는 dungeon 보다 약 7~9dB 크다)
+  const BGM_VOL = { bgm_main: 0.12, bgm_boss: 0.13, bgm_dungeon: 0.26 };
 
   function decodeAll() {
     const data = globalThis.SFX_DATA || {};
@@ -66,7 +68,7 @@
       const ogg = bgm.canPlayType && bgm.canPlayType('audio/ogg; codecs="vorbis"');
       bgm.src = 'assets/audio/' + key + (ogg ? '.ogg' : '.mp3');
       bgm.loop = true;
-      bgm.volume = key === 'bgm_boss' ? 0.3 : 0.26;
+      bgm.volume = BGM_VOL[key] || 0.15;
       bgmKey = key;
     }
     const p = bgm.play();

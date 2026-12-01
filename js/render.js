@@ -368,7 +368,7 @@
     const k = m.sq > 0 ? m.sq / 0.16 : 0;                        // 맞으면 납작해졌다 돌아온다
     const breathe = m.boss ? Math.sin(B.t * 3) * 0.02 : 0;
     spr(base + fi, x, y - hop, sc, true, 1, false, 0, 1 + k * 0.22, 1 - k * 0.2 + breathe);
-    if (m.hitT > 0) spr(base + fi, x, y - hop, sc, true, Math.min(1, m.hitT / 0.12) * (m.boss ? 0.55 : 0.85), true, 0, 1 + k * 0.22, 1 - k * 0.2);
+    if (m.hitT > 0) spr(base + fi, x, y - hop, sc, true, Math.min(1, m.hitT / 0.12) * (m.boss ? 0.3 : 0.85), true, 0, 1 + k * 0.22, 1 - k * 0.2);
     if (m.freezeT > 0) {
       spr(base + fi, x, y, sc, true, 0.45, true);
       ctx.globalCompositeOperation = 'lighter';
@@ -402,6 +402,17 @@
         const r = f.r * (p < 0.3 ? 0.6 + p / 0.3 * 0.4 : 1 - (p - 0.3) / 0.7);
         ctx.fillStyle = f.color; starPath(f.x, f.y, r, f.rot + f.t * 5); ctx.fill();
         ctx.fillStyle = '#ffffff'; starPath(f.x, f.y, r * 0.5, f.rot + f.t * 5); ctx.fill();
+        break;
+      }
+      case 'tap': {
+        // 여신님이 누른 자리: 퍼지는 고리 + 반짝이
+        const r = 3 + U.easeOut(p) * 9;
+        ctx.globalAlpha = 1 - p;
+        ctx.strokeStyle = '#fff3a0'; ctx.lineWidth = 2 * (1 - p) + 0.5;
+        ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, 6.283); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; starPath(f.x, f.y, 5 * (1 - p * 0.7), p * 3); ctx.fill();
+        ctx.fillStyle = '#ffe45c'; starPath(f.x, f.y, 2.6 * (1 - p * 0.7), p * 3); ctx.fill();
+        ctx.globalAlpha = 1;
         break;
       }
       case 'dust': {

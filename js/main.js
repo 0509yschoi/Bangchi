@@ -91,6 +91,7 @@
       } else {
         const away = hiddenAt ? (Date.now() - hiddenAt) / 1000 : 0;
         hiddenAt = 0;
+        UI.markInput(true);
         last = performance.now();
         if (running) {
           G.Audio.resume();

@@ -44,6 +44,7 @@
   }
   function lockText(n) { return '스테이지 ' + D.stageLabel(n) + ' 클리어 시 열림'; }
   const ARR = '<s>▶</s>';
+  const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
   // ------------------------------------------------------------ 토스트 / 배너
   UI.toast = function (text, cls) {
@@ -283,7 +284,7 @@
       const d = D.ALLIES[key], lv = al.lv[key], out = al.slots.indexOf(key) >= 0;
       const ownV = d.own.v * Math.max(1, lv);
       h += '<div class="row acard' + (lv ? '' : ' locked') + '">' + allyCell(key) +
-        '<div class="rinfo"><div class="rname"><span class="gname g' + d.grade + '">' + d.name + '</span>' + (lv ? '<small>Lv.' + lv + '</small>' : ' ' + gtag(d.grade)) + '</div>' +
+        '<div class="rinfo"><div class="rname"><span class="gname g' + d.grade + '">' + d.name + '</span>' + (lv ? '<small>Lv.' + lv + '</small>' : ' ' + gtag(d.grade)) + '<small>' + d.char + '</small></div>' +
         '<div class="rsub">' + d.title + ' · 피해 ' + U.pct(G.allyPct(key, Math.max(1, lv))) + ' / ' + d.interval + '초</div>' +
         '<div class="rsub">보유 ' + D.ALLY_OWN_LABEL[d.own.k] + ' +' + U.pct(ownV) + '</div>' +
         (lv ? (lv >= D.ALLY_MAX_LV ? prog(1, 1, 'MAX') : prog(al.n[key], D.allyNeed(lv))) : '') + '</div>';
@@ -389,6 +390,8 @@
       const n = Math.min(list.length, 12);
       for (let i = 0; i < n; i++) setTimeout(() => sfx(list[i].grade >= 3 ? 'card_hi' : 'card'), i * 50);
       if (hi >= 3) setTimeout(() => sfx('jackpot'), list.length * 45 + 80);
+      const newAlly = list.find((r) => r.kind === 'ally' && r.isNew);
+      setTimeout(() => { if (newAlly) B.react('newAlly', newAlly.key); else B.react('gacha', hi); }, 500);
     }, hi >= 3 ? 900 : 600);
   }
 
@@ -613,6 +616,7 @@
     }
 
     tSlow += dt; tAff += dt;
+    checkAfk();
     if (tAff > 0.25) { tAff = 0; refreshAfford(); }
     if (tSlow > 0.5) {
       tSlow = 0;
@@ -641,25 +645,25 @@
     mult(arg) { S().opt.mult = arg === 'max' ? 'max' : +arg; UI.dirty = true; sfx('tab'); },
     up(k) {
       const n = A.upgradeN(k, S().opt.mult || 1);
-      if (n) { sfx('upgrade'); UI.flashKey = k; UI.dirty = true; return true; }
+      if (n) { sfx('upgrade'); UI.flashKey = k; UI.dirty = true; B.react('upgrade'); return true; }
       if (S().up[k] < D.UP[k].max) fail('골드가 부족합니다');
       return false;
     },
     trait(arg) { const p = arg.split(':'); if (A.trait(p[0], +p[1])) { sfx('upgrade'); UI.flashKey = p[0]; UI.dirty = true; return true; } fail(S().tp > 0 ? '더 올릴 수 없습니다' : '특성 포인트가 없습니다'); return false; },
     traitReset() { if (A.traitReset()) { sfx('confirm'); UI.toast('특성을 초기화했습니다'); UI.dirty = true; } else fail('초기화할 수 없습니다'); },
     gearSel(arg) { const p = arg.split(':'); openGear(p[0], +p[1]); },
-    equip(arg) { const p = arg.split(':'); if (A.equip(p[0], +p[1])) { sfx('equip'); UI.toast(gearName(p[0], +p[1]) + ' 장착', 'good'); UI.dirty = true; refreshModal(); } },
-    equipBest() { if (A.equipBest(UI.sub.gear)) { sfx('equip'); UI.toast('가장 높은 등급의 장비를 장착했습니다', 'good'); UI.dirty = true; } else UI.toast('이미 가장 좋은 장비를 장착 중입니다'); },
+    equip(arg) { const p = arg.split(':'); if (A.equip(p[0], +p[1])) { sfx('equip'); UI.toast(gearName(p[0], +p[1]) + ' 장착', 'good'); UI.dirty = true; refreshModal(); B.react('gear', p[0]); } },
+    equipBest() { if (A.equipBest(UI.sub.gear)) { sfx('equip'); UI.toast('가장 높은 등급의 장비를 장착했습니다', 'good'); UI.dirty = true; B.react('gear', UI.sub.gear); } else UI.toast('이미 가장 좋은 장비를 장착 중입니다'); },
     enhance(arg) { const p = arg.split(':'); if (A.enhance(p[0], +p[1])) { sfx('enhance'); UI.dirty = true; refreshModal(); return true; } fail('강화석이 부족합니다'); return false; },
     merge(arg) { const p = arg.split(':'); const t = A.merge(p[0], +p[1]); if (t) { sfx('merge'); UI.toast(gearName(p[0], +p[1] + 1) + ' x' + t + ' 획득!', 'good'); UI.dirty = true; refreshModal(); } else fail('같은 장비 ' + D.MERGE_NEED + '개가 필요합니다'); },
     mergeAll() { const r = A.mergeAll(UI.sub.gear); if (r.total) { sfx('merge'); UI.toast('합성 ' + r.total + '회 · 최고 ' + gearName(UI.sub.gear, r.top), 'good'); UI.dirty = true; } else fail('합성할 장비가 없습니다'); },
     skillSel(key) { openSkill(key); },
-    skillEquip(key) { if (A.skillEquip(key)) { sfx('equip'); UI.dirty = true; refreshModal(); } else fail(G.skillSlotsOpen() ? '빈 슬롯이 없습니다. 먼저 스킬을 해제하세요' : '스킬 슬롯이 아직 열리지 않았습니다'); },
+    skillEquip(key) { if (A.skillEquip(key)) { sfx('equip'); UI.dirty = true; refreshModal(); B.react('skill'); } else fail(G.skillSlotsOpen() ? '빈 슬롯이 없습니다. 먼저 스킬을 해제하세요' : '스킬 슬롯이 아직 열리지 않았습니다'); },
     skillUnequip(key) { if (A.skillUnequip(key)) { sfx('cloth'); UI.dirty = true; refreshModal(); } },
     skillUp(key) { if (A.skillLevelUp(key)) { sfx('confirm'); UI.toast(D.SKILLS[key].name + ' Lv.' + S().skills.lv[key], 'good'); UI.dirty = true; refreshModal(); } else fail('같은 스킬이 더 필요합니다'); },
-    allyDeploy(key) { if (A.allyDeploy(key)) { B.syncAllies(); sfx('equip'); UI.toast(D.ALLIES[key].name + ' 출전!', 'good'); UI.dirty = true; } else fail(G.allySlotsOpen() ? '빈 자리가 없습니다. 먼저 동료를 쉬게 하세요' : lockText(D.ALLY_SLOT_UNLOCK[0])); },
+    allyDeploy(key) { if (A.allyDeploy(key)) { B.syncAllies(); sfx('equip'); UI.toast(D.ALLIES[key].name + ' 출전!', 'good'); UI.dirty = true; setTimeout(() => G.emit('say', key, D.ALLIES[key].talk.hi), 250); } else fail(G.allySlotsOpen() ? '빈 자리가 없습니다. 먼저 동료를 쉬게 하세요' : lockText(D.ALLY_SLOT_UNLOCK[0])); },
     allyRecall(key) { if (A.allyRecall(key)) { B.syncAllies(); sfx('cloth'); UI.dirty = true; } },
-    allyUp(key) { if (A.allyLevelUp(key)) { sfx('confirm'); UI.toast(D.ALLIES[key].name + ' Lv.' + S().allies.lv[key], 'good'); UI.dirty = true; } else fail('같은 동료가 더 필요합니다'); },
+    allyUp(key) { if (A.allyLevelUp(key)) { sfx('confirm'); UI.toast(D.ALLIES[key].name + ' Lv.' + S().allies.lv[key], 'good'); UI.dirty = true; G.emit('say', key, D.ALLIES[key].talk.up); } else fail('같은 동료가 더 필요합니다'); },
     dgEnter(k) {
       const st = S().dg[k], def = D.DUNGEONS[k];
       if (def.keys && st.keys <= 0) return fail('오늘의 입장 횟수를 모두 사용했습니다');
@@ -684,11 +688,11 @@
     rates(k) { openRates(k); },
     quest() {
       const st = G.questState();
-      if (st.done) { const r = A.claimQuest(); sfx('reward'); UI.toast('가이드 보상 · 다이아 +' + r, 'good'); bump('cur-gem'); UI.dirty = true; } else if (st.q.go && G.unlocked(D.NAV.find((n) => n.key === st.q.go).unlock)) ACT.nav(st.q.go);
+      if (st.done) { const r = A.claimQuest(); sfx('reward'); UI.toast('부탁 완료! 다이아 +' + r, 'good'); bump('cur-gem'); UI.dirty = true; B.react('quest'); } else if (st.q.go && G.unlocked(D.NAV.find((n) => n.key === st.q.go).unlock)) ACT.nav(st.q.go);
     },
     daily() { openDaily(); },
     dailyClaim(k) { const r = A.claimDaily(k); if (r) { sfx('reward'); bump('cur-gem'); refreshModal(); UI.dirty = true; } else fail('아직 완료하지 않았습니다'); },
-    dailyBonus() { const r = A.claimDailyBonus(); if (r) { sfx('jackpot'); bump('cur-gem'); UI.toast('일일 미션 올클리어! 다이아 +' + r, 'good'); refreshModal(); } else fail('모든 미션 보상을 먼저 받으세요'); },
+    dailyBonus() { const r = A.claimDailyBonus(); if (r) { sfx('jackpot'); bump('cur-gem'); UI.toast('일일 미션 올클리어! 다이아 +' + r, 'good'); refreshModal(); B.react('daily'); } else fail('모든 미션 보상을 먼저 받으세요'); },
     settings() { openSettings(); },
     profile() { openProfile(); },
     opt(k) { const o = S().opt; o[k] = !o[k]; sfx('click'); if (k === 'bgm') G.Audio.refresh(); refreshModal(); },
@@ -703,7 +707,7 @@
     autoskill() { const s = S(); s.skills.auto = !s.skills.auto; sfx('click'); },
     speed() { const s = S(); s.opt.speed = s.opt.speed === 1 ? 1.5 : (s.opt.speed === 1.5 ? 2 : 1); sfx('click'); },
     buff(k) { if (A.buff(k)) { sfx('buff'); B.emote(B.hero, 'hearts', 1.4); UI.toast('여신의 가호 · ' + (k === 'atk' ? '공격력 2배' : '골드 획득 2배') + ' (' + (D.BUFF_DUR / 60) + '분)', 'good'); } else UI.toast('가호가 이미 적용 중입니다'); },
-    bless() { B.bless(); },
+    bless(arg, el, ev) { const r = el.getBoundingClientRect(), sc = G.R.scale(); B.bless((ev.clientX - r.left) / sc, (ev.clientY - r.top) / sc); },
     slot(i) {
       const s = S(), key = s.skills.slots[+i];
       if (+i >= G.skillSlotsOpen()) return fail(lockText(D.SKILL_SLOT_UNLOCK[+i]));
@@ -717,6 +721,30 @@
     backdrop(arg, el, ev) { if (ev.target === el && UI.modalKey !== 'offline' && UI.modalKey !== 'intro' && $('mfoot')) UI.closeModal(); },
   };
   function bump(id) { const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+
+  // ------------------------------------------------------------ 켜 둔 채 방치 감지
+  // 입력이 없으면 1분 · 3분 · 10분 · 이후 5분마다 용사들이 눈치를 챈다. 다시 만지면 반가워한다.
+  const AFK_AT = [60, 180, 600];
+  UI.lastInput = performance.now();
+  UI.afkStep = 0;
+  UI.markInput = function (silent) {
+    const idle = (performance.now() - UI.lastInput) / 1000;
+    if (!silent && UI.afkStep > 0) {
+      B.react('back');
+      const st = S().idle;
+      st.total += idle;
+      if (idle > st.longest) st.longest = idle;
+    }
+    UI.lastInput = performance.now();
+    UI.afkStep = 0;
+  };
+  function checkAfk() {
+    const idle = (performance.now() - UI.lastInput) / 1000;
+    const next = UI.afkStep < AFK_AT.length ? AFK_AT[UI.afkStep] : 600 + (UI.afkStep - 2) * 300;
+    if (idle < next || B.mode !== 'stage' || B.hero.state === 'dead') return;   // 보스전·던전 중이면 끝난 뒤에 말한다
+    B.react('afk', UI.afkStep);
+    UI.afkStep++;
+  }
 
   // ------------------------------------------------------------ 입력 (탭 + 길게 누르기)
   let hold = null;
@@ -743,8 +771,10 @@
       const fn = ACT[el.getAttribute('data-act')];
       if (fn) fn(el.getAttribute('data-arg'), el, ev);
     });
+    window.addEventListener('keydown', () => UI.markInput());
     app.addEventListener('pointerdown', (ev) => {
       G.Audio.unlock();
+      UI.markInput();
       const el = ev.target.closest('[data-hold]');
       if (!el) return;
       stopHold();
@@ -790,17 +820,21 @@
     // 말풍선
     const timers = {};
     G.on('say', (who, text) => {
-      const el = $(who === 'boss' ? 'bubble-boss' : 'bubble-hero');
+      const boss = who === 'boss';
+      const el = $(boss ? 'bubble-boss' : 'bubble-hero');
       const sc = G.R.scale(), fh = $('field').clientHeight;
-      if (who === 'boss') {
+      let ent = null, name = '';
+      if (boss) {
         if (!B.boss) return;
         el.style.right = '50px'; el.style.left = 'auto';
         el.style.top = '62px'; el.style.bottom = 'auto';
       } else {
-        el.style.left = Math.max(4, B.hero.x * sc - 20) + 'px';
-        el.style.bottom = (fh - (B.hero.y - 34) * sc + 6) + 'px';
+        if (who === 'hero') ent = B.hero;
+        else { ent = B.allies.find((a) => a.key === who); if (!ent) return; name = D.ALLIES[who].name; }
+        el.style.left = Math.max(4, ent.x * sc - 20) + 'px';
+        el.style.bottom = (fh - (ent.y - 34) * sc + 6) + 'px';
       }
-      el.textContent = text;
+      el.innerHTML = (name ? '<small>' + name + '</small>' : '') + esc(text);
       el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
       clearTimeout(timers[who]);
       timers[who] = setTimeout(() => el.classList.remove('on'), 2600);
@@ -808,7 +842,7 @@
     G.on('bossfail', (why) => { UI.banner('도전 실패', 'red', why === 'time' ? '시간 초과 — 더 강해져서 다시 도전하세요' : '쓰러졌습니다 — 체력을 강화하세요'); UI.dirty = true; });
     G.on('retreat', () => { UI.banner('후퇴', 'blue', '체력을 강화한 뒤 다시 도전하세요'); UI.dirty = true; });
     G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, 'LEVEL UP!', 'level'); B.levelFx(); sfx('levelup'); if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
-    G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : 'Lv.' + lv); G.Audio.music('bgm_boss'); });
+    G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
     G.on('dungeonEnd', (e) => { showDungeonResult(e); UI.dirty = true; });
     G.on('cast', (key) => { const i = S().skills.slots.indexOf(key), el = $('ss-' + i); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } });
   }
