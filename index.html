@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>방치 원정대</title>
+<meta name="description" content="방치 원정대 — 픽셀 던전 방치형 RPG">
+<meta name="theme-color" content="#0c0e16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="game">
+    <header id="top">
+      <div class="profile" data-act="profile">
+        <div class="avatar"><i id="avatar-spr"></i></div>
+        <div class="pinfo">
+          <div class="prow"><b id="t-lv">Lv.1</b><span class="expbar"><i id="t-exp"></i></span></div>
+          <div class="power"><span>전투력</span> <b id="t-power">0</b></div>
+        </div>
+      </div>
+      <div class="cur" id="cur-gold"><span class="cico" data-ico="ic_gold"></span><b id="t-gold">0</b></div>
+      <div class="cur" id="cur-gem"><span class="cico" data-ico="ic_gem"></span><b id="t-gem">0</b></div>
+      <button class="iconbtn" data-act="settings" aria-label="설정">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="7.5" stroke-width="3.6" stroke-dasharray="3.2 2.69"/><circle cx="12" cy="12" r="5.6" stroke-width="2.4"/><circle cx="12" cy="12" r="2" stroke-width="1.6"/></svg>
+      </button>
+    </header>
+
+    <section id="field">
+      <canvas id="cv"></canvas>
+      <div id="stagebox">
+        <div class="stage-pill"><b id="t-stage">1-1</b><span id="t-chapter">버려진 지하 감옥</span></div>
+        <div class="stage-prog" id="stage-prog">
+          <div class="pbar"><i id="t-kills"></i><span id="t-killtxt">0/10</span></div>
+          <button class="bossbtn" id="btn-boss" data-act="boss">보스 도전</button>
+          <button class="autobtn" id="btn-autoboss" data-act="autoboss"><i></i>자동</button>
+        </div>
+        <div class="bosshud" id="bosshud">
+          <div class="bname"><span id="t-bname">보스</span><b id="t-btime">30</b></div>
+          <div class="bhp"><i id="t-bhp"></i><span id="t-bhptxt"></span></div>
+          <div class="btimer"><i id="t-btimer"></i></div>
+        </div>
+      </div>
+      <div id="sidel">
+        <button class="buffbtn" id="buff-atk" data-act="buff" data-arg="atk"><span data-ico="ic_buff_atk"></span><em>공격 x2</em><b></b></button>
+        <button class="buffbtn" id="buff-gold" data-act="buff" data-arg="gold"><span data-ico="ic_buff_gold"></span><em>골드 x2</em><b></b></button>
+      </div>
+      <div id="sider">
+        <button class="sidebtn" id="btn-daily" data-act="daily"><span data-ico="ic_scroll"></span><em>미션</em><i class="dot"></i></button>
+        <button class="sidebtn" id="btn-leave" data-act="leave"><em>나가기</em></button>
+      </div>
+      <div id="banner"></div>
+    </section>
+
+    <section id="skillbar">
+      <div id="skillslots"></div>
+      <button class="togglebtn" id="btn-auto" data-act="autoskill"><b>AUTO</b><span>스킬</span></button>
+      <button class="togglebtn" id="btn-speed" data-act="speed"><b id="t-speed">x1</b><span>속도</span></button>
+    </section>
+
+    <section id="questbar" data-act="quest">
+      <span class="qtag">가이드</span>
+      <span class="qtext" id="t-quest"></span>
+      <span class="qreward"><span data-ico="ic_gem"></span><b id="t-qreward">0</b></span>
+    </section>
+
+    <main id="panel"><div id="panel-body"></div></main>
+
+    <nav id="nav"></nav>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+
+  <div id="title">
+    <div class="title-inner">
+      <div class="title-art"><i id="title-hero"></i></div>
+      <h1>방치 원정대</h1>
+      <p class="title-sub">끝없는 던전 · 방치형 RPG</p>
+      <p class="title-start" id="title-start">불러오는 중…</p>
+    </div>
+    <p class="title-foot">Art · 0x72 / Dungeon Crawl Stone Soup · Sound · Kenney — all CC0</p>
+  </div>
+</div>
+
+<script src="js/atlas.js"></script>
+<script src="js/sfxdata.js"></script>
+<script src="js/util.js"></script>
+<script src="js/data.js"></script>
+<script src="js/state.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

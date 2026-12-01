@@ -1,0 +1,492 @@
+/* 세이브 데이터 · 능력치 계산 · 성장/소환 등 모든 "행동" */
+(function (G) {
+  'use strict';
+  const D = G.D, U = G.U;
+
+  // ------------------------------------------------------------ 기본 상태
+  function gearSlot(eq) {
+    const z = () => new Array(24).fill(0);
+    return { n: z(), own: z(), enh: z(), eq: eq };
+  }
+  G.newState = function () {
+    const S = {
+      v: 1, created: Date.now(), lastSeen: Date.now(),
+      gold: 0, gem: 500, stone: 0,
+      lv: 1, exp: 0, tp: 0, traits: { str: 0, vit: 0, agi: 0, luk: 0 },
+      up: { atk: 0, hp: 0, regen: 0, critC: 0, critD: 0, gold: 0 },
+      stage: 1, maxStage: 1, autoBoss: true,
+      gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
+      skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true },
+      allies: { lv: {}, n: {}, slots: [null, null, null] },
+      summon: { gear: 0, skill: 0, ally: 0 },
+      dg: { gold: { lv: 0, keys: 2 }, stone: { lv: 0, keys: 2 }, tower: { lv: 0, keys: 0 } },
+      quest: { idx: 0 },
+      daily: { date: U.today(), c: {}, claimed: {}, bonus: false },
+      cnt: { kills: 0, boss: 0, equip: 0, skillEquip: 0, allyDeploy: 0, trait: 0, merge: 0, enhance: 0, dg_gold: 0, dg_stone: 0, tower: 0, upgrade: 0, skill: 0 },
+      buffs: { atk: 0, gold: 0 },
+      opt: { sfx: true, bgm: true, speed: 1, shake: true },
+      seenTitle: false,
+    };
+    S.gear.weapon.own[0] = 1;
+    S.gear.weapon.n[0] = 1;
+    D.SKILL_ORDER.forEach((k) => { S.skills.lv[k] = 0; S.skills.n[k] = 0; });
+    D.ALLY_ORDER.forEach((k) => { S.allies.lv[k] = 0; S.allies.n[k] = 0; });
+    return S;
+  };
+
+  function mergeDefaults(dst, def) {
+    for (const k in def) {
+      const dv = def[k];
+      if (dst[k] === undefined || dst[k] === null && dv !== null && typeof dv === 'object') {
+        dst[k] = dv;
+      } else if (dv && typeof dv === 'object' && !Array.isArray(dv) && typeof dst[k] === 'object') {
+        mergeDefaults(dst[k], dv);
+      }
+    }
+    return dst;
+  }
+
+  // ------------------------------------------------------------ 저장 / 불러오기
+  let storageOk = true;
+  G.save = function () {
+    if (!G.S) return;
+    G.S.lastSeen = Date.now();
+    try {
+      localStorage.setItem(D.SAVE_KEY, JSON.stringify(G.S));
+      storageOk = true;
+    } catch (e) { storageOk = false; }
+    return storageOk;
+  };
+  G.load = function () {
+    let S = null;
+    try {
+      const raw = localStorage.getItem(D.SAVE_KEY);
+      if (raw) S = JSON.parse(raw);
+    } catch (e) { S = null; }
+    const fresh = !S || typeof S !== 'object' || !S.up;
+    G.S = fresh ? G.newState() : mergeDefaults(S, G.newState());
+    G.dailyTick();
+    G.calc();
+    return { fresh: fresh };
+  };
+  G.exportSave = function () {
+    G.save();
+    try { return btoa(unescape(encodeURIComponent(JSON.stringify(G.S)))); } catch (e) { return ''; }
+  };
+  G.importSave = function (text) {
+    try {
+      const S = JSON.parse(decodeURIComponent(escape(atob(text.trim()))));
+      if (!S || !S.up || !S.gear) return false;
+      G.S = mergeDefaults(S, G.newState());
+      G.calc();
+      G.save();
+      return true;
+    } catch (e) { return false; }
+  };
+  G.resetSave = function () {
+    try { localStorage.removeItem(D.SAVE_KEY); } catch (e) { /* ignore */ }
+    G.S = G.newState();
+    G.calc();
+  };
+
+  // ------------------------------------------------------------ 공식
+  G.upValue = function (k, L) {
+    const d = D.UP[k];
+    if (L === undefined) L = G.S.up[k];
+    if (d.add !== undefined) return d.base + d.add * L;
+    return d.base + d.inc * (Math.pow(d.r, L) - 1) / (d.r - 1);
+  };
+  G.upCost = function (k, L) {
+    const d = D.UP[k];
+    if (L === undefined) L = G.S.up[k];
+    return Math.ceil(d.cost * Math.pow(d.q, L));
+  };
+  G.gearEq = function (type, i, enh) {
+    return D.GEAR[type].eq * Math.pow(D.GEAR_EQ_GROWTH, i) * (1 + D.GEAR_ENH_STEP * (enh || 0));
+  };
+  G.gearOwn = function (type, i, enh) {
+    return D.GEAR[type].own * Math.pow(D.GEAR_OWN_GROWTH, i) * (1 + D.GEAR_ENH_STEP * (enh || 0));
+  };
+  G.summonLevel = function (kind) {
+    const n = G.S.summon[kind];
+    let lv = 1;
+    for (let i = 0; i < D.SUMMON_LV_AT.length; i++) if (n >= D.SUMMON_LV_AT[i]) lv = i + 1;
+    return lv;
+  };
+  G.summonProgress = function (kind) {
+    const n = G.S.summon[kind], lv = G.summonLevel(kind);
+    if (lv >= D.SUMMON_LV_AT.length) return { lv, cur: 1, need: 1, max: true };
+    const a = D.SUMMON_LV_AT[lv - 1], b = D.SUMMON_LV_AT[lv];
+    return { lv, cur: n - a, need: b - a, max: false };
+  };
+  G.cleared = () => G.S.maxStage - 1;
+  G.unlocked = (n) => G.cleared() >= n;
+  G.buffOn = (k) => G.S.buffs[k] > Date.now();
+  G.skillPct = function (key, lv) {
+    const d = D.SKILLS[key];
+    if (lv === undefined) lv = Math.max(1, G.S.skills.lv[key]);
+    return (d.pct || 0) * (1 + D.SKILL_LV_STEP * (lv - 1));
+  };
+  G.allyPct = function (key, lv) {
+    if (lv === undefined) lv = Math.max(1, G.S.allies.lv[key]);
+    return D.ALLIES[key].pct * (1 + D.ALLY_LV_STEP * (lv - 1));
+  };
+  G.skillSlotsOpen = function () {
+    let n = 0;
+    for (let i = 0; i < D.SKILL_SLOT_UNLOCK.length; i++) if (G.unlocked(D.SKILL_SLOT_UNLOCK[i])) n++;
+    return n;
+  };
+  G.allySlotsOpen = function () {
+    let n = 0;
+    for (let i = 0; i < D.ALLY_SLOT_UNLOCK.length; i++) if (G.unlocked(D.ALLY_SLOT_UNLOCK[i])) n++;
+    return n;
+  };
+
+  // ------------------------------------------------------------ 파생 능력치
+  G.calc = function () {
+    const S = G.S, C = {};
+    const eq = {}, own = {};
+    D.GEAR_TYPES.forEach((t) => {
+      const g = S.gear[t];
+      let o = 0;
+      for (let i = 0; i < 24; i++) if (g.own[i]) o += G.gearOwn(t, i, g.enh[i]);
+      own[t] = o;
+      eq[t] = g.eq >= 0 ? G.gearEq(t, g.eq, g.enh[g.eq]) : 0;
+    });
+    let skillOwn = 0;
+    D.SKILL_ORDER.forEach((k) => { skillOwn += S.skills.lv[k] * D.SKILL_OWN[D.SKILLS[k].grade]; });
+    const ao = { atk: 0, hp: 0, critD: 0, gold: 0, final: 0 };
+    D.ALLY_ORDER.forEach((k) => {
+      const lv = S.allies.lv[k];
+      if (!lv) return;
+      const o = D.ALLIES[k].own;
+      if (o.k === 'atkhp') { ao.atk += o.v * lv; ao.hp += o.v * lv; } else ao[o.k] += o.v * lv;
+    });
+    const tr = S.traits;
+    const hpMul = (1 + eq.armor) * (1 + own.armor + ao.hp) * (1 + tr.vit * D.TRAITS.vit.per);
+
+    C.baseAtk = G.upValue('atk');
+    C.atk = C.baseAtk * (1 + eq.weapon) * (1 + own.weapon + skillOwn + ao.atk) * (1 + tr.str * D.TRAITS.str.per) * (G.buffOn('atk') ? 2 : 1);
+    C.hp = G.upValue('hp') * hpMul;
+    C.regen = G.upValue('regen') * hpMul;
+    C.critC = Math.min(1, G.upValue('critC'));
+    C.critD = G.upValue('critD') + ao.critD;
+    C.aspd = 1.7 * (1 + Math.min(tr.agi, D.TRAITS.agi.max) * D.TRAITS.agi.per);
+    C.final = 1 + eq.acc + ao.final;
+    C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (G.buffOn('gold') ? 2 : 1);
+    C.goldMulBase = C.goldMul / (G.buffOn('gold') ? 2 : 1);
+    C.expMul = 1 + tr.luk * D.TRAITS.luk.per;
+    C.eq = eq; C.own = own; C.skillOwn = skillOwn; C.allyOwn = ao;
+    C.power = C.atk * C.final * (1 + C.critC * (C.critD - 1)) * C.aspd + C.hp * 0.25;
+    G.C = C;
+    return C;
+  };
+
+  // ------------------------------------------------------------ 재화 / 경험치
+  G.count = function (k, n) {
+    const S = G.S;
+    n = n || 1;
+    S.cnt[k] = (S.cnt[k] || 0) + n;
+    const dk = k === 'dg_enter' ? 'dungeon' : k;
+    S.daily.c[dk] = (S.daily.c[dk] || 0) + n;
+  };
+  G.addExp = function (amount) {
+    const S = G.S;
+    S.exp += amount;
+    let ups = 0;
+    while (S.exp >= D.expNeed(S.lv) && ups < 200) {
+      S.exp -= D.expNeed(S.lv);
+      S.lv++; S.tp++; ups++;
+    }
+    if (ups) { G.calc(); G.emit('levelup', S.lv, ups); }
+    return ups;
+  };
+  G.gain = function (r) {
+    const S = G.S;
+    if (r.gold) S.gold += r.gold;
+    if (r.gem) S.gem += r.gem;
+    if (r.stone) S.stone += r.stone;
+    if (r.exp) G.addExp(r.exp);
+  };
+
+  // ------------------------------------------------------------ 일일 초기화
+  G.dailyTick = function () {
+    const S = G.S, today = U.today();
+    if (S.daily.date === today) return false;
+    S.daily = { date: today, c: {}, claimed: {}, bonus: false };
+    D.DUNGEON_ORDER.forEach((k) => {
+      const def = D.DUNGEONS[k];
+      if (def.keys) S.dg[k].keys = Math.max(S.dg[k].keys, def.keys);
+    });
+    return true;
+  };
+
+  // ------------------------------------------------------------ 퀘스트
+  G.questState = function () {
+    const S = G.S, q = D.guideAt(S.quest.idx);
+    let cur = 0;
+    if (q.t === 'up') cur = S.up[q.k];
+    else if (q.t === 'stage') cur = Math.min(q.n, G.cleared());
+    else if (q.t === 'summon') cur = S.summon[q.k];
+    else if (q.t === 'summonAll') cur = S.summon.gear + S.summon.skill + S.summon.ally;
+    else if (q.t === 'cnt') cur = S.cnt[q.k] || 0;
+    return { q, cur: Math.min(cur, q.n), need: q.n, done: cur >= q.n };
+  };
+  G.dailyState = function () {
+    const S = G.S;
+    let all = true;
+    const list = D.DAILY.map((m) => {
+      const cur = Math.min(m.n, S.daily.c[m.k] || 0);
+      const done = cur >= m.n, claimed = !!S.daily.claimed[m.k];
+      if (!claimed) all = false;
+      return { m, cur, done, claimed };
+    });
+    return { list, allClaimed: all, bonus: S.daily.bonus };
+  };
+  G.dailyClaimable = function () {
+    const st = G.dailyState();
+    return st.list.some((x) => x.done && !x.claimed) || (st.allClaimed && !st.bonus);
+  };
+
+  // ------------------------------------------------------------ 소환 추첨
+  function rollOne(kind, lv) {
+    const def = D.SUMMON[kind], rates = def.rates[lv - 1];
+    const gi = U.weighted(rates);
+    if (kind === 'gear') {
+      const type = U.pick(D.GEAR_TYPES), tier = U.weighted(def.tier);
+      return { kind, type, i: gi * 4 + tier, grade: gi };
+    }
+    if (kind === 'skill') {
+      const pool = D.SKILL_ORDER.filter((k) => D.SKILLS[k].grade === gi);
+      return { kind, key: U.pick(pool), grade: gi };
+    }
+    const grade = gi + 2;
+    const pool = D.ALLY_ORDER.filter((k) => D.ALLIES[k].grade === grade);
+    return { kind, key: U.pick(pool), grade };
+  }
+  function applyResult(r) {
+    const S = G.S;
+    if (r.kind === 'gear') {
+      const g = S.gear[r.type];
+      r.isNew = !g.own[r.i];
+      g.own[r.i] = 1; g.n[r.i]++;
+    } else {
+      const box = r.kind === 'skill' ? S.skills : S.allies;
+      if (!box.lv[r.key]) { box.lv[r.key] = 1; r.isNew = true; } else { box.n[r.key]++; r.isNew = false; }
+    }
+  }
+
+  // ------------------------------------------------------------ 행동
+  const A = (G.A = {});
+
+  A.upgrade = function (k) {
+    const S = G.S, d = D.UP[k];
+    if (S.up[k] >= d.max) return false;
+    const c = G.upCost(k);
+    if (S.gold < c) return false;
+    S.gold -= c; S.up[k]++;
+    G.count('upgrade');
+    G.calc();
+    return true;
+  };
+  A.trait = function (k, n) {
+    const S = G.S, d = D.TRAITS[k];
+    n = Math.min(n || 1, S.tp, d.max - S.traits[k]);
+    if (n <= 0) return false;
+    S.tp -= n; S.traits[k] += n;
+    G.count('trait', n);
+    G.calc();
+    return true;
+  };
+  A.traitReset = function () {
+    const S = G.S;
+    const used = S.traits.str + S.traits.vit + S.traits.agi + S.traits.luk;
+    if (!used || S.gem < D.TRAIT_RESET_COST) return false;
+    S.gem -= D.TRAIT_RESET_COST;
+    S.tp += used;
+    S.traits = { str: 0, vit: 0, agi: 0, luk: 0 };
+    G.calc();
+    return true;
+  };
+
+  A.equip = function (type, i) {
+    const g = G.S.gear[type];
+    if (!g.own[i] || g.eq === i) return false;
+    g.eq = i;
+    G.count('equip');
+    G.calc();
+    return true;
+  };
+  A.equipBest = function (type) {
+    const g = G.S.gear[type];
+    let best = -1;
+    for (let i = 23; i >= 0; i--) if (g.own[i]) { best = i; break; }
+    if (best < 0 || best === g.eq) return false;
+    return A.equip(type, best);
+  };
+  A.canMerge = function (type, i) {
+    return i < 23 && G.S.gear[type].n[i] >= D.MERGE_NEED;
+  };
+  A.merge = function (type, i) {
+    const g = G.S.gear[type];
+    if (!A.canMerge(type, i)) return 0;
+    const times = Math.floor(g.n[i] / D.MERGE_NEED);
+    g.n[i] -= times * D.MERGE_NEED;
+    g.n[i + 1] += times; g.own[i + 1] = 1;
+    G.count('merge', times);
+    G.calc();
+    return times;
+  };
+  A.mergeAll = function (type) {
+    let total = 0, top = -1;
+    for (let i = 0; i < 23; i++) {
+      const t = A.merge(type, i);
+      if (t) { total += t; top = i + 1; }
+    }
+    return { total, top };
+  };
+  A.anyMerge = function (type) {
+    const g = G.S.gear[type];
+    for (let i = 0; i < 23; i++) if (g.n[i] >= D.MERGE_NEED) return true;
+    return false;
+  };
+  A.enhance = function (type, i) {
+    const S = G.S, g = S.gear[type];
+    if (!g.own[i] || g.enh[i] >= D.gearMaxEnh(i)) return false;
+    const c = D.gearEnhCost(i, g.enh[i]);
+    if (S.stone < c) return false;
+    S.stone -= c; g.enh[i]++;
+    G.count('enhance');
+    G.calc();
+    return true;
+  };
+
+  A.summon = function (kind, count) {
+    const S = G.S, cost = D.SUMMON_COST[count];
+    if (!cost || S.gem < cost) return null;
+    if (!G.unlocked(D.SUMMON[kind].unlock)) return null;
+    S.gem -= cost;
+    const lvBefore = G.summonLevel(kind);
+    const results = [];
+    for (let i = 0; i < count; i++) {
+      const r = rollOne(kind, lvBefore);
+      applyResult(r);
+      results.push(r);
+    }
+    S.summon[kind] += count;
+    G.count('summon', count);
+    G.calc();
+    return { results, lvBefore, lvAfter: G.summonLevel(kind) };
+  };
+
+  A.skillLevelUp = function (key) {
+    const sk = G.S.skills, lv = sk.lv[key];
+    if (!lv || lv >= D.SKILL_MAX_LV) return false;
+    const need = D.skillNeed(lv);
+    if (sk.n[key] < need) return false;
+    sk.n[key] -= need; sk.lv[key]++;
+    G.calc();
+    return true;
+  };
+  A.skillCanLevel = function (key) {
+    const sk = G.S.skills, lv = sk.lv[key];
+    return lv > 0 && lv < D.SKILL_MAX_LV && sk.n[key] >= D.skillNeed(lv);
+  };
+  A.skillEquip = function (key, slot) {
+    const sk = G.S.skills;
+    if (!sk.lv[key]) return false;
+    const open = G.skillSlotsOpen();
+    const cur = sk.slots.indexOf(key);
+    if (slot === undefined) {
+      if (cur >= 0) return false;
+      slot = -1;
+      for (let i = 0; i < open; i++) if (!sk.slots[i]) { slot = i; break; }
+      if (slot < 0) return false;
+    }
+    if (slot >= open) return false;
+    if (cur >= 0) sk.slots[cur] = sk.slots[slot];   // 자리 교체
+    sk.slots[slot] = key;
+    G.count('skillEquip');
+    return true;
+  };
+  A.skillUnequip = function (key) {
+    const sk = G.S.skills, cur = sk.slots.indexOf(key);
+    if (cur < 0) return false;
+    sk.slots[cur] = null;
+    return true;
+  };
+
+  A.allyLevelUp = function (key) {
+    const al = G.S.allies, lv = al.lv[key];
+    if (!lv || lv >= D.ALLY_MAX_LV) return false;
+    const need = D.allyNeed(lv);
+    if (al.n[key] < need) return false;
+    al.n[key] -= need; al.lv[key]++;
+    G.calc();
+    return true;
+  };
+  A.allyCanLevel = function (key) {
+    const al = G.S.allies, lv = al.lv[key];
+    return lv > 0 && lv < D.ALLY_MAX_LV && al.n[key] >= D.allyNeed(lv);
+  };
+  A.allyDeploy = function (key) {
+    const al = G.S.allies;
+    if (!al.lv[key] || al.slots.indexOf(key) >= 0) return false;
+    const open = G.allySlotsOpen();
+    for (let i = 0; i < open; i++) {
+      if (!al.slots[i]) {
+        al.slots[i] = key;
+        G.count('allyDeploy');
+        return true;
+      }
+    }
+    return false;
+  };
+  A.allyRecall = function (key) {
+    const al = G.S.allies, cur = al.slots.indexOf(key);
+    if (cur < 0) return false;
+    al.slots[cur] = null;
+    return true;
+  };
+
+  A.claimQuest = function () {
+    const st = G.questState();
+    if (!st.done) return 0;
+    G.S.gem += st.q.r;
+    G.S.quest.idx++;
+    return st.q.r;
+  };
+  A.claimDaily = function (k) {
+    const S = G.S, m = D.DAILY.find((x) => x.k === k);
+    if (!m || S.daily.claimed[k] || (S.daily.c[k] || 0) < m.n) return 0;
+    S.daily.claimed[k] = 1;
+    S.gem += m.r;
+    return m.r;
+  };
+  A.claimDailyBonus = function () {
+    const S = G.S, st = G.dailyState();
+    if (!st.allClaimed || S.daily.bonus) return 0;
+    S.daily.bonus = true;
+    S.gem += D.DAILY_BONUS;
+    return D.DAILY_BONUS;
+  };
+  A.buff = function (k) {
+    if (G.buffOn(k)) return false;
+    G.S.buffs[k] = Date.now() + D.BUFF_DUR * 1000;
+    G.calc();
+    return true;
+  };
+
+  // ------------------------------------------------------------ 방치 보상
+  G.offlineReward = function (sec) {
+    const S = G.S, C = G.C;
+    sec = Math.min(sec, D.OFFLINE_MAX);
+    const kills = (sec / 60) * D.OFFLINE_KILLS_PER_MIN;
+    return {
+      sec: sec,
+      gold: Math.floor(D.monGold(S.stage) * C.goldMulBase * kills),
+      exp: Math.floor(D.monExp(S.stage) * C.expMul * kills),
+      stone: Math.floor(sec / 600),
+    };
+  };
+})(globalThis.G = globalThis.G || {});

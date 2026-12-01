@@ -1,0 +1,22 @@
+# 크레딧 · 라이선스
+
+게임에 쓰인 그림과 소리는 모두 **CC0 (퍼블릭 도메인)** 으로 공개된 무료 에셋입니다.
+출처 표기 의무는 없지만, 훌륭한 작업물을 공개해 주신 분들께 감사의 뜻으로 적어 둡니다.
+
+| 용도 | 에셋 | 제작 | 라이선스 |
+| --- | --- | --- | --- |
+| 캐릭터 · 몬스터 · 무기 · 던전 타일 | 16x16 DungeonTileset II (v1.3) | [0x72](https://0x72.itch.io/dungeontileset-ii) | CC0 1.0 |
+| 방어구 · 장신구 · 스킬 아이콘, 재화 · 메뉴 아이콘, 스킬 이펙트 | Dungeon Crawl Stone Soup 32x32 tiles (Nov-2015 릴리스) | [DCSS 기여자들](https://github.com/crawl/tiles) | CC0 1.0 |
+| 효과음 | RPG Audio · Impact Sounds · Interface Sounds · Music Jingles · Retro Sounds 2 | [Kenney](https://kenney.nl) | CC0 1.0 |
+| 배경 음악 | Music Loops — "Retro Mystic", "Mission Plausible" | [Kenney](https://kenney.nl) | CC0 1.0 |
+| 글꼴 | Pretendard | [orioncactus](https://github.com/orioncactus/pretendard) | SIL Open Font License 1.1 |
+
+## 참고
+
+- **글꼴만 CC0가 아닙니다.** Pretendard 는 SIL OFL 1.1 로, 상업적 이용 · 수정 · 재배포 · 게임 내 임베드가 모두 무료로 허용되지만
+  저작권 자체는 원작자에게 있습니다. 라이선스 전문은 [`assets/fonts/LICENSE.txt`](assets/fonts/LICENSE.txt) 에 있습니다.
+- DCSS 타일은 라이선스가 불분명한 일부 타일을 제외하고 배포되는 공식 CC0 릴리스(`releases/Nov-2015`)만 사용했습니다.
+- 색을 바꾼 몬스터/무기/챕터별 타일은 위 CC0 원본을 `tools/build_assets.py` 에서 재색칠한 것입니다.
+- 원본 파일은 이 작업 환경에서 접근 가능한 공개 GitHub 저장소(위 에셋들의 미러)에서 받았습니다:
+  `crawl/tiles`, `lewiji/MagicMissile`(0x72 프레임 포함), `AAyberkU/game-assets`(Kenney All-in-1).
+- UI(버튼·패널·아이콘 프레임)와 톱니바퀴 아이콘은 직접 만든 CSS/SVG 입니다.

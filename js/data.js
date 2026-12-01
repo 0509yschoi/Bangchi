@@ -1,0 +1,353 @@
+/* 게임 데이터 테이블 */
+(function (G) {
+  'use strict';
+  const D = (G.D = {});
+
+  D.TITLE = '방치 원정대';
+  D.SAVE_KEY = 'bangchi_save_v1';
+
+  // ------------------------------------------------------------ 등급
+  D.GRADES = [
+    { key: 'g0', name: '일반', color: '#a9b2c3' },
+    { key: 'g1', name: '고급', color: '#5fd46b' },
+    { key: 'g2', name: '희귀', color: '#4aa8ff' },
+    { key: 'g3', name: '영웅', color: '#b872ff' },
+    { key: 'g4', name: '전설', color: '#ffb52e' },
+    { key: 'g5', name: '신화', color: '#ff4f64' },
+  ];
+
+  // ------------------------------------------------------------ 골드 강화
+  // value(L) = base + inc * (r^L - 1) / (r - 1)   |  cost(L) = cost * q^L
+  D.UP = {
+    atk:   { name: '공격력', icon: 'ic_nav_gear', tone: 'red', base: 10, inc: 2, r: 1.035, cost: 6, q: 1.062, max: 99999 },
+    hp:    { name: '체력', icon: 'ic_armour', tone: 'green', base: 120, inc: 18, r: 1.035, cost: 5, q: 1.06, max: 99999 },
+    regen: { name: '체력 회복', icon: 'ic_st_inv', tone: 'teal', base: 2, inc: 0.5, r: 1.035, cost: 8, q: 1.062, max: 99999, per: '/초' },
+    critC: { name: '치명타 확률', icon: 'ic_st_crit', tone: 'orange', base: 0.05, add: 0.002, cost: 40, q: 1.07, max: 225, pct: true },
+    critD: { name: '치명타 피해', icon: 'ic_st_critd', tone: 'purple', base: 1.5, add: 0.01, cost: 25, q: 1.04, max: 3000, pct: true },
+    gold:  { name: '골드 획득', icon: 'ic_gold', tone: 'yellow', base: 0, add: 0.01, cost: 60, q: 1.08, max: 1000, pct: true, raw: true },
+  };
+  D.UP_ORDER = ['atk', 'hp', 'regen', 'critC', 'critD', 'gold'];
+
+  // ------------------------------------------------------------ 특성 (레벨업 포인트)
+  D.TRAITS = {
+    str: { name: '힘', desc: '공격력', icon: 'ic_st_axe', tone: 'red', per: 0.02, max: 99999 },
+    vit: { name: '활력', desc: '체력', icon: 'ic_shield', tone: 'green', per: 0.02, max: 99999 },
+    agi: { name: '민첩', desc: '공격 속도', icon: 'ic_st_agi', tone: 'blue', per: 0.005, max: 200 },
+    luk: { name: '행운', desc: '골드·경험치', icon: 'ic_st_luk', tone: 'yellow', per: 0.01, max: 99999 },
+  };
+  D.TRAIT_ORDER = ['str', 'vit', 'agi', 'luk'];
+  D.TRAIT_RESET_COST = 100;
+
+  // ------------------------------------------------------------ 장비 (등급 6 × 4단계 = 24종)
+  D.GEAR = {
+    weapon: {
+      name: '무기', icon: (i) => 'weapon_' + i, eq: 0.30, own: 0.06, eqLabel: '공격력', ownLabel: '공격력',
+      names: ['낡은 단검', '녹슨 검', '병사의 검', '정글도',
+        '푸줏간 식칼', '벌목 도끼', '철퇴', '가시 곤봉',
+        '전투 망치', '강철 창', '결투가의 검', '카타나',
+        '톱날검', '거인의 망치', '기사단장의 검', '숲의 지팡이',
+        '홍염의 지팡이', '루비 대검', '용사의 대검', '황금 성검',
+        '왕가의 보검', '천공의 성검', '심연의 대검', '종말의 검'],
+    },
+    armor: {
+      name: '방어구', icon: (i) => 'ic_armor_' + i, eq: 0.30, own: 0.06, eqLabel: '체력', ownLabel: '체력',
+      names: ['짐승 가죽', '가죽 갑옷', '수습생 로브', '고리 갑옷',
+        '여행자 로브', '강화 고리 갑옷', '비늘 갑옷', '황동 고리 갑옷',
+        '청동 비늘 갑옷', '홍동 비늘 갑옷', '흑철 판금 갑옷', '늪룡 갑옷',
+        '얼룩룡 갑옷', '빙룡 갑옷', '청룡 비늘 갑옷', '은룡 비늘 갑옷',
+        '암흑룡 비늘 갑옷', '수은룡 비늘 갑옷', '진주룡 갑옷', '황금룡 갑옷',
+        '불도마뱀 갑주', '비취 판금 갑주', '태양왕의 갑주', '요정왕의 갑주'],
+    },
+    acc: {
+      name: '장신구', icon: (i) => 'ic_acc_' + i, eq: 0.15, own: 0.03, eqLabel: '최종 피해', ownLabel: '골드 획득',
+      names: ['뼈 목걸이', '철 목걸이', '물빛 펜던트', '풀빛 펜던트',
+        '분홍 펜던트', '백수정 목걸이', '녹수정 목걸이', '홍수정 목걸이',
+        '사파이어 목걸이', '에메랄드 목걸이', '루비 목걸이', '푸른 카메오',
+        '붉은 카메오', '청십자 메달', '적십자 메달', '금십자 메달',
+        '푸른 왕가의 문장', '초록 왕가의 문장', '자색 왕가의 문장', '예지의 눈',
+        '태양의 인장', '폭풍의 날개', '생명의 정수', '태고의 심장'],
+    },
+  };
+  D.GEAR_TYPES = ['weapon', 'armor', 'acc'];
+  D.GEAR_EQ_GROWTH = 1.62;
+  D.GEAR_OWN_GROWTH = 1.5;
+  D.GEAR_ENH_STEP = 0.12;
+  D.MERGE_NEED = 5;
+  D.gearGrade = (i) => Math.floor(i / 4);
+  D.gearTier = (i) => 4 - (i % 4);          // 4등급(낮음) → 1등급(높음)
+  D.gearMaxEnh = (i) => 20 + D.gearGrade(i) * 10;
+  D.gearEnhCost = (i, lv) => Math.floor((2 + lv) * (1 + D.gearGrade(i) * 0.6));
+
+  // ------------------------------------------------------------ 스킬
+  // type: single | aoe | dot | heal | chain | buff | multi | beam
+  D.SKILLS = {
+    strike:   { name: '강타', grade: 0, cd: 5, type: 'single', pct: 3.5, desc: '전방의 적 하나를 강하게 내려칩니다.' },
+    fireball: { name: '화염구', grade: 0, cd: 7, type: 'aoe', pct: 1.8, radius: 34, desc: '화염구가 폭발하며 주변 적 모두에게 피해를 줍니다.' },
+    icicle:   { name: '얼음창', grade: 1, cd: 6, type: 'single', pct: 6, freeze: 2, desc: '얼음창으로 큰 피해를 주고 2초간 얼립니다.' },
+    poison:   { name: '독안개', grade: 1, cd: 12, type: 'dot', pct: 0.7, ticks: 10, radius: 38, desc: '5초 동안 독안개가 범위 안의 적을 계속 공격합니다.' },
+    heal:     { name: '치유의 빛', grade: 1, cd: 14, type: 'heal', heal: 0.35, desc: '최대 체력의 일부를 즉시 회복합니다.' },
+    chain:    { name: '연쇄 번개', grade: 2, cd: 8, type: 'chain', pct: 3.2, targets: 5, desc: '번개가 최대 5명의 적에게 튕깁니다.' },
+    berserk:  { name: '광폭화', grade: 2, cd: 22, type: 'buff', buff: 'berserk', dur: 8, amount: 0.6, desc: '8초 동안 공격력이 크게 증가합니다.' },
+    tornado:  { name: '회오리', grade: 3, cd: 11, type: 'multi', pct: 1.3, hits: 8, radius: 26, desc: '회오리가 전진하며 닿는 적을 여러 번 벱니다.' },
+    haste:    { name: '신속', grade: 3, cd: 24, type: 'buff', buff: 'haste', dur: 8, amount: 0.8, desc: '8초 동안 공격 속도가 크게 증가합니다.' },
+    meteor:   { name: '유성 낙하', grade: 3, cd: 13, type: 'aoe', pct: 11, radius: 999, desc: '유성이 쏟아져 화면의 모든 적을 강타합니다.' },
+    spear:    { name: '수정 창', grade: 4, cd: 9, type: 'single', pct: 30, desc: '거대한 수정 창으로 적 하나를 꿰뚫습니다. 보스에게 특효.' },
+    ray:      { name: '심판의 빛', grade: 4, cd: 15, type: 'beam', pct: 18, desc: '심판의 광선이 일직선상의 모든 적을 불태웁니다.' },
+  };
+  D.SKILL_ORDER = ['strike', 'fireball', 'icicle', 'poison', 'heal', 'chain', 'berserk', 'tornado', 'haste', 'meteor', 'spear', 'ray'];
+  D.SKILL_LV_STEP = 0.08;                        // 레벨당 피해 +8%
+  D.SKILL_OWN = [0.02, 0.04, 0.08, 0.15, 0.3];   // 등급별 보유 효과(공격력) / 레벨
+  D.SKILL_MAX_LV = 50;
+  D.skillNeed = (lv) => Math.min(lv + 1, 12);    // lv → lv+1 에 필요한 중복 수
+  D.SKILL_SLOT_UNLOCK = [5, 10, 20, 35];         // 해당 스테이지 클리어 시 슬롯 개방
+
+  // ------------------------------------------------------------ 동료
+  D.ALLIES = {
+    elf_f:     { name: '리아', title: '엘프 궁수', grade: 2, interval: 0.9, pct: 0.45, proj: 'fx_parrow', speed: 190, own: { k: 'atk', v: 0.05 }, desc: '빠르게 화살을 쏩니다.' },
+    lizard_m:  { name: '가르', title: '도마뱀 전사', grade: 2, interval: 1.3, pct: 0.7, proj: 'tomahawk', speed: 150, own: { k: 'hp', v: 0.05 }, desc: '회전하는 도끼를 던집니다.' },
+    wizzard_m: { name: '오르도', title: '대마법사', grade: 3, interval: 1.6, pct: 1.1, proj: 'dart', speed: 160, splash: 22, own: { k: 'critD', v: 0.05 }, desc: '폭발하는 마력탄으로 범위 피해를 줍니다.' },
+    elf_m:     { name: '카이', title: '정찰병', grade: 3, interval: 0.55, pct: 0.4, proj: 'fx_sarrow', speed: 240, own: { k: 'gold', v: 0.05 }, desc: '눈에 보이지 않을 만큼 빠른 연사.' },
+    wizzard_f: { name: '셀렌', title: '빙결 마녀', grade: 4, interval: 1.8, pct: 1.7, proj: 'fx_icicle', speed: 170, freeze: 1.2, own: { k: 'atk', v: 0.12 }, desc: '얼음 송곳으로 적을 얼립니다.' },
+    lizard_f:  { name: '시아', title: '독술사', grade: 4, interval: 1.0, pct: 1.0, proj: 'sting', speed: 180, own: { k: 'final', v: 0.06 }, desc: '맹독 침을 연달아 뱉습니다.' },
+    knight_f:  { name: '아리아', title: '성기사', grade: 5, interval: 2.2, pct: 3.2, proj: 'ray', speed: 260, splash: 26, own: { k: 'atkhp', v: 0.1 }, desc: '성스러운 일격으로 적 무리를 심판합니다.' },
+  };
+  D.ALLY_ORDER = ['elf_f', 'lizard_m', 'wizzard_m', 'elf_m', 'wizzard_f', 'lizard_f', 'knight_f'];
+  D.ALLY_LV_STEP = 0.1;
+  D.ALLY_MAX_LV = 50;
+  D.allyNeed = (lv) => Math.min(lv + 1, 10);
+  D.ALLY_SLOT_UNLOCK = [10, 30, 60];
+  D.ALLY_OWN_LABEL = { atk: '공격력', hp: '체력', critD: '치명타 피해', gold: '골드 획득', final: '최종 피해', atkhp: '공격력·체력' };
+
+  // ------------------------------------------------------------ 소환
+  D.SUMMON = {
+    gear: {
+      name: '장비 소환', sub: '무기 · 방어구 · 장신구', icon: 'weapon_19', unlock: 0,
+      // 소환 레벨별 등급 확률(%) : 일반/고급/희귀/영웅/전설/신화
+      rates: [
+        [78, 20, 2, 0, 0, 0],
+        [68, 26, 5.5, 0.5, 0, 0],
+        [58, 31, 9.5, 1.5, 0, 0],
+        [48, 35, 14, 2.9, 0.1, 0],
+        [38, 38, 18.5, 5.2, 0.3, 0],
+        [29, 38, 24, 8.3, 0.7, 0],
+        [21, 36, 29.5, 12, 1.45, 0.05],
+        [14, 32, 34, 17, 2.85, 0.15],
+        [8, 27, 37, 22.5, 5.1, 0.4],
+        [4, 20, 38, 28, 9, 1],
+      ],
+      tier: [50, 30, 15, 5],   // 4등급 → 1등급
+    },
+    skill: {
+      name: '스킬 소환', sub: '액티브 스킬 12종', icon: 'ic_book', unlock: 5,
+      // 일반/고급/희귀/영웅/전설
+      rates: [
+        [72, 24, 4, 0, 0],
+        [64, 28, 7, 1, 0],
+        [56, 31, 10.5, 2.5, 0],
+        [48, 33, 14, 4.8, 0.2],
+        [41, 34, 17, 7.5, 0.5],
+        [35, 34, 19.5, 10.5, 1],
+        [30, 33, 21.5, 13.7, 1.8],
+        [25, 31, 23.5, 17.5, 3],
+        [21, 29, 25, 20.5, 4.5],
+        [17, 27, 26, 23, 7],
+      ],
+    },
+    ally: {
+      name: '동료 소환', sub: '함께 싸울 원정대원', icon: 'elf_f_idle_f0', unlock: 10,
+      // 희귀/영웅/전설/신화
+      rates: [
+        [88, 11, 1, 0],
+        [84, 14, 2, 0],
+        [80, 17, 2.9, 0.1],
+        [76, 19.5, 4.2, 0.3],
+        [72, 22, 5.5, 0.5],
+        [68, 24, 7.2, 0.8],
+        [64, 26, 8.8, 1.2],
+        [60, 28, 10.3, 1.7],
+        [56, 30, 11.7, 2.3],
+        [52, 31, 14, 3],
+      ],
+    },
+  };
+  D.SUMMON_ORDER = ['gear', 'skill', 'ally'];
+  D.SUMMON_LV_AT = [0, 50, 150, 350, 700, 1200, 2000, 3200, 5000, 8000];   // 누적 소환 횟수
+  D.SUMMON_COST = { 11: 500, 35: 1500 };
+
+  // ------------------------------------------------------------ 몬스터 / 챕터
+  D.MOBS = {
+    tiny_zombie: { name: '꼬마 좀비', hp: 0.8, atk: 0.8, spd: 44 },
+    goblin: { name: '고블린', hp: 1, atk: 1, spd: 40 },
+    imp: { name: '임프', hp: 0.9, atk: 1.1, spd: 46 },
+    skelet: { name: '해골 병사', hp: 1, atk: 1.1, spd: 38 },
+    muddy: { name: '진흙 괴물', hp: 1.3, atk: 0.8, spd: 30 },
+    swampy: { name: '늪 슬라임', hp: 1.1, atk: 0.9, spd: 34 },
+    zombie: { name: '좀비', hp: 1.2, atk: 1, spd: 32 },
+    ice_zombie: { name: '얼음 좀비', hp: 1.2, atk: 1, spd: 34 },
+    masked_orc: { name: '가면 오크', hp: 1.1, atk: 1.1, spd: 40 },
+    orc_warrior: { name: '오크 전사', hp: 1.2, atk: 1.2, spd: 38 },
+    orc_shaman: { name: '오크 주술사', hp: 0.8, atk: 1.2, spd: 36, ranged: 'sting' },
+    necromancer: { name: '강령술사', hp: 0.8, atk: 1.3, spd: 34, ranged: 'dart' },
+    wogol: { name: '워골', hp: 1.1, atk: 1.1, spd: 42 },
+    chort: { name: '꼬마 악마', hp: 1.2, atk: 1.2, spd: 44 },
+    goblin_red: { name: '불고블린', hp: 1, atk: 1.2, spd: 44 },
+    skelet_ice: { name: '서리 해골', hp: 1, atk: 1.1, spd: 38 },
+    skelet_gold: { name: '황금 해골', hp: 1.2, atk: 1.1, spd: 38 },
+    imp_void: { name: '공허 임프', hp: 0.9, atk: 1.2, spd: 48 },
+    chort_void: { name: '공허 악마', hp: 1.2, atk: 1.2, spd: 44 },
+    wogol_void: { name: '공허 워골', hp: 1.1, atk: 1.1, spd: 42 },
+    orc_gold: { name: '신전 수호병', hp: 1.3, atk: 1.2, spd: 38 },
+    necro_gold: { name: '신전 사제', hp: 0.9, atk: 1.3, spd: 34, ranged: 'dart' },
+    zombie_dark: { name: '망자', hp: 1.2, atk: 1, spd: 32 },
+    mimic: { name: '황금 미믹', hp: 1, atk: 0.6, spd: 36, frames: 3, noRun: true },
+    big_zombie: { name: '감옥의 간수', big: true },
+    ogre: { name: '늪지 오우거', big: true },
+    ogre_red: { name: '족장 그롬', big: true },
+    big_zombie_dark: { name: '묘지기', big: true },
+    ogre_frost: { name: '서리 거인', big: true },
+    big_demon: { name: '화염 군주', big: true },
+    big_demon_void: { name: '공허의 군주', big: true },
+    ogre_gold: { name: '황금 골렘', big: true },
+    big_demon_frost: { name: '빙결의 군주', big: true },
+  };
+
+  D.CHAPTERS = [
+    { name: '버려진 지하 감옥', theme: 0, mobs: ['tiny_zombie', 'goblin', 'imp'], boss: 'big_zombie' },
+    { name: '이끼 낀 수로', theme: 1, mobs: ['muddy', 'swampy', 'zombie'], boss: 'ogre' },
+    { name: '오크 요새', theme: 2, mobs: ['masked_orc', 'orc_warrior', 'orc_shaman'], boss: 'ogre_red' },
+    { name: '망자의 묘지', theme: 3, mobs: ['skelet', 'zombie_dark', 'necromancer'], boss: 'big_zombie_dark' },
+    { name: '얼어붙은 회랑', theme: 4, mobs: ['ice_zombie', 'skelet_ice', 'wogol'], boss: 'ogre_frost' },
+    { name: '불타는 심연', theme: 5, mobs: ['imp', 'chort', 'goblin_red'], boss: 'big_demon' },
+    { name: '공허의 회랑', theme: 6, mobs: ['imp_void', 'chort_void', 'wogol_void'], boss: 'big_demon_void' },
+    { name: '황금 신전', theme: 7, mobs: ['skelet_gold', 'orc_gold', 'necro_gold'], boss: 'ogre_gold' },
+  ];
+  D.STAGES_PER_CHAPTER = 20;
+  D.KILLS_PER_STAGE = 10;
+  D.BOSS_TIME = 30;
+  const ROMAN = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX', ' X'];
+
+  D.chapterOf = function (stage) {
+    const ci = Math.floor((stage - 1) / D.STAGES_PER_CHAPTER);
+    const base = D.CHAPTERS[ci % D.CHAPTERS.length];
+    const loop = Math.floor(ci / D.CHAPTERS.length);
+    return {
+      index: ci, no: ci + 1, sub: ((stage - 1) % D.STAGES_PER_CHAPTER) + 1,
+      name: base.name + (ROMAN[loop] !== undefined ? ROMAN[loop] : ' ' + (loop + 1)),
+      theme: base.theme, mobs: base.mobs, boss: base.boss, loop,
+    };
+  };
+  D.stageLabel = function (stage) {
+    const c = D.chapterOf(stage);
+    return c.no + '-' + c.sub;
+  };
+
+  // ------------------------------------------------------------ 밸런스 곡선
+  D.BAL = {
+    hpBase: 22, hpG: 1.3,        // 몬스터 체력 = hpBase × hpG^(stage-1)
+    atkBase: 2, atkG: 1.17,       // 몬스터 공격력
+    goldBase: 4, goldG: 1.14,      // 처치 골드
+    expBase: 6, expG: 1.085,         // 처치 경험치
+    needBase: 40, needG: 1.13,     // 레벨업 필요 경험치
+  };
+  D.monHp = (s) => D.BAL.hpBase * Math.pow(D.BAL.hpG, s - 1);
+  D.monAtk = (s) => D.BAL.atkBase * Math.pow(D.BAL.atkG, s - 1);
+  D.monGold = (s) => D.BAL.goldBase * Math.pow(D.BAL.goldG, s - 1);
+  D.monExp = (s) => D.BAL.expBase * Math.pow(D.BAL.expG, s - 1);
+  D.expNeed = (lv) => Math.floor(D.BAL.needBase * Math.pow(D.BAL.needG, lv - 1));
+  D.BOSS_HP = 12;          // 일반 보스 = 몬스터 체력 × 12
+  D.CHAPTER_BOSS_HP = 26;  // 챕터 보스(챕터 마지막 스테이지)
+  D.BOSS_ATK = 5;
+  D.STAGE_GEM = 20;
+  D.CHAPTER_GEM = 200;
+  D.OFFLINE_MAX = 12 * 3600;
+  D.OFFLINE_KILLS_PER_MIN = 18;
+  D.BUFF_DUR = 15 * 60;    // 버프 지속(초)
+
+  // ------------------------------------------------------------ 던전
+  D.DUNGEONS = {
+    gold: {
+      name: '황금 던전', icon: 'ic_dg_gold', unlock: 15, keys: 2, time: 30, theme: 7,
+      desc: '제한 시간 안에 황금 미믹을 모두 처치하세요.', rewardIcon: 'ic_gold',
+      stageOf: (lv) => lv * 6 + 4,
+    },
+    stone: {
+      name: '강화석 광산', icon: 'ic_dg_stone', unlock: 20, keys: 2, time: 30, theme: 2,
+      desc: '광산을 지키는 골렘을 쓰러뜨리고 강화석을 얻으세요.', rewardIcon: 'ic_stone',
+      stageOf: (lv) => lv * 6 + 8,
+    },
+    tower: {
+      name: '시련의 탑', icon: 'ic_dg_tower', unlock: 25, keys: 0, time: 30, theme: 6,
+      desc: '층마다 기다리는 수호자를 쓰러뜨리세요. 첫 클리어 보상으로 다이아를 얻습니다.', rewardIcon: 'ic_gem',
+      stageOf: (lv) => lv * 5 + 15,
+    },
+  };
+  D.DUNGEON_ORDER = ['gold', 'stone', 'tower'];
+  D.dungeonReward = function (type, lv) {
+    if (type === 'gold') return { gold: D.monGold(lv * 6 + 12) * 350 };
+    if (type === 'stone') return { stone: 30 + lv * 15 };
+    return { gem: lv % 5 === 0 ? 400 : 150, stone: 10 + lv * 2 };
+  };
+  D.TOWER_BOSSES = ['big_zombie', 'ogre', 'big_demon', 'ogre_frost', 'big_zombie_dark', 'ogre_red', 'big_demon_void', 'ogre_gold', 'big_demon_frost'];
+
+  // ------------------------------------------------------------ 퀘스트
+  const stageQ = (n, r, boss) => ({ t: 'stage', n, r, text: boss ? '챕터 ' + D.chapterOf(n).no + ' 보스 처치 (' + D.stageLabel(n) + ')' : '스테이지 ' + D.stageLabel(n) + ' 클리어' });
+  D.GUIDE = [
+    { t: 'up', k: 'atk', n: 5, r: 100, text: '공격력 Lv.5 달성', go: 'grow' },
+    stageQ(3, 100),
+    { t: 'up', k: 'hp', n: 5, r: 100, text: '체력 Lv.5 달성', go: 'grow' },
+    { t: 'summon', k: 'gear', n: 11, r: 300, text: '장비 소환 11회', go: 'summon' },
+    { t: 'cnt', k: 'equip', n: 1, r: 100, text: '새 장비 장착하기', go: 'gear' },
+    stageQ(5, 150),
+    { t: 'summon', k: 'skill', n: 11, r: 300, text: '스킬 소환 11회', go: 'summon' },
+    { t: 'cnt', k: 'skillEquip', n: 1, r: 100, text: '스킬 장착하기', go: 'skill' },
+    { t: 'up', k: 'critC', n: 5, r: 100, text: '치명타 확률 Lv.5 달성', go: 'grow' },
+    stageQ(10, 200),
+    { t: 'summon', k: 'ally', n: 11, r: 300, text: '동료 소환 11회', go: 'summon' },
+    { t: 'cnt', k: 'allyDeploy', n: 1, r: 100, text: '동료 배치하기', go: 'ally' },
+    { t: 'cnt', k: 'trait', n: 5, r: 100, text: '특성 포인트 5 사용', go: 'grow' },
+    { t: 'cnt', k: 'merge', n: 1, r: 150, text: '장비 합성 1회', go: 'gear' },
+    stageQ(15, 200),
+    { t: 'cnt', k: 'dg_gold', n: 1, r: 200, text: '황금 던전 클리어', go: 'dungeon' },
+    { t: 'cnt', k: 'enhance', n: 3, r: 150, text: '장비 강화 3회', go: 'gear' },
+    stageQ(20, 300, true),
+    { t: 'cnt', k: 'dg_stone', n: 1, r: 200, text: '강화석 광산 클리어', go: 'dungeon' },
+    { t: 'up', k: 'atk', n: 60, r: 150, text: '공격력 Lv.60 달성', go: 'grow' },
+    stageQ(25, 200),
+    { t: 'cnt', k: 'tower', n: 1, r: 250, text: '시련의 탑 1층 클리어', go: 'dungeon' },
+    { t: 'cnt', k: 'kills', n: 1000, r: 200, text: '몬스터 1,000마리 처치' },
+    { t: 'up', k: 'critD', n: 30, r: 150, text: '치명타 피해 Lv.30 달성', go: 'grow' },
+    stageQ(30, 250),
+    { t: 'summonAll', n: 100, r: 300, text: '누적 소환 100회', go: 'summon' },
+    stageQ(40, 400, true),
+  ];
+  /** 가이드 퀘스트가 끝난 뒤 반복 생성되는 목표 */
+  D.guideAt = function (idx) {
+    if (idx < D.GUIDE.length) return D.GUIDE[idx];
+    const k = idx - D.GUIDE.length, round = Math.floor(k / 4) + 1;
+    switch (k % 4) {
+      case 0: { const n = 40 + round * 5; return { t: 'stage', n, r: 200, text: '스테이지 ' + D.stageLabel(n) + ' 클리어' }; }
+      case 1: { const n = 60 + round * 30; return { t: 'up', k: 'atk', n, r: 150, text: '공격력 Lv.' + n + ' 달성', go: 'grow' }; }
+      case 2: { const n = 1000 + round * 2000; return { t: 'cnt', k: 'kills', n, r: 150, text: '몬스터 ' + G.U.comma(n) + '마리 처치' }; }
+      default: { const n = 100 + round * 50; return { t: 'summonAll', n, r: 200, text: '누적 소환 ' + n + '회', go: 'summon' }; }
+    }
+  };
+
+  D.DAILY = [
+    { k: 'kills', n: 300, r: 100, text: '몬스터 300마리 처치' },
+    { k: 'boss', n: 5, r: 100, text: '보스 5회 처치' },
+    { k: 'upgrade', n: 100, r: 100, text: '능력치 강화 100회' },
+    { k: 'summon', n: 11, r: 100, text: '소환 11회' },
+    { k: 'skill', n: 30, r: 100, text: '스킬 30회 사용' },
+    { k: 'dungeon', n: 2, r: 100, text: '던전 2회 입장' },
+  ];
+  D.DAILY_BONUS = 300;
+
+  D.NAV = [
+    { key: 'grow', name: '성장', icon: 'ic_nav_grow', unlock: 0 },
+    { key: 'gear', name: '장비', icon: 'ic_nav_gear', unlock: 0 },
+    { key: 'skill', name: '스킬', icon: 'ic_nav_skill', unlock: 5 },
+    { key: 'ally', name: '동료', icon: 'ic_nav_ally', unlock: 10 },
+    { key: 'dungeon', name: '던전', icon: 'ic_nav_dungeon', unlock: 15 },
+    { key: 'summon', name: '소환', icon: 'ic_nav_summon', unlock: 0 },
+  ];
+})(globalThis.G = globalThis.G || {});

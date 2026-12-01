@@ -1,0 +1,486 @@
+#!/usr/bin/env python3
+"""
+에셋 빌드 스크립트 — CC0 원본 에셋을 게임에서 쓰는 형태로 가공합니다.
+
+  python3 tools/build_assets.py \
+      --ox72   <0x72 DungeonTilesetII frames 폴더> \
+      --dcss   <crawl-tiles releases/Nov-2015 폴더> \
+      --kenney <Kenney Audio 폴더> \
+      --font   <Pretendard woff2-subset 폴더> \
+      --out    <저장소 루트>
+
+산출물
+  assets/atlas.png, assets/atlas_white.png   스프라이트 아틀라스 (+ 피격 플래시용 흰색 실루엣)
+  js/atlas.js                                프레임 좌표
+  js/sfxdata.js                              효과음 (base64 mp3)
+  assets/audio/bgm_*.ogg|mp3                 배경음
+  assets/fonts/*.woff2                       폰트
+  assets/icon-*.png                          앱 아이콘
+
+원본 출처와 라이선스는 CREDITS.md 참고.
+"""
+import argparse, base64, colorsys, json, os, shutil, subprocess, sys
+from PIL import Image
+
+ap = argparse.ArgumentParser()
+ap.add_argument('--ox72', required=True)
+ap.add_argument('--dcss', required=True)
+ap.add_argument('--kenney', required=True)
+ap.add_argument('--font', required=True)
+ap.add_argument('--out', required=True)
+A = ap.parse_args()
+
+OUT = A.out
+os.makedirs(os.path.join(OUT, 'assets', 'audio'), exist_ok=True)
+os.makedirs(os.path.join(OUT, 'assets', 'fonts'), exist_ok=True)
+os.makedirs(os.path.join(OUT, 'js'), exist_ok=True)
+
+sprites = {}  # name -> RGBA image
+
+
+def load(path):
+    return Image.open(path).convert('RGBA')
+
+
+def ox(name):
+    return load(os.path.join(A.ox72, name + '.png'))
+
+
+def dc(rel):
+    im = load(os.path.join(A.dcss, rel + '.png'))
+    if 'gui/spells' in rel:
+        return im            # spell icons keep their dark frame
+    return clean_bg(im)
+
+
+def clean_bg(im):
+    """Some DCSS tiles ship with a flat opaque backdrop — flood-fill it away from the corners."""
+    px = im.load()
+    w, h = im.size
+    corners = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]
+    cols = [px[c] for c in corners]
+    if not all(c[3] == 255 for c in cols) or len(set(cols)) != 1:
+        return im
+    key = cols[0]
+    im = im.copy()
+    px = im.load()
+    stack = list(corners)
+    seen = set()
+    while stack:
+        x, y = stack.pop()
+        if (x, y) in seen or x < 0 or y < 0 or x >= w or y >= h:
+            continue
+        seen.add((x, y))
+        if px[x, y] != key:
+            continue
+        px[x, y] = (0, 0, 0, 0)
+        stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    return im
+
+
+# ---------------------------------------------------------------- recolor helpers
+def map_colors(im, fn):
+    """Apply fn(r,g,b)->(r,g,b) per unique colour, keeping alpha."""
+    im = im.copy()
+    px = im.load()
+    cache = {}
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            k = (r, g, b)
+            if k not in cache:
+                cache[k] = tuple(int(max(0, min(255, round(v)))) for v in fn(r, g, b))
+            px[x, y] = cache[k] + (a,)
+    return im
+
+
+def hue_shift(deg, sat=1.0, val=1.0, min_sat=0.12):
+    def fn(r, g, b):
+        h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        if s >= min_sat:
+            h = (h + deg / 360.0) % 1.0
+            s = min(1.0, s * sat)
+        v = min(1.0, v * val)
+        r2, g2, b2 = colorsys.hsv_to_rgb(h, s, v)
+        return r2 * 255, g2 * 255, b2 * 255
+    return fn
+
+
+def colorize(tint, amount, val=1.0):
+    tr, tg, tb = tint
+
+    def fn(r, g, b):
+        lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+        # keep contrast: push luminance through the tint colour
+        cr, cg, cb = tr * lum * 1.9, tg * lum * 1.9, tb * lum * 1.9
+        return ((r + (cr - r) * amount) * val,
+                (g + (cg - g) * amount) * val,
+                (b + (cb - b) * amount) * val)
+    return fn
+
+
+def set_hue(deg, sat_mul=1.0, sat_min=0.0, val=1.0):
+    """Force every colour to one hue (keeps value structure) — strong recolour."""
+    def fn(r, g, b):
+        h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        s2 = min(1.0, max(sat_min if v > 0.2 else 0, s * sat_mul))
+        r2, g2, b2 = colorsys.hsv_to_rgb(deg / 360.0, s2, min(1.0, v * val))
+        return r2 * 255, g2 * 255, b2 * 255
+    return fn
+
+
+# ---------------------------------------------------------------- 0x72 characters
+HEROES = ['knight_m', 'knight_f', 'elf_m', 'elf_f', 'wizzard_m', 'wizzard_f', 'lizard_m', 'lizard_f']
+MONSTERS = ['tiny_zombie', 'goblin', 'imp', 'skelet', 'muddy', 'swampy', 'zombie', 'ice_zombie',
+            'masked_orc', 'orc_warrior', 'orc_shaman', 'necromancer', 'wogol', 'chort',
+            'big_zombie', 'ogre', 'big_demon']
+
+for h in HEROES:
+    for i in range(4):
+        sprites[f'{h}_idle_f{i}'] = ox(f'{h}_idle_anim_f{i}')
+        sprites[f'{h}_run_f{i}'] = ox(f'{h}_run_anim_f{i}')
+    sprites[f'{h}_hit_f0'] = ox(f'{h}_hit_anim_f0')
+
+for m in MONSTERS:
+    for i in range(4):
+        sprites[f'{m}_idle_f{i}'] = ox(f'{m}_idle_anim_f{i}')
+        sprites[f'{m}_run_f{i}'] = ox(f'{m}_run_anim_f{i}')
+
+# recoloured monster variants: new name -> (base, colour fn)
+VARIANTS = {
+    'goblin_red':     ('goblin', hue_shift(-110, 1.1)),
+    'skelet_ice':     ('skelet', colorize((120, 190, 255), 0.55, 1.05)),
+    'skelet_gold':    ('skelet', colorize((255, 200, 70), 0.65, 1.05)),
+    'imp_void':       ('imp', hue_shift(-95, 1.0)),
+    'chort_void':     ('chort', hue_shift(-90, 1.0)),
+    'wogol_void':     ('wogol', hue_shift(200, 1.3)),
+    'orc_gold':       ('orc_warrior', hue_shift(-60, 1.2, 1.1)),
+    'necro_gold':     ('necromancer', hue_shift(120, 1.1, 1.1)),
+    'zombie_dark':    ('zombie', hue_shift(160, 0.9, 0.85)),
+    'ogre_red':       ('ogre', hue_shift(-100, 1.25)),
+    'ogre_frost':     ('ogre', hue_shift(95, 1.1, 1.1)),
+    'ogre_gold':      ('ogre', set_hue(44, 1.6, 0.45, 1.15)),
+    'big_zombie_dark': ('big_zombie', hue_shift(150, 1.1, 0.9)),
+    'big_demon_void': ('big_demon', hue_shift(-95, 1.05)),
+    'big_demon_frost': ('big_demon', hue_shift(190, 0.9, 1.05)),
+}
+for new, (base, fn) in VARIANTS.items():
+    for i in range(4):
+        sprites[f'{new}_idle_f{i}'] = map_colors(sprites[f'{base}_idle_f{i}'], fn)
+        sprites[f'{new}_run_f{i}'] = map_colors(sprites[f'{base}_run_f{i}'], fn)
+
+# ---------------------------------------------------------------- weapons (24 = 6 grades x 4)
+WEAPONS = [
+    'knife', 'rusty_sword', 'regular_sword', 'machete',
+    'cleaver', 'axe', 'mace', 'baton_with_spikes',
+    'hammer', 'spear', 'duel_sword', 'katana',
+    'saw_sword', 'big_hammer', 'knight_sword', 'green_magic_staff',
+    'red_magic_staff', 'red_gem_sword', 'anime_sword', 'golden_sword',
+    'lavish_sword',
+]
+for i, w in enumerate(WEAPONS):
+    sprites[f'weapon_{i}'] = ox('weapon_' + w)
+sprites['weapon_21'] = map_colors(ox('weapon_golden_sword'), set_hue(205, 1.3, 0.5, 1.1))   # 천공
+sprites['weapon_22'] = map_colors(ox('weapon_anime_sword'), set_hue(280, 1.5, 0.5, 1.05))    # 심연
+sprites['weapon_23'] = map_colors(ox('weapon_lavish_sword'), set_hue(355, 1.6, 0.6, 1.1))    # 종말
+
+# ---------------------------------------------------------------- props
+for i in range(4):
+    sprites[f'coin_f{i}'] = ox(f'coin_anim_f{i}')
+for i in range(3):
+    sprites[f'chest_f{i}'] = ox(f'chest_full_open_anim_f{i}')
+    sprites[f'mimic_f{i}'] = ox(f'chest_mimic_open_anim_f{i}')
+for n in ['flask_big_red', 'flask_big_blue', 'flask_big_green', 'flask_big_yellow', 'skull', 'crate',
+          'ui_heart_full', 'ui_heart_half', 'ui_heart_empty']:
+    sprites[n] = ox(n)
+
+# ---------------------------------------------------------------- themed dungeon tiles
+TILES = ['floor_1', 'floor_2', 'floor_3', 'floor_4', 'floor_5', 'floor_6', 'floor_7', 'floor_8',
+         'wall_mid', 'wall_top_mid', 'wall_hole_1', 'wall_hole_2', 'wall_goo', 'wall_goo_base',
+         'wall_banner_red', 'wall_banner_blue', 'wall_banner_green', 'wall_banner_yellow',
+         'wall_fountain_top',
+         'wall_column_top', 'wall_column_mid', 'wall_coulmn_base',
+         'column_top', 'column_mid', 'coulmn_base',
+         'hole', 'edge', 'floor_ladder', 'doors_all']
+ANIM_TILES = ['wall_fountain_mid_red', 'wall_fountain_basin_red', 'wall_fountain_mid_blue', 'wall_fountain_basin_blue']
+KEEP_COLOR = ('banner', 'fountain_mid', 'fountain_basin', 'goo')   # tinted less
+
+THEMES = [
+    None,                                     # 0 지하 감옥 (원본)
+    ((70, 120, 85), 0.42, 0.95),              # 1 이끼 수로
+    ((165, 100, 60), 0.38, 1.0),              # 2 오크 요새
+    ((100, 85, 140), 0.45, 0.9),              # 3 망자의 묘지
+    ((105, 160, 215), 0.52, 1.08),            # 4 얼어붙은 회랑
+    ((175, 62, 45), 0.46, 0.88),              # 5 불타는 심연
+    ((80, 55, 135), 0.58, 0.82),              # 6 공허의 회랑
+    ((195, 155, 70), 0.45, 1.05),             # 7 황금 신전
+]
+for ti, th in enumerate(THEMES):
+    def themed(im, name):
+        if th is None:
+            return im
+        tint, amt, val = th
+        if any(k in name for k in KEEP_COLOR):
+            amt = amt * 0.35
+        return map_colors(im, colorize(tint, amt, val))
+    for t in TILES:
+        sprites[f't{ti}_{t}'] = themed(ox(t), t)
+    for t in ANIM_TILES:
+        for i in range(3):
+            sprites[f't{ti}_{t}_f{i}'] = themed(ox(f'{t}_anim_f{i}'), t)
+
+# ---------------------------------------------------------------- DCSS icons (32x32)
+ARMOR = [
+    'animal_skin1', 'leather_armour1', 'robe1', 'ring_mail1',
+    'robe2', 'ring_mail2', 'scale_mail1', 'ring_mail3',
+    'scale_mail2', 'scale_mail3', 'plate1', 'swamp_dragon_armour',
+    'mottled_dragon_armour', 'ice_dragon_armour', 'blue_dragon_scale_mail', 'silver_dragon_scale_mail',
+    'shadow_dragon_scale_mail', 'quicksilver_dragon_scale_mail', 'pearl_dragon_armour', 'gold_dragon_armour',
+    'artefact/urand_salamander', 'artefact/urand_maxwell', 'artefact/urand_lear', 'artefact/urand_faerie',
+]
+ACC = [
+    'bone_gray', 'cylinder_gray', 'stone1_cyan', 'stone1_green',
+    'stone1_pink', 'crystal_white', 'crystal_green', 'crystal_red',
+    'stone2_blue', 'stone2_green', 'stone2_red', 'cameo_blue',
+    'cameo_orange', 'celtic_blue', 'celtic_red', 'celtic_yellow',
+    'stone3_blue', 'stone3_green', 'stone3_magenta', 'eye_cyan',
+    'penta_orange', 'artefact/urand_air', 'artefact/urand_vitality', 'artefact/urand_cekugob',
+]
+for i, a in enumerate(ARMOR):
+    sprites[f'ic_armor_{i}'] = dc('item/armour/' + a)
+for i, a in enumerate(ACC):
+    sprites[f'ic_acc_{i}'] = dc('item/amulet/' + a)
+
+SKILL_ICONS = {
+    'strike': 'enchantment/sure_blade',
+    'fireball': 'fire/fireball',
+    'icicle': 'ice/throw_icicle',
+    'poison': 'poison/poisonous_cloud',
+    'heal': 'necromancy/regeneration',
+    'chain': 'air/chain_lightning',
+    'berserk': 'enchantment/berserker_rage',
+    'tornado': 'air/tornado',
+    'haste': 'enchantment/haste',
+    'meteor': 'fire/fire_storm',
+    'spear': 'earth/lehudibs_crystal_spear',
+    'ray': 'conjuration/searing_ray',
+}
+for k, v in SKILL_ICONS.items():
+    sprites[f'ic_sk_{k}'] = dc('gui/spells/' + v)
+
+MISC_ICONS = {
+    'gold': 'item/gold/05',
+    'gold_big': 'item/gold/23',
+    'gem': 'item/misc/runes/rune_cocytus',
+    'stone': 'item/misc/runes/rune_demonic_5',
+    'ticket_gold': 'item/misc/misc_deck_legendary',
+    'ticket_stone': 'item/misc/misc_deck',
+    'dg_gold': 'dngn/gateways/trove_portal',
+    'dg_stone': 'dngn/gateways/enter_vaults_open',
+    'dg_tower': 'dngn/gateways/zig_portal',
+    'nav_grow': 'gui/skills/fighting',
+    'nav_gear': 'gui/skills/long_blades',
+    'nav_skill': 'gui/skills/evocations',
+    'nav_ally': 'gui/skills/charms',
+    'nav_dungeon': 'gui/skills/traps',
+    'nav_summon': 'gui/skills/summonings',
+    'armour': 'gui/skills/armour',
+    'shield': 'gui/skills/shields',
+    'st_crit': 'gui/skills/stabbing',
+    'st_critd': 'gui/skills/unarmed_combat',
+    'st_agi': 'gui/skills/dodging',
+    'st_luk': 'gui/skills/evocations',
+    'st_bow': 'gui/skills/bows',
+    'st_axe': 'gui/skills/axes',
+    'st_inv': 'gui/skills/invocations',
+    'buff_atk': 'gui/spells/enchantment/song_of_slaying',
+    'buff_gold': 'gui/invocations/gozag_potion_petition',
+    'book': 'item/book/artefact/' + sorted(os.listdir(os.path.join(A.dcss, 'item/book/artefact')))[0][:-4],
+    'scroll': 'item/scroll/' + sorted(f for f in os.listdir(os.path.join(A.dcss, 'item/scroll')) if f.endswith('.png') and not f.startswith('i-'))[0][:-4],
+    'orb': 'item/misc/misc_crystal',
+    'potion': 'item/potion/' + sorted(f for f in os.listdir(os.path.join(A.dcss, 'item/potion')) if f.endswith('.png') and not f.startswith('i-'))[3][:-4],
+}
+for k, v in MISC_ICONS.items():
+    sprites[f'ic_{k}'] = dc(v)
+
+FX = {
+    'flame0': 'effect/flame0', 'flame1': 'effect/flame1', 'flame2': 'effect/flame2',
+    'frost0': 'effect/frost0', 'frost1': 'effect/frost1',
+    'icicle': 'effect/icicle2', 'parrow': 'effect/poison_arrow2', 'sarrow': 'effect/stone_arrow2',
+    'spear': 'effect/crystal_spear2', 'iron': 'effect/iron_shot2',
+    'dart0': 'effect/magic_dart0', 'dart1': 'effect/magic_dart1', 'dart2': 'effect/magic_dart2',
+    'sting0': 'effect/sting0', 'sting1': 'effect/sting1',
+    'ray0': 'effect/searing_ray0', 'ray1': 'effect/searing_ray2', 'ray2': 'effect/searing_ray4',
+    'zap0': 'effect/zap0', 'zap1': 'effect/zap1', 'zap2': 'effect/zap2', 'zap3': 'effect/zap3',
+    'pcloud0': 'effect/cloud_poison0', 'pcloud1': 'effect/cloud_poison1', 'pcloud2': 'effect/cloud_poison2',
+    'fcloud0': 'effect/cloud_fire0', 'fcloud1': 'effect/cloud_fire1', 'fcloud2': 'effect/cloud_fire2',
+    'ccloud0': 'effect/cloud_cold0', 'ccloud1': 'effect/cloud_cold1', 'ccloud2': 'effect/cloud_cold2',
+    'smoke': 'effect/cloud_grey_smoke',
+    'tornado0': 'effect/tornado1', 'tornado1': 'effect/tornado2',
+    'burst_b': 'effect/bolt01', 'burst_y': 'effect/bolt02', 'burst_c': 'effect/bolt03', 'burst_o': 'effect/bolt04',
+    'burst_m': 'effect/bolt05', 'burst_w': 'effect/bolt07',
+}
+for i in range(8):
+    FX[f'tomahawk{i}'] = f'effect/tomahawk{i}'
+for k, v in FX.items():
+    try:
+        sprites[f'fx_{k}'] = dc(v)
+    except FileNotFoundError:
+        print('missing fx', v, file=sys.stderr)
+
+
+# ---------------------------------------------------------------- pack
+def trim_ok(name):
+    return name.startswith('fx_')
+
+
+PAD = 2
+items = []
+for name, im in sprites.items():
+    if trim_ok(name):
+        bbox = im.getbbox()
+        if bbox:
+            im = im.crop(bbox)
+            sprites[name] = im
+    items.append((name, im))
+items.sort(key=lambda t: (-t[1].height, -t[1].width, t[0]))
+
+W = 1024
+x = y = PAD
+shelf = 0
+frames = {}
+for name, im in items:
+    if x + im.width + PAD > W:
+        x = PAD
+        y += shelf + PAD
+        shelf = 0
+    frames[name] = [x, y, im.width, im.height]
+    shelf = max(shelf, im.height)
+    x += im.width + PAD
+H = y + shelf + PAD
+H = (H + 3) // 4 * 4
+atlas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+for name, im in items:
+    fx, fy, _, _ = frames[name]
+    atlas.paste(im, (fx, fy))
+atlas.save(os.path.join(OUT, 'assets', 'atlas.png'), optimize=True)
+
+white = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+wp, apx = white.load(), atlas.load()
+for yy in range(H):
+    for xx in range(W):
+        a = apx[xx, yy][3]
+        if a:
+            wp[xx, yy] = (255, 255, 255, a)
+white.save(os.path.join(OUT, 'assets', 'atlas_white.png'), optimize=True)
+
+with open(os.path.join(OUT, 'js', 'atlas.js'), 'w') as fh:
+    fh.write('/* generated by tools/build_assets.py — do not edit */\n')
+    fh.write('window.ATLAS=' + json.dumps({'w': W, 'h': H, 'f': frames}, separators=(',', ':')) + ';\n')
+print(f'atlas {W}x{H}, {len(frames)} frames')
+
+# ---------------------------------------------------------------- app icons
+def app_icon(size):
+    bg = Image.new('RGBA', (size, size), (0, 0, 0, 255))
+    px = bg.load()
+    for yy in range(size):
+        for xx in range(size):
+            t = yy / size
+            d = ((xx - size / 2) ** 2 + (yy - size * 0.55) ** 2) ** 0.5 / (size * 0.75)
+            g = max(0.0, 1 - d)
+            px[xx, yy] = (int(22 + 60 * g + 10 * t), int(24 + 50 * g), int(44 + 90 * g), 255)
+    hero = sprites['knight_m_idle_f0']
+    hb = hero.getbbox()
+    hero = hero.crop(hb)
+    sc = max(1, int(size * 0.62 / hero.height))
+    hero = hero.resize((hero.width * sc, hero.height * sc), Image.NEAREST)
+    sw = sprites['weapon_19'].rotate(-28, resample=Image.NEAREST, expand=True)
+    sw = sw.resize((sw.width * sc, sw.height * sc), Image.NEAREST)
+    hx = (size - hero.width) // 2 - sc * 2
+    hy = int(size * 0.2)
+    bg.paste(sw, (hx + hero.width - sc * 4, hy - sc * 3), sw)
+    bg.paste(hero, (hx, hy), hero)
+    return bg
+
+
+for s in (192, 512):
+    app_icon(s).save(os.path.join(OUT, 'assets', f'icon-{s}.png'), optimize=True)
+
+# ---------------------------------------------------------------- audio
+K = A.kenney
+
+
+def kfind(pack, name):
+    for root, _, fs in os.walk(os.path.join(K, pack)):
+        if name + '.ogg' in fs:
+            return os.path.join(root, name + '.ogg')
+    raise FileNotFoundError(f'{pack}/{name}')
+
+
+SFX = {
+    'slash1': ('RPG Audio', 'knifeSlice', 0.9),
+    'slash2': ('RPG Audio', 'knifeSlice2', 0.9),
+    'hit1': ('Impact Sounds', 'impactPunch_medium_000', 1.0),
+    'hit2': ('Impact Sounds', 'impactPunch_medium_002', 1.0),
+    'crit': ('Impact Sounds', 'impactPunch_heavy_001', 1.0),
+    'die': ('Impact Sounds', 'impactSoft_heavy_000', 1.0),
+    'coin': ('RPG Audio', 'handleCoins', 0.9),
+    'click': ('Interface Sounds', 'click_002', 1.0),
+    'tab': ('Interface Sounds', 'select_002', 1.0),
+    'open': ('Interface Sounds', 'open_001', 1.0),
+    'close': ('Interface Sounds', 'close_002', 1.0),
+    'upgrade': ('Interface Sounds', 'pluck_001', 1.0),
+    'confirm': ('Interface Sounds', 'confirmation_001', 1.0),
+    'error': ('Interface Sounds', 'error_004', 1.0),
+    'equip': ('RPG Audio', 'drawKnife2', 1.0),
+    'cloth': ('RPG Audio', 'cloth1', 1.0),
+    'card': ('Interface Sounds', 'glass_001', 1.0),
+    'card_hi': ('Interface Sounds', 'glass_005', 1.0),
+    'merge': ('Impact Sounds', 'impactMetal_medium_002', 1.0),
+    'enhance': ('Impact Sounds', 'impactMining_001', 1.0),
+    'boss': ('Impact Sounds', 'impactBell_heavy_001', 1.0),
+    'fire': ('Retro Sounds 2', 'explosion2', 0.8),
+    'ice': ('Impact Sounds', 'impactGlass_heavy_001', 1.0),
+    'zap': ('Retro Sounds 2', 'laser2', 0.7),
+    'buff': ('Interface Sounds', 'maximize_008', 1.0),
+    'heal': ('Interface Sounds', 'confirmation_003', 1.0),
+    'wind': ('RPG Audio', 'cloth3', 1.0),
+    'shoot': ('RPG Audio', 'drawKnife3', 0.8),
+    'levelup': ('Music Jingles', 'jingles-retro_08', 0.9),
+    'clear': ('Music Jingles', 'jingles-retro_11', 0.9),
+    'fail': ('Music Jingles', 'jingles-retro_10', 0.9),
+    'reward': ('Music Jingles', 'jingles-retro_13', 0.9),
+    'jackpot': ('Music Jingles', 'jingles-retro_04', 0.9),
+    'welcome': ('Music Jingles', 'jingles-pizzicato_00', 0.9),
+}
+sfx_out = {}
+tmp = os.path.join(OUT, 'assets', 'audio', '_tmp.mp3')
+for key, (pack, name, vol) in SFX.items():
+    src = kfind(pack, name)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-ac', '1', '-ar', '44100',
+                    '-af', f'volume={vol},afade=t=in:d=0.003', '-codec:a', 'libmp3lame', '-q:a', '6', tmp], check=True)
+    with open(tmp, 'rb') as fh:
+        sfx_out[key] = base64.b64encode(fh.read()).decode()
+os.remove(tmp)
+with open(os.path.join(OUT, 'js', 'sfxdata.js'), 'w') as fh:
+    fh.write('/* generated by tools/build_assets.py — Kenney (CC0) sound effects, base64 mp3 */\n')
+    fh.write('window.SFX_DATA=' + json.dumps(sfx_out, separators=(',', ':')) + ';\n')
+print('sfx', len(sfx_out), 'bytes', sum(len(v) for v in sfx_out.values()))
+
+MUSIC = {'bgm_main': ('Music Loops', 'Retro Mystic'), 'bgm_boss': ('Music Loops', 'Mission Plausible')}
+for key, (pack, name) in MUSIC.items():
+    src = kfind(pack, name)
+    shutil.copy(src, os.path.join(OUT, 'assets', 'audio', key + '.ogg'))
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-codec:a', 'libmp3lame', '-q:a', '5',
+                    os.path.join(OUT, 'assets', 'audio', key + '.mp3')], check=True)
+
+# ---------------------------------------------------------------- fonts
+for wname in ('Medium', 'Bold', 'Black'):
+    shutil.copy(os.path.join(A.font, f'Pretendard-{wname}.subset.woff2'),
+                os.path.join(OUT, 'assets', 'fonts', f'Pretendard-{wname}.subset.woff2'))
+lic = os.path.join(A.font, '..', '..', '..', 'LICENSE.txt')
+if os.path.exists(lic):
+    shutil.copy(lic, os.path.join(OUT, 'assets', 'fonts', 'LICENSE.txt'))
+print('done')

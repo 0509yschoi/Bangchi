@@ -1,0 +1,104 @@
+#!/usr/bin/env node
+/* 밸런스 확인용 헤드리스 시뮬레이션 — `node tools/sim.js [hours]`
+   간단한 봇이 실제 게임 로직(js/*.js)으로 플레이하며 시간대별 진행도를 출력합니다. */
+const path = require('path');
+globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+for (const f of ['util', 'data', 'state', 'battle']) require(path.join(__dirname, '..', 'js', f + '.js'));
+const G = globalThis.G, D = G.D, B = G.B, A = G.A;
+
+const HOURS = parseFloat(process.argv[2] || '8');
+// 밸런스 값 덮어쓰기: SIM='{"BAL":{"hpG":1.19},"UP":{"atk":{"q":1.06}}}' node tools/sim.js
+if (process.env.SIM) {
+  const ov = JSON.parse(process.env.SIM);
+  const apply = (dst, src) => { for (const k in src) { if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k])) apply(dst[k], src[k]); else dst[k] = src[k]; } };
+  apply(D, ov);
+}
+const reach = {};
+const SPEED = parseFloat(process.argv[3] || '1');
+G.load();
+B.fxOn = false;
+B.init();
+const S = G.S;
+let lastFailPower = 0, sumRR = 0, t = 0;
+const marks = [60, 300, 600, 1800, 3600, 7200, 14400, 28800, 43200, 86400, 172800, 259200].filter((m) => m <= HOURS * 3600);
+const stat = { failTime: 0, failDead: 0, retreat: 0 };
+G.on('bossfail', (why) => { lastFailPower = G.C.power; if (why === 'time') stat.failTime++; else stat.failDead++; });
+G.on('retreat', () => { lastFailPower = G.C.power; stat.retreat++; });
+
+function bot() {
+  // 퀘스트 / 일일
+  while (A.claimQuest()) { /* claim */ }
+  D.DAILY.forEach((m) => A.claimDaily(m.k)); A.claimDailyBonus();
+  // 강화
+  for (let guard = 0; guard < 400; guard++) {
+    let bought = false;
+    if (S.gold >= G.upCost('atk')) bought = A.upgrade('atk') || bought;
+    if (S.up.hp < S.up.atk * 0.8 && S.gold >= G.upCost('hp')) bought = A.upgrade('hp') || bought;
+    if (S.up.regen < S.up.atk * 0.5 && S.gold >= G.upCost('regen')) bought = A.upgrade('regen') || bought;
+    if (G.upCost('critC') < S.gold * 0.25) bought = A.upgrade('critC') || bought;
+    if (G.upCost('critD') < S.gold * 0.25) bought = A.upgrade('critD') || bought;
+    if (G.upCost('gold') < S.gold * 0.15) bought = A.upgrade('gold') || bought;
+    if (!bought) break;
+  }
+  // 특성
+  while (S.tp > 0) {
+    const k = S.traits.agi < 80 && S.traits.agi < S.traits.str * 0.5 ? 'agi' : (S.traits.vit < S.traits.str * 0.4 ? 'vit' : (S.traits.luk < S.traits.str * 0.3 ? 'luk' : 'str'));
+    if (!A.trait(k, 1)) break;
+  }
+  // 소환
+  while (S.gem >= 500) {
+    const kinds = D.SUMMON_ORDER.filter((k) => G.unlocked(D.SUMMON[k].unlock));
+    const kind = sumRR % 4 === 0 && kinds.includes('skill') ? 'skill' : (sumRR % 4 === 2 && kinds.includes('ally') ? 'ally' : 'gear');
+    sumRR++;
+    if (!A.summon(kind, S.gem >= 1500 ? 35 : 11)) break;
+  }
+  D.GEAR_TYPES.forEach((tp) => {
+    A.mergeAll(tp); A.equipBest(tp);
+    const g = S.gear[tp];
+    if (g.eq >= 0) while (A.enhance(tp, g.eq)) { /* enhance */ }
+  });
+  D.SKILL_ORDER.forEach((k) => { while (A.skillLevelUp(k)) { /* */ } });
+  D.ALLY_ORDER.forEach((k) => { while (A.allyLevelUp(k)) { /* */ } });
+  // 스킬/동료 편성: 높은 등급 우선
+  const open = G.skillSlotsOpen();
+  const owned = D.SKILL_ORDER.filter((k) => S.skills.lv[k] > 0).sort((a, b) => D.SKILLS[b].grade - D.SKILLS[a].grade).slice(0, open);
+  if (owned.join() !== S.skills.slots.filter(Boolean).join()) { S.skills.slots = [null, null, null, null]; owned.forEach((k) => A.skillEquip(k)); }
+  const aopen = G.allySlotsOpen();
+  const aowned = D.ALLY_ORDER.filter((k) => S.allies.lv[k] > 0).sort((a, b) => D.ALLIES[b].grade - D.ALLIES[a].grade).slice(0, aopen);
+  if (aowned.join() !== S.allies.slots.filter(Boolean).join()) { S.allies.slots = [null, null, null]; aowned.forEach((k) => A.allyDeploy(k)); B.syncAllies(); }
+  // 보스 재도전
+  if (!S.autoBoss && G.C.power > lastFailPower * 1.25) S.autoBoss = true;
+  // 던전
+  if (B.mode === 'stage' && B.hero.state !== 'dead') {
+    for (const k of D.DUNGEON_ORDER) {
+      const def = D.DUNGEONS[k], st = S.dg[k];
+      if (!G.unlocked(def.unlock)) continue;
+      st._try = st._try || 0;
+      if (def.keys) {
+        if (st.keys > 0) {
+          if (t - st._try > 1800) { st._try = t; if (B.enterDungeon(k, st.lv + 1)) return; } else if (st.lv > 0 && t - st._try > 600) B.sweep(k);
+        }
+      } else if (t - st._try > 900) { st._try = t; if (B.enterDungeon(k, st.lv + 1)) return; }
+    }
+  }
+}
+
+const dt = 0.05;
+let nextBot = 0, mi = 0, day = 0;
+const wall = Date.now();
+while (t < HOURS * 3600) {
+  B.update(dt * SPEED);
+  t += dt;
+  if (t >= nextBot) { bot(); nextBot = t + 1; }
+  const dec = Math.floor(S.maxStage / 10) * 10;
+  if (dec > 0 && reach[dec] === undefined) reach[dec] = t;
+  if (Math.floor(t / 86400) > day) { day++; S.daily.date = 'x'; G.dailyTick(); }
+  if (mi < marks.length && t >= marks[mi]) {
+    const m = marks[mi++];
+    const g = S.gear;
+    if (!process.env.QUIET) console.log(`${(m / 60).toFixed(0).padStart(5)}분 | 스테이지 ${String(S.stage).padStart(3)} (${D.stageLabel(S.stage)}) 최고 ${S.maxStage} | Lv.${S.lv} | 공Lv ${S.up.atk} 체Lv ${S.up.hp} | 전투력 ${G.U.fmt(G.C.power)} | 골드 ${G.U.fmt(S.gold)} 다이아 ${S.gem} 강화석 ${S.stone} | 장비 ${g.weapon.eq}/${g.armor.eq}/${g.acc.eq} | 소환 ${S.summon.gear}/${S.summon.skill}/${S.summon.ally} | 던전 ${S.dg.gold.lv}/${S.dg.stone.lv}/${S.dg.tower.lv} | 처치 ${S.cnt.kills} 퀘 ${S.quest.idx}`);
+  }
+}
+console.log('10스테이지 단위 도달 시각: ' + Object.keys(reach).map((k) => k + ':' + (reach[k] < 3600 ? (reach[k] / 60).toFixed(1) + 'm' : (reach[k] / 3600).toFixed(1) + 'h')).join('  '));
+console.log('보스 실패(시간/사망) ' + stat.failTime + '/' + stat.failDead + ' 후퇴 ' + stat.retreat + ' | 퀘스트 ' + S.quest.idx + ' | 소환 ' + JSON.stringify(S.summon) + ' | 던전 ' + S.dg.gold.lv + '/' + S.dg.stone.lv + '/' + S.dg.tower.lv);
+console.log('sim wall time', ((Date.now() - wall) / 1000).toFixed(1) + 's');
