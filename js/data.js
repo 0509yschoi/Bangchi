@@ -19,9 +19,9 @@
   // ------------------------------------------------------------ 골드 강화
   // value(L) = base + inc * (r^L - 1) / (r - 1)   |  cost(L) = cost * q^L
   D.UP = {
-    atk:   { name: '공격력', icon: 'ic_nav_gear', tone: 'red', base: 10, inc: 2, r: 1.035, cost: 6, q: 1.062, max: 99999 },
-    hp:    { name: '체력', icon: 'ic_armour', tone: 'green', base: 120, inc: 18, r: 1.035, cost: 5, q: 1.06, max: 99999 },
-    regen: { name: '체력 회복', icon: 'ic_st_inv', tone: 'teal', base: 2, inc: 0.5, r: 1.035, cost: 8, q: 1.062, max: 99999, per: '/초' },
+    atk:   { name: '공격력', icon: 'ic_st_atk', tone: 'red', base: 10, inc: 2, r: 1.035, cost: 6, q: 1.062, max: 99999 },
+    hp:    { name: '체력', icon: 'ui_heart_full', tone: 'green', base: 120, inc: 18, r: 1.035, cost: 5, q: 1.06, max: 99999 },
+    regen: { name: '체력 회복', icon: 'ic_st_regen', tone: 'teal', base: 2, inc: 0.5, r: 1.035, cost: 8, q: 1.062, max: 99999, per: '/초' },
     critC: { name: '치명타 확률', icon: 'ic_st_crit', tone: 'orange', base: 0.05, add: 0.002, cost: 40, q: 1.07, max: 225, pct: true },
     critD: { name: '치명타 피해', icon: 'ic_st_critd', tone: 'purple', base: 1.5, add: 0.01, cost: 25, q: 1.04, max: 3000, pct: true },
     gold:  { name: '골드 획득', icon: 'ic_gold', tone: 'yellow', base: 0, add: 0.01, cost: 60, q: 1.08, max: 1000, pct: true, raw: true },
@@ -30,8 +30,8 @@
 
   // ------------------------------------------------------------ 특성 (레벨업 포인트)
   D.TRAITS = {
-    str: { name: '힘', desc: '공격력', icon: 'ic_st_axe', tone: 'red', per: 0.02, max: 99999 },
-    vit: { name: '활력', desc: '체력', icon: 'ic_shield', tone: 'green', per: 0.02, max: 99999 },
+    str: { name: '힘', desc: '공격력', icon: 'ic_st_str', tone: 'red', per: 0.02, max: 99999 },
+    vit: { name: '활력', desc: '체력', icon: 'ic_st_vit', tone: 'green', per: 0.02, max: 99999 },
     agi: { name: '민첩', desc: '공격 속도', icon: 'ic_st_agi', tone: 'blue', per: 0.005, max: 200 },
     luk: { name: '행운', desc: '골드·경험치', icon: 'ic_st_luk', tone: 'yellow', per: 0.01, max: 99999 },
   };
@@ -343,11 +343,11 @@
   D.DAILY_BONUS = 300;
 
   D.NAV = [
-    { key: 'grow', name: '성장', icon: 'ic_nav_grow', unlock: 0 },
-    { key: 'gear', name: '장비', icon: 'ic_nav_gear', unlock: 0 },
-    { key: 'skill', name: '스킬', icon: 'ic_nav_skill', unlock: 5 },
-    { key: 'ally', name: '동료', icon: 'ic_nav_ally', unlock: 10 },
-    { key: 'dungeon', name: '던전', icon: 'ic_nav_dungeon', unlock: 15 },
-    { key: 'summon', name: '소환', icon: 'ic_nav_summon', unlock: 0 },
+    { key: 'grow', name: '성장', icon: 'ic_nav_hero', unlock: 0 },
+    { key: 'gear', name: '장비', icon: 'ic_nav_shield', unlock: 0 },
+    { key: 'skill', name: '스킬', icon: 'ic_book', unlock: 5 },
+    { key: 'ally', name: '동료', icon: 'elf_f_idle_f0', unlock: 10 },
+    { key: 'dungeon', name: '던전', icon: 'ic_dg_tower', unlock: 15 },
+    { key: 'summon', name: '소환', icon: 'ic_orb', unlock: 0 },
   ];
 })(globalThis.G = globalThis.G || {});

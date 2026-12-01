@@ -24,7 +24,7 @@
       daily: { date: U.today(), c: {}, claimed: {}, bonus: false },
       cnt: { kills: 0, boss: 0, equip: 0, skillEquip: 0, allyDeploy: 0, trait: 0, merge: 0, enhance: 0, dg_gold: 0, dg_stone: 0, tower: 0, upgrade: 0, skill: 0 },
       buffs: { atk: 0, gold: 0 },
-      opt: { sfx: true, bgm: true, speed: 1, shake: true },
+      opt: { sfx: true, bgm: true, speed: 1, shake: true, mult: 1 },
       seenTitle: false,
     };
     S.gear.weapon.own[0] = 1;
@@ -288,6 +288,27 @@
     G.count('upgrade');
     G.calc();
     return true;
+  };
+  /** n 레벨(또는 'max')을 한 번에 살 때의 { n: 실제 가능한 레벨 수, cost: 총 비용 } */
+  G.upBulk = function (k, want) {
+    const S = G.S, d = D.UP[k];
+    const limit = want === 'max' ? 500 : want;
+    let L = S.up[k], gold = S.gold, n = 0, cost = 0;
+    while (n < limit && L < d.max) {
+      const c = G.upCost(k, L);
+      if (want === 'max' && c > gold) break;
+      cost += c; gold -= c; L++; n++;
+    }
+    if (n === 0 && S.up[k] < d.max) return { n: 1, cost: G.upCost(k), afford: false };
+    return { n, cost, afford: cost <= S.gold && n > 0 };
+  };
+  A.upgradeN = function (k, want) {
+    const S = G.S, b = G.upBulk(k, want);
+    if (!b.afford || b.n <= 0) return 0;
+    S.gold -= b.cost; S.up[k] += b.n;
+    G.count('upgrade', b.n);
+    G.calc();
+    return b.n;
   };
   A.trait = function (k, n) {
     const S = G.S, d = D.TRAITS[k];

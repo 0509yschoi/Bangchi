@@ -6,7 +6,7 @@
       --ox72   <0x72 DungeonTilesetII frames 폴더> \
       --dcss   <crawl-tiles releases/Nov-2015 폴더> \
       --kenney <Kenney Audio 폴더> \
-      --font   <Pretendard woff2-subset 폴더> \
+      --font   <Galmuri 서브셋 woff2 폴더> \
       --out    <저장소 루트>
 
 산출물
@@ -288,13 +288,18 @@ MISC_ICONS = {
     'nav_summon': 'gui/skills/summonings',
     'armour': 'gui/skills/armour',
     'shield': 'gui/skills/shields',
-    'st_crit': 'gui/skills/stabbing',
-    'st_critd': 'gui/skills/unarmed_combat',
-    'st_agi': 'gui/skills/dodging',
-    'st_luk': 'gui/skills/evocations',
-    'st_bow': 'gui/skills/bows',
-    'st_axe': 'gui/skills/axes',
-    'st_inv': 'gui/skills/invocations',
+    # 능력치 · 특성 · 버프용 컬러 글리프 (여백을 잘라내고 크게 표시)
+    'st_atk': 'item/ring/i-slaying',
+    'st_regen': 'item/ring/i-regeneration',
+    'st_crit': 'item/weapon/brands/i-explosion',
+    'st_critd': 'item/weapon/brands/i-frenzy',
+    'st_str': 'item/potion/i-might',
+    'st_vit': 'item/armour/brands/i-protection',
+    'st_agi': 'item/armour/brands/i-running',
+    'st_luk': 'item/potion/i-experience',
+    'st_fire': 'item/weapon/brands/i-flaming',
+    'nav_hero': 'gui/startup/arena',
+    'nav_shield': 'gui/startup/zot_defence',
     'buff_atk': 'gui/spells/enchantment/song_of_slaying',
     'buff_gold': 'gui/invocations/gozag_potion_petition',
     'book': 'item/book/artefact/' + sorted(os.listdir(os.path.join(A.dcss, 'item/book/artefact')))[0][:-4],
@@ -333,7 +338,7 @@ for k, v in FX.items():
 
 # ---------------------------------------------------------------- pack
 def trim_ok(name):
-    return name.startswith('fx_')
+    return name.startswith('fx_') or name.startswith('ic_st_')
 
 
 PAD = 2
@@ -477,10 +482,12 @@ for key, (pack, name) in MUSIC.items():
                     os.path.join(OUT, 'assets', 'audio', key + '.mp3')], check=True)
 
 # ---------------------------------------------------------------- fonts
-for wname in ('Medium', 'Bold', 'Black'):
-    shutil.copy(os.path.join(A.font, f'Pretendard-{wname}.subset.woff2'),
-                os.path.join(OUT, 'assets', 'fonts', f'Pretendard-{wname}.subset.woff2'))
-lic = os.path.join(A.font, '..', '..', '..', 'LICENSE.txt')
+# Galmuri (픽셀 폰트, SIL OFL)를 한글·라틴만 남겨 서브셋한 woff2 를 --font 폴더에 준비해 둔다:
+#   pyftsubset Galmuri11.ttf --unicodes="U+0020-007E,U+00A0-00FF,U+2010-2027,U+2190-2199,U+25A0-25FF,U+2605-2606,U+3131-318E,U+AC00-D7A3" \
+#       --flavor=woff2 --output-file=Galmuri11.subset.woff2      (Galmuri11-Bold, Galmuri9, Galmuri14 도 동일)
+for fname in ('Galmuri11', 'Galmuri11-Bold', 'Galmuri9', 'Galmuri14'):
+    shutil.copy(os.path.join(A.font, fname + '.subset.woff2'), os.path.join(OUT, 'assets', 'fonts', fname + '.subset.woff2'))
+lic = os.path.join(A.font, 'LICENSE.txt')
 if os.path.exists(lic):
     shutil.copy(lic, os.path.join(OUT, 'assets', 'fonts', 'LICENSE.txt'))
 print('done')

@@ -357,25 +357,27 @@
     }
   }
 
+  // 피해 숫자 — 픽셀 폰트가 뭉개지지 않도록 화면(기기) 픽셀 좌표에서 정수 배율 크기로 그린다
   const TEXT_STYLE = {
-    dmg: { size: 8.5, fill: '#ffffff', stroke: '#1a1320' },
-    crit: { size: 11.5, fill: '#ffd23c', stroke: '#5a1d00' },
-    ally: { size: 7, fill: '#bfe6ff', stroke: '#12202e' },
-    poison: { size: 7, fill: '#9cff6e', stroke: '#10260c' },
-    gold: { size: 7, fill: '#ffe066', stroke: '#3a2a00' },
-    hurt: { size: 6.5, fill: '#ff8f8f', stroke: '#2a0808' },
-    heal: { size: 8, fill: '#7dffa0', stroke: '#0a2a14' },
-    level: { size: 8.5, fill: '#ffe27a', stroke: '#4a2a00' },
-    item: { size: 7.5, fill: '#8fe8ff', stroke: '#0a2030' },
+    dmg: { fam: 'Galmuri11', px: 24, bold: true, fill: '#ffffff', stroke: '#0b0912' },
+    crit: { fam: 'Galmuri11', px: 36, bold: true, fill: '#ffd24a', stroke: '#4a1500' },
+    ally: { fam: 'Galmuri9', px: 20, fill: '#bfe6ff', stroke: '#0b0912' },
+    poison: { fam: 'Galmuri9', px: 20, fill: '#9cff6e', stroke: '#0b0912' },
+    gold: { fam: 'Galmuri9', px: 20, fill: '#ffe066', stroke: '#2a1c00' },
+    hurt: { fam: 'Galmuri9', px: 20, fill: '#ff8f8f', stroke: '#2a0808' },
+    heal: { fam: 'Galmuri11', px: 24, bold: true, fill: '#7dffa0', stroke: '#06220f' },
+    item: { fam: 'Galmuri9', px: 20, fill: '#8fe8ff', stroke: '#0b0912' },
+    level: { fam: 'Galmuri11', px: 24, bold: true, fill: '#ffe27a', stroke: '#3a2000' },
   };
-  function drawText(t) {
+  function drawText(t, s, ox, oy) {
     const st = TEXT_STYLE[t.style] || TEXT_STYLE.dmg;
     const p = t.t / t.life;
-    const pop = t.style === 'crit' ? (t.t < 0.12 ? 1.6 - (t.t / 0.12) * 0.6 : 1) : (t.t < 0.08 ? 1.25 - (t.t / 0.08) * 0.25 : 1);
-    const y = t.y - 16 * U.easeOut(p), x = t.x + t.vx * p;
-    ctx.globalAlpha = p < 0.65 ? 1 : 1 - (p - 0.65) / 0.35;
-    ctx.font = '900 ' + (st.size * pop) + 'px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-    ctx.lineWidth = st.size * 0.3; ctx.strokeStyle = st.stroke; ctx.lineJoin = 'round';
+    const px = Math.round(st.px * dpr * (st.px >= 24 && cssW < 340 ? 0.75 : 1));
+    const hop = t.t < 0.1 ? (1 - t.t / 0.1) * (t.style === 'crit' ? 10 : 5) : 0;       // 튀어 오르는 등장
+    const x = Math.round((t.x + t.vx * p) * s + ox), y = Math.round((t.y - 16 * U.easeOut(p)) * s + oy - hop * dpr);
+    ctx.globalAlpha = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
+    ctx.font = (st.bold ? '700 ' : '') + px + 'px ' + st.fam + ', monospace';
+    ctx.lineWidth = Math.max(2, Math.round(px / 5)); ctx.strokeStyle = st.stroke; ctx.lineJoin = 'miter'; ctx.miterLimit = 2;
     ctx.strokeText(t.str, x, y);
     ctx.fillStyle = st.fill;
     ctx.fillText(t.str, x, y);
@@ -476,10 +478,10 @@
     }
 
     // 피해 숫자
-    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    for (const t of B.texts) drawText(t);
-
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    for (const t of B.texts) drawText(t, s, shx * s, shy * s);
+
     if (B.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.6, B.flash * 1.4) + ')'; ctx.fillRect(0, 0, cv.width, cv.height); }
     if (fade > 0) {
       ctx.fillStyle = 'rgba(' + mood.dark + ',' + fade + ')'; ctx.fillRect(0, 0, cv.width, cv.height);
