@@ -31,9 +31,8 @@ index.html 을 브라우저로 열기 (더블클릭)
 python3 -m http.server 8000     # → http://localhost:8000
 
 # 3) GitHub Pages
-#    Settings → Pages → Source: Deploy from a branch → 이 저장소의 기본 브랜치 / (root) → Save
-#    1~2분 뒤 https://<계정>.github.io/<저장소>/ 에서 실행됩니다.
-#    비공개 저장소는 GitHub 유료 요금제에서만 Pages 를 쓸 수 있습니다.
+#    이 저장소는 gh-pages 브랜치를 그대로 배포합니다. 바뀐 내용을 사이트에 올리려면:
+git push origin HEAD:gh-pages    # 1~2분 뒤 https://0509yschoi.github.io/Bangchi/ 에 반영
 ```
 
 `https` 로 배포하면 홈 화면에 추가(PWA)해서 앱처럼 실행할 수 있고, 한 번 연 뒤에는 오프라인에서도 동작합니다.
