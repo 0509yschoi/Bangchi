@@ -401,6 +401,7 @@ MISC_ICONS = {
     'book': 'item/book/artefact/' + sorted(os.listdir(os.path.join(A.dcss, 'item/book/artefact')))[0][:-4],
     'scroll': 'item/scroll/' + sorted(f for f in os.listdir(os.path.join(A.dcss, 'item/scroll')) if f.endswith('.png') and not f.startswith('i-'))[0][:-4],
     'orb': 'item/misc/misc_crystal',
+    'journal': 'item/book/parchment',
     'potion': 'item/potion/' + sorted(f for f in os.listdir(os.path.join(A.dcss, 'item/potion')) if f.endswith('.png') and not f.startswith('i-'))[3][:-4],
 }
 for k, v in MISC_ICONS.items():

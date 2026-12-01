@@ -49,7 +49,7 @@
     const idle = G.S.idle;
     idle.total += Math.min(sec, 30 * 86400); idle.times++;
     if (sec > idle.longest) idle.longest = Math.min(sec, 30 * 86400);
-    UI.showOffline(G.offlineReward(sec));
+    UI.showOffline(G.offlineReward(sec), () => { if (!G.S.named) setTimeout(() => UI.openNaming(true), 700); });
   }
 
   function start() {
@@ -60,7 +60,7 @@
     setTimeout(() => { $('title').style.display = 'none'; }, 500);
     running = true;
     G.S.seenTitle = true;
-    if (pendingOffline >= 60) { grantOffline(pendingOffline); pendingOffline = 0; } else if (!G.S.introSeen) UI.showIntro();
+    if (pendingOffline >= 60) { grantOffline(pendingOffline); pendingOffline = 0; } else if (!G.S.introSeen) UI.showIntro(); else if (!G.S.named) UI.openNaming(true);
   }
 
   function boot() {

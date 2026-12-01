@@ -57,6 +57,16 @@
     return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
   };
 
+  /** 받침에 맞는 조사: U.josa('깡통', '이/가') → '깡통이' */
+  U.josa = function (word, pair) {
+    const p = pair.split('/'), w = String(word);
+    const c = w.charCodeAt(w.length - 1);
+    if (c < 0xac00 || c > 0xd7a3) return w + p[1];
+    const jong = (c - 0xac00) % 28;
+    if (p[0] === '으로') return w + (jong === 0 || jong === 8 ? '로' : '으로');
+    return w + (jong ? p[0] : p[1]);
+  };
+
   U.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   U.lerp = (a, b, t) => a + (b - a) * t;
   U.rand = (a, b) => a + Math.random() * (b - a);

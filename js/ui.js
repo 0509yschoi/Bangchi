@@ -413,6 +413,7 @@
   function openProfile() {
     const s = S(), C = G.C;
     const rows = [
+      ['이름', esc(s.heroName)],
       ['레벨', 'Lv.' + s.lv + ' (' + U.fmt(s.exp) + ' / ' + U.fmt(D.expNeed(s.lv)) + ')'],
       ['전투력', U.fmt(C.power)], ['공격력', U.fmt(C.atk)], ['체력', U.fmt(C.hp)], ['체력 회복', U.fmt1(C.regen) + '/초'],
       ['치명타 확률', U.pct(C.critC)], ['치명타 피해', U.pct(C.critD)], ['공격 속도', C.aspd.toFixed(2) + '회/초'],
@@ -420,13 +421,14 @@
       ['최고 스테이지', D.stageLabel(s.maxStage)], ['누적 처치', U.comma(s.cnt.kills)],
       ['여신의 손길', U.comma(s.cnt.bless || 0) + '회'], ['총 방치 시간', U.time(s.idle.total)], ['최장 방치 기록', U.time(s.idle.longest)],
     ];
-    UI.modal({ key: 'profile', title: '원정대 정보', body: '<div class="statbox">' + rows.map((r) => '<div>' + r[0] + '<b>' + r[1] + '</b></div>').join('') + '</div>', foot: '<button class="btn gray" data-act="close">확인</button>' });
+    UI.modal({ key: 'profile', title: '원정대 정보', body: '<div class="statbox">' + rows.map((r) => '<div>' + r[0] + '<b>' + r[1] + '</b></div>').join('') + '</div>', foot: '<button class="btn gray" data-act="rename">이름 바꾸기</button><button class="btn gray" data-act="close">확인</button>' });
   }
   function openSettings() {
     const render = () => {
       const o = S().opt;
       const sw = (k, label) => '<div class="setrow">' + label + '<button class="switch' + (o[k] ? ' on' : '') + '" data-act="opt" data-arg="' + k + '"></button></div>';
-      return sw('sfx', '효과음') + sw('bgm', '배경 음악') + sw('shake', '화면 흔들림') +
+      return '<div class="setrow">기사 이름 · ' + esc(S().heroName) + '<button class="btn gray sm" data-act="rename">바꾸기</button></div>' +
+        sw('sfx', '효과음') + sw('bgm', '배경 음악') + sw('shake', '화면 흔들림') +
         '<div class="setrow" style="border:0;padding-bottom:4px">세이브 데이터</div>' +
         '<textarea class="save" id="save-text" placeholder="내보내기를 누르면 세이브 코드가 여기에 표시됩니다. 다른 기기에서는 코드를 붙여넣고 불러오기를 누르세요." spellcheck="false"></textarea>' +
         '<div class="btnrow"><button class="btn gray" data-act="export">내보내기</button><button class="btn gray" data-act="import">불러오기</button><button class="btn red" data-act="reset">초기화</button></div>' +
@@ -434,29 +436,74 @@
     };
     UI.modal({ key: 'settings', title: '설정', body: render(), render: () => { const t = $('save-text'), v = t ? t.value : ''; $('mbody').innerHTML = render(); if ($('save-text')) $('save-text').value = v; } });
   }
+  // ============================================================ 편지 · 이름
+  const pick = U.pick;
+  /** 방치 일지 본문: 비운 시간 · 처치 수 · 출전한 동료 이야기로 매번 다르게 쓴다 */
+  function idleLetter(r) {
+    const s = S(), hrs = r.sec / 3600;
+    const kills = Math.max(1, Math.floor(r.sec / 60 * D.OFFLINE_KILLS_PER_MIN));
+    const where = D.chapterOf(s.stage).name;
+    const open = hrs >= 11.5 ? pick(['…반나절이나 방치하시다니요.', '열두 시간이에요, 열두 시간!', '오늘은 정말 안 오시는 줄 알았어요.'])
+      : hrs >= 4 ? pick(['한참 안 오셔서 저희끼리 열심히 했어요.', '오랜만이에요, 여신님. 정말로요.', '기다리다 목이 빠질 뻔했어요.'])
+        : hrs >= 1 ? pick(['잠깐 자리 비우신 동안 이만큼 모아 뒀어요!', '여신님 없는 동안에도 쉬지 않았어요!', '한 시간 넘게 어디 가셨어요? 궁금해요.'])
+          : pick(['금방 오셨네요! 그새 조금 벌어 뒀어요.', '벌써 오셨어요? 헤헤, 반가워요!']);
+    const fight = where + '에서 몬스터를 ' + U.comma(kills) + '마리쯤 물리쳤어요.';
+    const out = s.allies.slots.filter(Boolean);
+    const gossip = out.length && Math.random() < 0.75 ? D.ALLIES[pick(out)].gossip : '';
+    const close = hrs >= 11.5 ? pick(['그래도 여신님 몫은 챙겨 뒀어요. 흥.', '다음엔 꼭 일찍 와 주세요. 약속!'])
+      : hrs >= 4 ? pick(['칭찬은 두 배로 해 주세요.', '오늘은 오래 봐 주실 거죠?'])
+        : pick(['다음에도 금방 와 주세요!', '오늘도 힘낼게요!']);
+    return [open, fight, gossip, close].filter(Boolean).join('\n');
+  }
+  function letterHtml(e) {
+    const d = new Date(e.t || Date.now()), pad = (n) => (n < 10 ? '0' : '') + n;
+    return '<div class="letter k-' + e.kind + '"><div class="lhead"><b>' + esc(e.title) + '</b><span>#' + e.n + ' · ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</span></div>' +
+      '<p>' + esc(e.body) + '</p>' + (e.sign ? '<p class="sign">' + esc(e.sign) + '</p>' : '') + (e.meta ? '<div class="lmeta">' + esc(e.meta) + '</div>' : '') + '</div>';
+  }
   UI.showOffline = function (r, onClaim) {
     if (!(r.gold > 0)) return;
     UI.offlineClaim = function () { G.gain(r); UI.offlineClaim = null; sfx('reward'); UI.closeModal(true); UI.dirty = true; B.emote(B.hero, 'heart', 1.6); G.emit('say', 'hero', U.pick(B.LINES.back)); if (onClaim) onClaim(); };
-    // 방치한 시간에 따라 용사의 말투가 달라진다
-    const hrs = r.sec / 3600;
-    const letter = hrs >= 11.5 ? '…반나절이나 방치하시다니요.<br>그래도 여신님 몫은 챙겨 뒀어요. 흥.'
-      : hrs >= 4 ? '한참 안 오셔서 저희끼리 열심히 했어요.<br>칭찬해 주실 거죠?'
-        : hrs >= 1 ? '잠깐 자리 비우신 동안<br>이만큼 모아 뒀어요!'
-          : '금방 오셨네요!<br>그새 조금 벌어 뒀어요.';
-    UI.modal({ key: 'offline', title: '방치 일지', noClose: true, silent: true,
-      body: '<div class="rays">' + spr('knight_m_idle_f0', 3) + '</div><p class="mtext">여신님이 안 계신 <b>' + U.time(r.sec) + '</b> 동안…<br>' + letter + (r.sec >= D.OFFLINE_MAX ? '<br><small>방치 보상은 최대 12시간까지 쌓입니다.</small>' : '') + '</p>' +
+    const s = S();
+    const meta = '골드 +' + U.fmt(r.gold) + ' · 경험치 +' + U.fmt(r.exp) + (r.stone ? ' · 강화석 +' + r.stone : '');
+    const e = G.addLetter({ kind: 'idle', title: U.time(r.sec) + ' 방치', body: idleLetter(r), sign: '— ' + s.heroName + ' 올림', meta });
+    s.journalNew = Math.max(0, s.journalNew - 1);      // 지금 바로 읽으므로 새 편지로 세지 않는다
+    UI.modal({ key: 'offline', title: '방치 일지 #' + e.n, noClose: true, silent: true,
+      body: '<div class="letters">' + letterHtml({ kind: e.kind, title: e.title, body: e.body, sign: e.sign, t: e.t, n: e.n }) + '</div>' +
+        (r.sec >= D.OFFLINE_MAX ? '<p class="mtext"><small>방치 보상은 최대 12시간까지 쌓입니다.</small></p>' : '') +
         '<div class="rewards"><div class="rw">' + ibox('ic_gold', 32) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>' +
         '<div class="rw"><span class="ibox exp" style="width:32px;height:32px">EXP</span><b>' + U.fmt(r.exp) + '</b><span>경험치</span></div>' +
         (r.stone ? '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>' : '') + '</div>',
       foot: '<button class="btn gold" data-act="offlineClaim">미안, 고마워! (받기)</button>' });
     sfx('welcome');
   };
+  const INTRO = '여신님께.\n\n용사로 소환해 놓으시고는\n벌써 사흘째 소식이 없으시네요…\n\n기다리다 지쳐서 저희끼리 먼저 출발합니다.\n가끔이라도 들여다봐 주세요.\n화면을 눌러 주시면 힘이 날 거예요.';
   /** 처음 시작할 때 한 번: 용사들의 편지 */
   UI.showIntro = function () {
     UI.modal({ key: 'intro', title: '용사들의 편지', noClose: true, silent: true,
-      body: '<div class="rays">' + spr('knight_m_idle_f0', 3) + '</div><p class="mtext" style="text-align:left;padding:0 6px">여신님께.<br><br>용사로 소환해 놓으시고는<br>벌써 사흘째 소식이 없으시네요…<br><br>기다리다 지쳐서 저희끼리 먼저 출발합니다.<br>가끔이라도 들여다봐 주세요.<br><b>화면을 눌러 주시면 힘이 날 거예요.</b><br><br><span style="float:right">— 방치된 용사 일동</span></p>',
+      body: '<div class="letters"><div class="letter k-intro"><p>' + esc(INTRO) + '</p><p class="sign">— 방치된 용사 일동</p></div></div>',
       foot: '<button class="btn gold" data-act="introOk">미안! 이제 볼게</button>' });
   };
+  /** 기사 이름 짓기 (first: 처음 한 번 — 닫기 버튼 없음) */
+  UI.openNaming = function (first) {
+    const s = S();
+    UI.modal({ key: first ? 'naming' : 'rename', title: first ? '이름 지어 주기' : '이름 바꾸기', noClose: !!first, silent: !!first,
+      body: '<div class="rays">' + spr('knight_m_idle_f0', 3) + '</div>' +
+        '<p class="mtext">' + (first ? '맨 앞에서 싸우는 이 기사에게<br>이름을 지어 주세요.' : '새 이름을 지어 주세요.') + '</p>' +
+        '<div class="namebox"><input id="name-input" type="text" maxlength="8" autocomplete="off" spellcheck="false" value="' + esc(s.heroName) + '" aria-label="기사 이름"></div>' +
+        '<p class="mtext"><small>한글 · 영문 · 숫자 1~8자</small></p>',
+      foot: (first ? '' : '<button class="btn gray" data-act="close">취소</button>') + '<button class="btn gold" data-act="nameOk">이 이름으로!</button>' });
+    UI.namingFirst = !!first;
+    setTimeout(() => { const el = $('name-input'); if (el && !first) { el.focus(); el.select(); } }, 50);
+  };
+  function openJournal() {
+    const s = S();
+    s.journalNew = 0;
+    updateDots();
+    const list = s.journal;
+    const body = list.length ? '<div class="letters">' + list.map(letterHtml).join('') + '</div><p class="note">최근 ' + G.JOURNAL_MAX + '통까지 보관합니다.</p>'
+      : '<p class="mtext" style="padding:16px 0">아직 받은 편지가 없어요.<br><small>잠시 자리를 비우거나 챕터를 정복하면<br>' + esc(U.josa(s.heroName, '이/가')) + ' 일지를 남깁니다.</small></p>';
+    UI.modal({ key: 'journal', title: '방치 일지 · ' + list.length + '통', body });
+  }
   function showDungeonResult(e) {
     const def = D.DUNGEONS[e.type];
     if (e.win) {
@@ -516,6 +563,7 @@
   function updateDots() {
     D.NAV.forEach((n) => { const el = $('dot-' + n.key); if (el) el.classList.toggle('on', dotFor(n.key)); });
     $('btn-daily').querySelector('.dot').classList.toggle('on', G.dailyClaimable());
+    $('btn-journal').querySelector('.dot').classList.toggle('on', S().journalNew > 0);
   }
   function refreshAfford() {
     const s = S();
@@ -552,6 +600,7 @@
     setText('t-gold', U.fmt(s.gold));
     setText('t-gem', U.fmt(s.gem));
     setText('t-lv', 'Lv.' + s.lv);
+    setText('t-name', s.heroName);
     setW('t-exp', s.exp / D.expNeed(s.lv));
     setText('t-power', U.fmt(C.power));
 
@@ -716,9 +765,29 @@
     },
     leave() { B.leaveDungeon(); },
     offlineClaim() { if (UI.offlineClaim) UI.offlineClaim(); },
-    introOk() { S().introSeen = true; sfx('confirm'); UI.closeModal(true); B.emote(B.hero, 'hearts', 1.8); G.emit('say', 'hero', '여신님이다!! 드디어!'); G.save(); },
+    introOk() {
+      const s = S();
+      s.introSeen = true;
+      if (!s.journal.some((e) => e.kind === 'intro')) { G.addLetter({ kind: 'intro', title: '첫 편지', body: INTRO, sign: '— 방치된 용사 일동' }); s.journalNew = Math.max(0, s.journalNew - 1); }
+      sfx('confirm'); UI.closeModal(true); B.emote(B.hero, 'hearts', 1.8); G.emit('say', 'hero', '여신님이다!! 드디어!');
+      G.save();
+      if (!s.named) setTimeout(() => UI.openNaming(true), 900);
+    },
+    rename() { UI.openNaming(false); },
+    nameOk() {
+      const s = S(), el = $('name-input');
+      const name = G.cleanName(el ? el.value : '');
+      if (!name) return fail('이름을 한 글자 이상 지어 주세요');
+      const first = UI.namingFirst;
+      s.heroName = name; s.named = true;
+      UI.closeModal(true); sfx('confirm'); UI.dirty = true;
+      B.emote(B.hero, 'hearts', 1.8);
+      G.emit('say', 'hero', first ? name + '! 마음에 들어요, 여신님!' : '오늘부터 저는 ' + name + '! 잘 부탁해요!');
+      G.save();
+    },
+    journal() { openJournal(); },
     close() { UI.closeModal(); },
-    backdrop(arg, el, ev) { if (ev.target === el && UI.modalKey !== 'offline' && UI.modalKey !== 'intro' && $('mfoot')) UI.closeModal(); },
+    backdrop(arg, el, ev) { if (ev.target === el && !/^(offline|intro|naming|summon)$/.test(UI.modalKey)) UI.closeModal(); },
   };
   function bump(id) { const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 
@@ -771,7 +840,7 @@
       const fn = ACT[el.getAttribute('data-act')];
       if (fn) fn(el.getAttribute('data-arg'), el, ev);
     });
-    window.addEventListener('keydown', () => UI.markInput());
+    window.addEventListener('keydown', (ev) => { UI.markInput(); if (ev.key === 'Enter' && ev.target && ev.target.id === 'name-input') { ev.preventDefault(); ACT.nameOk(); } });
     app.addEventListener('pointerdown', (ev) => {
       G.Audio.unlock();
       UI.markInput();
@@ -805,6 +874,14 @@
     let lastCleared = G.cleared();
     G.on('stageclear', (e) => {
       if (e.chapterBoss) UI.banner('CHAPTER CLEAR', 'gold', D.chapterOf(e.stage).name + ' 정복!');
+      if (e.chapterBoss && e.first) {
+        const ch = D.chapterOf(e.stage), next = D.chapterOf(e.stage + 1), boss = D.MOBS[ch.boss].name;
+        G.addLetter({ kind: 'chapter', title: ch.name + ' 정복',
+          body: '여신님! ' + ch.name + '의 ' + U.josa(boss, '을/를') + ' 물리쳤어요.\n' +
+            U.pick(['솔직히 조금 무서웠어요.', '보고 계셨으면 더 멋있게 했을 거예요.', '동료들 덕분이에요. 저는 칼만 휘둘렀어요.', '보셨어요? …안 보셨죠. 괜찮아요.']) +
+            '\n다음 목적지는 ' + next.name + '. 거기서도 지켜봐 주실 거죠?',
+          sign: '— ' + S().heroName + ' 올림', meta: 'CHAPTER ' + ch.no + ' CLEAR' });
+      }
       else UI.banner(D.stageLabel(e.stage) + ' CLEAR', 'gold');
       if (e.first && e.reward.gem) { bump('cur-gem'); }
       const now = G.cleared();
@@ -829,7 +906,7 @@
         el.style.right = '50px'; el.style.left = 'auto';
         el.style.top = '62px'; el.style.bottom = 'auto';
       } else {
-        if (who === 'hero') ent = B.hero;
+        if (who === 'hero') { ent = B.hero; name = S().heroName; }
         else { ent = B.allies.find((a) => a.key === who); if (!ent) return; name = D.ALLIES[who].name; }
         el.style.left = Math.max(4, ent.x * sc - 20) + 'px';
         el.style.bottom = (fh - (ent.y - 34) * sc + 6) + 'px';

@@ -25,6 +25,8 @@
       cnt: { kills: 0, boss: 0, equip: 0, skillEquip: 0, allyDeploy: 0, trait: 0, merge: 0, enhance: 0, dg_gold: 0, dg_stone: 0, tower: 0, upgrade: 0, skill: 0, bless: 0 },
       idle: { total: 0, longest: 0, times: 0 },     // 방치 기록 (초)
       introSeen: false,
+      heroName: '깡통', named: false,
+      journal: [], journalN: 0, journalNew: 0,      // 방치 일지 (최근 40통)
       buffs: { atk: 0, gold: 0 },
       opt: { sfx: true, bgm: true, speed: 1, shake: true, mult: 1 },
       seenTitle: false,
@@ -89,6 +91,23 @@
     try { localStorage.removeItem(D.SAVE_KEY); } catch (e) { /* ignore */ }
     G.S = G.newState();
     G.calc();
+  };
+
+  // ------------------------------------------------------------ 방치 일지
+  G.JOURNAL_MAX = 40;
+  /** e = { kind: 'intro' | 'idle' | 'chapter', title, body, meta } */
+  G.addLetter = function (e) {
+    const S = G.S;
+    S.journalN = (S.journalN || 0) + 1;
+    e.n = S.journalN; e.t = Date.now();
+    S.journal.unshift(e);
+    if (S.journal.length > G.JOURNAL_MAX) S.journal.length = G.JOURNAL_MAX;
+    S.journalNew = (S.journalNew || 0) + 1;
+    G.emit('letter', e);
+    return e;
+  };
+  G.cleanName = function (raw) {
+    return String(raw || '').replace(/<[^>]*>/g, '').replace(/[^0-9A-Za-z가-힣 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8).trim();
   };
 
   // ------------------------------------------------------------ 공식

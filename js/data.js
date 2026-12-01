@@ -106,18 +106,25 @@
   // char: 한 줄 성격 / talk: 출전·레벨업·평소 대사
   D.ALLIES = {
     elf_f:     { name: '리아', title: '엘프 궁수', char: '수다쟁이 막내', grade: 2, interval: 0.9, pct: 0.45, proj: 'fx_parrow', speed: 190, own: { k: 'atk', v: 0.05 }, desc: '빠르게 화살을 쏩니다.',
+      gossip: "리아는 화살을 줍다가 두 번 넘어졌어요.",
       talk: { hi: '리아 출동! 여신님 보고 계시죠?', up: '헤헤, 더 멀리 쏠 수 있겠다!', idle: ['여신님! 방금 백발백중 보셨어요?', '화살 줍는 것도 일이라구요~', '언니 오빠들, 나만 믿어!', '여신님 오늘 머리 예쁘세요! …아마도?'] } },
     lizard_m:  { name: '가르', title: '도마뱀 전사', char: '과묵한 먹보', grade: 2, interval: 1.3, pct: 0.7, proj: 'tomahawk', speed: 150, own: { k: 'hp', v: 0.05 }, desc: '회전하는 도끼를 던집니다.',
+      gossip: "가르는 그 와중에 고기를 세 번 먹었어요.",
       talk: { hi: '…가르. 간다.', up: '…강해졌다. 고기 먹자.', idle: ['…배고프다.', '도끼. 던진다. 줍는다.', '…여신님. 고기.', '…(우물우물)'] } },
     wizzard_m: { name: '오르도', title: '대마법사', char: '잔소리꾼 할아버지', grade: 3, interval: 1.6, pct: 1.1, proj: 'dart', speed: 160, splash: 22, own: { k: 'critD', v: 0.05 }, desc: '폭발하는 마력탄으로 범위 피해를 줍니다.',
+      gossip: "오르도 할아버지는 \"요즘 여신은…\"을 열두 번 하셨어요.",
       talk: { hi: '어디 이 늙은이 솜씨 좀 보여 줄까.', up: '허허, 회춘하는 기분이로구먼!', idle: ['에잉, 요즘 여신은 소환만 하고 끝이구먼.', '내가 젊었을 땐 말이야…', '허리가… 아이고 허리야.', '이 늙은이도 아직 쓸 만하다네!'] } },
     elf_m:     { name: '카이', title: '정찰병', char: '말 짧은 냉미남', grade: 3, interval: 0.55, pct: 0.4, proj: 'fx_sarrow', speed: 240, own: { k: 'gold', v: 0.05 }, desc: '눈에 보이지 않을 만큼 빠른 연사.',
+      gossip: "카이는 한마디도 안 했어요. 평소랑 같아요.",
       talk: { hi: '카이. 정찰 시작.', up: '좀 더 빨라졌네.', idle: ['느려, 다들.', '이미 다 봤어.', '다음 적, 셋. 아니 넷.', '…여신님 또 딴짓.'] } },
     wizzard_f: { name: '셀렌', title: '빙결 마녀', char: '새침한 츤데레', grade: 4, interval: 1.8, pct: 1.7, proj: 'fx_icicle', speed: 170, freeze: 1.2, own: { k: 'atk', v: 0.12 }, desc: '얼음 송곳으로 적을 얼립니다.',
+      gossip: "셀렌은 여신님 안 기다렸대요. 근데 계속 화면 쪽만 봤어요.",
       talk: { hi: '불렀어? …딱히 기다린 건 아니야.', up: '…고, 고맙다고는 안 할 거야.', idle: ['딱히 여신님 기다린 거 아니거든.', '…추우면 말해. 녹여 줄 생각은 없지만.', '흥, 이 정도는 기본이야.', '여, 여신님이 보든 말든 상관없어!'] } },
     lizard_f:  { name: '시아', title: '독술사', char: '엉뚱한 4차원', grade: 4, interval: 1.0, pct: 1.0, proj: 'sting', speed: 180, own: { k: 'final', v: 0.06 }, desc: '맹독 침을 연달아 뱉습니다.',
+      gossip: "시아가 보라색 버섯을 먹었는데 멀쩡해요. 신기해요.",
       talk: { hi: '시아 왔어요~ 독 필요한 사람?', up: '독이 더 진해졌어요! 히히.', idle: ['이 버섯 먹어도 될까? 보라색인데.', '여신님께 독 선물 드릴게요! 농담~', '보글보글~ 오늘의 독은 딸기맛!', '저 몬스터 귀엽다. 독 줘야지.'] } },
     knight_f:  { name: '아리아', title: '성기사', char: '여신님 광신도', grade: 5, interval: 2.2, pct: 3.2, proj: 'ray', speed: 260, splash: 26, own: { k: 'atkhp', v: 0.1 }, desc: '성스러운 일격으로 적 무리를 심판합니다.',
+      gossip: "아리아는 여신님 쪽을 향해 기도만 했어요.",
       talk: { hi: '아리아, 여신님의 부름에 응했습니다!!', up: '여신님의 은총이… 온몸에…!', idle: ['여신님의 뜻대로!', '여신님이 보고 계신다… 흐흐흐.', '오늘의 승리도 여신님께!', '여신님 험담하는 자, 용서 못 한다!'] } },
   };
   D.ALLY_ORDER = ['elf_f', 'lizard_m', 'wizzard_m', 'elf_m', 'wizzard_f', 'lizard_f', 'knight_f'];
