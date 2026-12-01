@@ -17,6 +17,8 @@
 - 설치 없이 브라우저에서 바로 실행되는 HTML5 게임이고, 세로 화면(모바일) 기준입니다. PC에서는 가운데 폰 화면 형태로 표시됩니다.
 - 그림 · 소리는 모두 CC0 무료 에셋입니다. → [CREDITS.md](CREDITS.md)
 
+**▶ 플레이: https://0509yschoi.github.io/Bangchi/** (GitHub Pages)
+
 ## 실행
 
 빌드 과정이 없습니다. 아래 중 편한 방법으로 실행하세요.
@@ -29,7 +31,9 @@ index.html 을 브라우저로 열기 (더블클릭)
 python3 -m http.server 8000     # → http://localhost:8000
 
 # 3) GitHub Pages
-저장소 Settings → Pages 에서 브랜치를 지정하면 그대로 배포됩니다.
+#    Settings → Pages → Source: Deploy from a branch → 이 저장소의 기본 브랜치 / (root) → Save
+#    1~2분 뒤 https://<계정>.github.io/<저장소>/ 에서 실행됩니다.
+#    비공개 저장소는 GitHub 유료 요금제에서만 Pages 를 쓸 수 있습니다.
 ```
 
 `https` 로 배포하면 홈 화면에 추가(PWA)해서 앱처럼 실행할 수 있고, 한 번 연 뒤에는 오프라인에서도 동작합니다.
