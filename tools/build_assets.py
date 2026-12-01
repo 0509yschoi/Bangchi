@@ -433,6 +433,75 @@ for k, v in FX.items():
         print('missing fx', v, file=sys.stderr)
 
 
+# ---------------------------------------------------------------- 작은 UI 아이콘
+# 재화 표시처럼 글자 옆에 작게 놓이는 아이콘은 32px 그림을 줄여 쓰면 뭉개지므로,
+# 1px 외곽선을 가진 작은 그림을 따로 둔다 (정수 배율로만 확대해 쓴다).
+pp = sheet_tiles(os.path.join(K2, 'Pixel Platformer', 'Tilemap', 'tilemap_packed.png'), 18)
+
+
+def thin_outline(im, dark):
+    """Kenney Pixel Platformer의 2px 외곽선을 1px로 깎고, 외곽선 색을 다른 스프라이트와 맞춘다."""
+    im = im.copy()
+    px = im.load()
+    w, h = im.size
+    edge = []
+    for y in range(h):
+        for x in range(w):
+            if px[x, y][3] == 0:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if nx < 0 or ny < 0 or nx >= w or ny >= h or px[nx, ny][3] == 0:
+                    edge.append((x, y))
+                    break
+    for x, y in edge:
+        px[x, y] = (0, 0, 0, 0)
+    for y in range(h):
+        for x in range(w):
+            if px[x, y][3] and px[x, y][:3] == dark:
+                px[x, y] = OUTLINE
+    return im.crop(im.getbbox())
+
+
+def mini(im, size):
+    """32px 아이콘의 축소판: 면적 평균으로 줄이고 반투명 가장자리를 정리한 뒤 외곽선을 두른다."""
+    im = im.crop(im.getbbox())
+    sc = size / max(im.size)
+    w, h = max(1, round(im.width * sc)), max(1, round(im.height * sc))
+    small = im.convert('RGBa').resize((w, h), Image.BOX).convert('RGBA')
+    px = small.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            px[x, y] = (r, g, b, 255) if a >= 110 else (0, 0, 0, 0)
+    return outline(small)
+
+
+def pixel_art(rows, pal):
+    im = Image.new('RGBA', (len(rows[0]), len(rows)), (0, 0, 0, 0))
+    px = im.load()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != '.':
+                px[x, y] = pal[ch] + (255,)
+    return im
+
+
+sprites['ic_gem_s'] = thin_outline(pp(67), (67, 74, 95))
+sprites['ic_coin_s'] = thin_outline(pp(151), (111, 62, 67))
+sprites['ic_stone_s'] = mini(sprites['ic_stone'], 12)
+sprites['ic_lock'] = outline(pixel_art([
+    '..sSSSs..',
+    '.sS...Ss.',
+    '.s.....s.',
+    '.s.....s.',
+    'ggggggggg',
+    'GGGGGGGGG',
+    'GGGGkGGGG',
+    'GGGGkGGGG',
+    'ddddddddd',
+], {'s': (176, 168, 184), 'S': (226, 221, 232), 'g': (255, 226, 132), 'G': (246, 184, 60), 'd': (214, 142, 42), 'k': (104, 64, 40)}))
+
 # ---------------------------------------------------------------- pack
 def trim_ok(name):
     return name.startswith('fx_') or name.startswith('ic_st_')

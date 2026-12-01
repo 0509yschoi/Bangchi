@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>방치 원정대</title>
-<meta name="description" content="방치 원정대 — 픽셀 던전 방치형 RPG">
-<meta name="theme-color" content="#c98b4b">
+<meta name="description" content="방치 원정대 — 여신님이 깜빡한 용사들. 켜 두기만 해도 자라는 픽셀 방치형 RPG">
+<meta name="theme-color" content="#3da8f5">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,83 +16,98 @@
 </head>
 <body>
 <div id="app">
-  <div id="game">
-    <header id="top">
-      <div class="profile" data-act="profile">
-        <div class="avatar"><i id="avatar-spr"></i><b id="t-lv">Lv.1</b></div>
-        <div class="pinfo">
-          <div class="pname" id="t-name">깡통</div>
-          <div class="power"><em>전투력</em><b id="t-power">0</b></div>
-          <div class="expbar"><i id="t-exp"></i></div>
-        </div>
-      </div>
-      <div class="cur" id="cur-gold"><span class="cico" data-ico="ic_gold"></span><b id="t-gold">0</b></div>
-      <div class="cur" id="cur-gem"><span class="cico" data-ico="ic_gem"></span><b id="t-gem">0</b></div>
-      <button class="menubtn" data-act="settings" aria-label="설정"><i></i></button>
-    </header>
-
+  <div id="game" class="titling">
+    <!-- 장면: 화면 맨 위까지 올라가고, HUD는 그 위에 떠 있다 -->
     <section id="field">
       <canvas id="cv" data-act="bless"></canvas>
       <div class="bubble" id="bubble-hero"></div>
       <div class="bubble boss" id="bubble-boss"></div>
-      <div id="stagebox">
-        <div class="stage-plate"><b id="t-stage">1-1</b><span id="t-chapter">버려진 지하 감옥</span></div>
+
+      <header id="top">
+        <button class="profile glass" data-act="profile" aria-label="원정대 정보">
+          <span class="avatar"><i id="avatar-spr"></i></span>
+          <span class="pinfo">
+            <span class="pname"><span id="t-name">깡통</span><b id="t-lv">Lv.1</b></span>
+            <span class="power"><em>전투력</em><b id="t-power">0</b></span>
+          </span>
+          <span class="expbar"><i id="t-exp"></i></span>
+        </button>
+        <span class="grow"></span>
+        <div class="cur glass" id="cur-gold"><span class="cico" data-ico="ic_coin_s" data-size="20"></span><b id="t-gold">0</b></div>
+        <div class="cur glass" id="cur-gem"><span class="cico" data-ico="ic_gem_s" data-size="24"></span><b id="t-gem">0</b></div>
+        <button class="menubtn glass" data-act="settings" aria-label="설정"><i></i></button>
+      </header>
+
+      <div id="stagebox" class="glass">
+        <div class="stage-head">
+          <b id="t-stage">1-1</b>
+          <span id="t-chapter">햇살 마을</span>
+          <span id="t-bname">보스</span>
+          <button class="autobtn" id="btn-autoboss" data-act="autoboss"><i></i>자동</button>
+          <b id="t-btime">30초</b>
+        </div>
         <div class="stage-prog" id="stage-prog">
           <div class="pips" id="pips"></div>
           <button class="bossbtn" id="btn-boss" data-act="boss">보스 도전!</button>
-          <button class="autobtn" id="btn-autoboss" data-act="autoboss"><i></i>자동</button>
         </div>
         <div class="bosshud" id="bosshud">
-          <div class="bname"><span id="t-bname">보스</span><b id="t-btime">30</b></div>
           <div class="bhp"><i id="t-bhp"></i><span id="t-bhptxt"></span></div>
           <div class="btimer"><i id="t-btimer"></i></div>
         </div>
       </div>
+
       <div id="sidel">
-        <button class="sqbtn buff" id="buff-atk" data-act="buff" data-arg="atk"><span data-ico="ic_st_fire"></span><em>공격 x2</em><b>FREE</b></button>
-        <button class="sqbtn buff" id="buff-gold" data-act="buff" data-arg="gold"><span data-ico="ic_gold_big"></span><em>골드 x2</em><b>FREE</b></button>
+        <button class="sqbtn glass buff" id="buff-atk" data-act="buff" data-arg="atk" aria-label="공격력 2배 가호"><span data-ico="ic_st_fire" data-size="30"></span><em>공격x2</em><i class="dot"></i></button>
+        <button class="sqbtn glass buff" id="buff-gold" data-act="buff" data-arg="gold" aria-label="골드 2배 가호"><span data-ico="ic_coin_s" data-size="30"></span><em>골드x2</em><i class="dot"></i></button>
       </div>
       <div id="sider">
-        <button class="sqbtn" id="btn-daily" data-act="daily"><span data-ico="ic_scroll"></span><em>미션</em><i class="dot"></i></button>
-        <button class="sqbtn" id="btn-journal" data-act="journal"><span data-ico="ic_journal"></span><em>일지</em><i class="dot"></i></button>
-        <button class="sqbtn" id="btn-leave" data-act="leave"><em>나가기</em></button>
+        <button class="sqbtn glass" id="btn-daily" data-act="daily"><span data-ico="ic_scroll" data-size="32"></span><em>미션</em><i class="dot"></i></button>
+        <button class="sqbtn glass" id="btn-journal" data-act="journal"><span data-ico="ic_journal" data-size="32"></span><em>일지</em><i class="dot"></i></button>
+        <button class="sqbtn glass" id="btn-leave" data-act="leave"><em>나가기</em></button>
       </div>
       <div id="banner"></div>
+
+      <section id="skillbar">
+        <div id="skillslots"></div>
+        <span class="grow"></span>
+        <button class="togglebtn glass" id="btn-auto" data-act="autoskill"><b>AUTO</b><span>스킬</span></button>
+        <button class="togglebtn glass" id="btn-speed" data-act="speed"><b id="t-speed">x1</b><span>배속</span></button>
+      </section>
     </section>
 
-    <section id="skillbar">
-      <div id="skillslots"></div>
-      <button class="togglebtn" id="btn-auto" data-act="autoskill"><b>AUTO</b><span>스킬</span></button>
-      <button class="togglebtn" id="btn-speed" data-act="speed"><b id="t-speed">x1</b><span>배속</span></button>
-    </section>
-
-    <section id="questbar" data-act="quest">
-      <span class="qtag">부탁</span>
-      <span class="qtext" id="t-quest"></span>
-      <span class="qreward"><span data-ico="ic_gem"></span><b id="t-qreward">0</b></span>
-    </section>
-
-    <main id="panel"><div id="panel-body"></div></main>
-
+    <!-- 아래 절반: 크림색 시트 한 장 -->
+    <div id="sheet">
+      <section id="questbar" data-act="quest">
+        <span class="qtag">부탁</span>
+        <span class="qtext" id="t-quest"></span>
+        <span class="qreward"><span data-ico="ic_gem_s" data-size="12"></span><b id="t-qreward">0</b></span>
+      </section>
+      <main id="panel"><div id="panel-body"></div></main>
+    </div>
     <nav id="nav"></nav>
+
+    <!-- 타이틀: 위쪽은 살아 있는 장면이 그대로 비쳐 보인다 -->
+    <div id="title">
+      <div class="title-top">
+        <h1>방치 원정대</h1>
+        <p class="title-sub"><span>여신님이 깜빡한 용사들</span></p>
+      </div>
+      <div class="title-sheet">
+        <div class="letter k-intro title-letter">
+          <p id="title-letter">여신님께.
+용사로 소환해 놓고 깜빡하셨죠?
+기다리다 지쳐서, 저희끼리 먼저 걷고 있어요.</p>
+          <p class="sign" id="title-sign">— 방치된 용사 일동</p>
+        </div>
+        <div class="title-info" id="title-info"></div>
+        <p class="title-start" id="title-start">불러오는 중…</p>
+        <p class="title-foot">Art · 0x72 / Kenney / Dungeon Crawl Stone Soup<br>Sound · Kenney · Font · Galmuri</p>
+      </div>
+    </div>
   </div>
 
   <div id="modal-root"></div>
   <div id="toast-root"></div>
-
-  <div id="title">
-    <i class="cloud" style="top:9%;width:54px;animation-duration:46s;animation-delay:-8s"></i>
-    <i class="cloud" style="top:21%;width:38px;animation-duration:62s;animation-delay:-30s"></i>
-    <i class="cloud" style="top:33%;width:46px;animation-duration:54s;animation-delay:-44s"></i>
-    <div class="title-inner">
-      <h1>방치 원정대</h1>
-      <p class="title-sub">— 여신님이 깜빡한 용사들 —</p>
-      <div class="title-back" id="title-back"></div>
-      <div class="title-party" id="title-party"></div>
-      <p class="title-start" id="title-start">불러오는 중…</p>
-    </div>
-    <p class="title-foot">Art · 0x72 / Kenney / Dungeon Crawl Stone Soup · Sound · Kenney · Font · Galmuri</p>
-  </div>
 </div>
 
 <script src="js/atlas.js"></script>

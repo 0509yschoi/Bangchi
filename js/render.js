@@ -6,25 +6,32 @@
   const U = G.U, B = G.B;
   const R = (G.R = {});
 
-  const VIEW_H = 88, TILE = 16, STRIP_COLS = 60, HORIZON = 40;
+  // 월드 좌표: 지평선 y=40 · 싸움터(길) y=56~88 · 그 아래 y=88~106은 스킬 슬롯이 얹히는 앞쪽 풀밭.
+  // 화면은 아래쪽(WORLD_BOT)에 맞춰 붙이고, 높이가 남는 만큼 하늘이 위로 더 보인다 (HUD는 그 하늘 위에 뜬다).
+  const TILE = 16, STRIP_COLS = 60, HORIZON = 40;
+  const WORLD_BOT = 106;                 // 캔버스 아래 끝에 오는 월드 y
+  const DESIGN_H = 126;                  // 보이는 높이의 기준값 — 여기에 가장 가까운 정수 배율을 고른다
+  const OUT_TOP = -8, DG_TOP = -88;      // 지면 스트립(야외 · 던전)이 시작하는 월드 y
   const WY = -8, FLOOR_Y = WY + 48;      // 던전 배경용
-  let cv, ctx, img, imgW, dpr = 1, cssW = 0, cssH = 0, scale = 2.5;
+  let cv, ctx, img, imgW, dpr = 1, cssW = 0, cssH = 0;
+  let S = 6, viewH = DESIGN_H, yTop = WORLD_BOT - DESIGN_H;   // S: 아트 1픽셀 = 기기 픽셀 S개 (항상 정수)
+  const snap = (v) => Math.round(v * S) / S;                  // 기기 픽셀 격자에 맞추기
   let A = null;                         // atlas frames
   const strips = {};
   let curTheme = null, fade = 0;
   const motes = [];
 
   // ------------------------------------------------------------ 야외 장면 정의
-  // sky: 위→아래 색 3개 / far: 먼 실루엣 세트 / g: 지면 타일 접두어 / trees: 나무 타일 / forest: 빽빽한 숲 비율
+  // sky: 위→아래 색 3개 / orb: [색, 가로 위치(0~1), 지평선 위 높이, 반지름] / far: 먼 실루엣 세트 / g: 지면 타일 접두어 / trees: 나무 타일 / forest: 빽빽한 숲 비율
   const SCENES = {
-    0: { sky: ['#3da8f5', '#7fd2ff', '#cdf3ff'], orb: ['#fff6b0', 0.8, 9, 6], cloud: '#ffffff', far: 'a', g: 'tt', trees: ['tt_16', 'tt_16', 'tt_4', 'tt_28', 'tt_15', 'tt_5'], forest: 0, houses: 0.16, fences: 0.14, props: ['tt_29', 'tt_17', 'tt_83', 'tt_94', 'tt_104', 'tt_5'], density: 0.5, mote: 'petal', shadow: '50,80,40' },
-    1: { sky: ['#2b9bd6', '#74d6c8', '#d3f7c8'], orb: ['#fffbd0', 0.2, 8, 5], cloud: '#f2fff4', far: 'c', g: 'tt', trees: ['tt_16', 'tt_4', 'tt_28', 'tt_16', 'tt_5'], forest: 0.55, houses: 0, fences: 0, props: ['tt_29', 'tt_29', 'tt_17', 'tt_5', 'tt_17'], density: 0.75, mote: 'leafg', shadow: '30,70,40' },
-    2: { sky: ['#ef8748', '#ffc078', '#ffe8b0'], orb: ['#fff1b0', 0.74, 12, 7], cloud: '#fff3dc', far: 'b', g: 'tt', trees: ['tt_15', 'tt_3', 'tt_27', 'tt_15', 'tt_16'], forest: 0.3, forestTrees: ['tt_15', 'tt_3', 'tt_27'], houses: 0.1, roof: 'gray', fences: 0.12, props: ['tt_29', 'tt_83', 'tt_94', 'tt_17'], density: 0.6, mote: 'leafo', tint: ['source-atop', 'rgba(255,170,70,0.10)'], shadow: '90,60,30' },
-    3: { sky: ['#37aef0', '#a6e3ff', '#fff0c0'], orb: ['#fffbe0', 0.5, 8, 8], cloud: '#ffffff', far: 'b', g: 'ts', trees: ['tt_3', 'tt_27', 'sk_81', 'sk_81'], forest: 0, houses: 0, fences: 0.05, props: ['sk_81', 'tt_83', 'tt_95', 'sk_81'], density: 0.22, mote: 'dust', shadow: '120,90,40' },
-    4: { sky: ['#78bbff', '#c6e4ff', '#f6fbff'], orb: ['#ffffff', 0.25, 9, 5], cloud: '#ffffff', far: 'a', g: 'tw', trees: ['sk_6', 'sk_30', 'sk_18', 'sk_6', 'sk_30'], forest: 0.25, forestTrees: ['sk_6', 'sk_30'], houses: 0.12, roof: 'gray', fences: 0.08, props: ['sk_69', 'sk_81', 'sk_69'], density: 0.55, mote: 'snow', shadow: '90,110,150' },
-    5: { sky: ['#5a3e9c', '#ff7d68', '#ffd47c'], orb: ['#fff0a8', 0.72, 30, 9], cloud: '#ffb199', far: 'b', farTint: 'rgba(120,40,70,0.45)', g: 'tt', trees: ['tt_15', 'tt_3', 'tt_27', 'tt_15'], forest: 0.2, forestTrees: ['tt_15', 'tt_3'], houses: 0.1, fences: 0.12, props: ['tt_29', 'tt_83', 'tt_17'], density: 0.5, mote: 'ember', tint: ['source-atop', 'rgba(255,105,70,0.22)'], shadow: '90,40,50' },
-    6: { sky: ['#131842', '#262f72', '#4f5ab0'], orb: ['#fdf6d8', 0.78, 10, 6], moon: true, stars: true, cloud: '#5a66b8', far: 'a', farTint: 'rgba(40,50,130,0.62)', g: 'tt', trees: ['tt_16', 'tt_4', 'tt_28', 'tt_16', 'tt_5'], forest: 0.25, houses: 0.14, roof: 'gray', fences: 0.12, props: ['tt_29', 'tt_17', 'tt_83', 'tt_104'], density: 0.55, mote: 'firefly', tint: ['source-atop', 'rgba(34,44,150,0.5)'], shadow: '15,20,60' },
-    7: { sky: ['#63bdff', '#b9e6ff', '#ffe1ee'], orb: ['#fff8c8', 0.22, 9, 6], cloud: '#ffffff', far: 'a', g: 'tt', trees: ['tp_16', 'tp_4', 'tp_28', 'tp_16', 'tp_5', 'tt_16'], forest: 0.35, forestTrees: ['tp_16', 'tp_4', 'tp_28'], houses: 0.1, fences: 0.14, props: ['tt_29', 'tt_17', 'tt_83', 'tp_5'], density: 0.6, mote: 'petal', shadow: '60,80,50' },
+    0: { sky: ['#3da8f5', '#7fd2ff', '#cdf3ff'], orb: ['#fff6b0', 0.76, 19, 6], cloud: '#ffffff', far: 'a', g: 'tt', trees: ['tt_16', 'tt_16', 'tt_4', 'tt_28', 'tt_15', 'tt_5'], forest: 0, houses: 0.16, fences: 0.14, props: ['tt_29', 'tt_17', 'tt_83', 'tt_94', 'tt_104', 'tt_5'], density: 0.5, mote: 'petal', shadow: '50,80,40' },
+    1: { sky: ['#2b9bd6', '#74d6c8', '#d3f7c8'], orb: ['#fffbd0', 0.24, 20, 5], cloud: '#f2fff4', far: 'c', g: 'tt', trees: ['tt_16', 'tt_4', 'tt_28', 'tt_16', 'tt_5'], forest: 0.55, houses: 0, fences: 0, props: ['tt_29', 'tt_29', 'tt_17', 'tt_5', 'tt_17'], density: 0.75, mote: 'leafg', shadow: '30,70,40' },
+    2: { sky: ['#ef8748', '#ffc078', '#ffe8b0'], orb: ['#fff1b0', 0.74, 17, 7], cloud: '#fff3dc', far: 'b', g: 'tt', trees: ['tt_15', 'tt_3', 'tt_27', 'tt_15', 'tt_16'], forest: 0.3, forestTrees: ['tt_15', 'tt_3', 'tt_27'], houses: 0.1, roof: 'gray', fences: 0.12, props: ['tt_29', 'tt_83', 'tt_94', 'tt_17'], density: 0.6, mote: 'leafo', tint: ['source-atop', 'rgba(255,170,70,0.10)'], shadow: '90,60,30' },
+    3: { sky: ['#37aef0', '#a6e3ff', '#fff0c0'], orb: ['#fffbe0', 0.72, 21, 8], cloud: '#ffffff', far: 'b', g: 'ts', trees: ['tt_3', 'tt_27', 'sk_81', 'sk_81'], forest: 0, houses: 0, fences: 0.05, props: ['sk_81', 'tt_83', 'tt_95', 'sk_81'], density: 0.22, mote: 'dust', shadow: '120,90,40' },
+    4: { sky: ['#78bbff', '#c6e4ff', '#f6fbff'], orb: ['#ffffff', 0.26, 20, 5], cloud: '#ffffff', far: 'a', g: 'tw', trees: ['sk_6', 'sk_30', 'sk_18', 'sk_6', 'sk_30'], forest: 0.25, forestTrees: ['sk_6', 'sk_30'], houses: 0.12, roof: 'gray', fences: 0.08, props: ['sk_69', 'sk_81', 'sk_69'], density: 0.55, mote: 'snow', shadow: '90,110,150' },
+    5: { sky: ['#5a3e9c', '#ff7d68', '#ffd47c'], orb: ['#fff0a8', 0.72, 10, 9], cloud: '#ffb199', far: 'b', farTint: 'rgba(120,40,70,0.45)', g: 'tt', trees: ['tt_15', 'tt_3', 'tt_27', 'tt_15'], forest: 0.2, forestTrees: ['tt_15', 'tt_3'], houses: 0.1, fences: 0.12, props: ['tt_29', 'tt_83', 'tt_17'], density: 0.5, mote: 'ember', tint: ['source-atop', 'rgba(255,105,70,0.22)'], shadow: '90,40,50' },
+    6: { sky: ['#131842', '#262f72', '#4f5ab0'], orb: ['#fdf6d8', 0.76, 20, 6], moon: true, stars: true, cloud: '#5a66b8', far: 'a', farTint: 'rgba(40,50,130,0.62)', g: 'tt', trees: ['tt_16', 'tt_4', 'tt_28', 'tt_16', 'tt_5'], forest: 0.25, houses: 0.14, roof: 'gray', fences: 0.12, props: ['tt_29', 'tt_17', 'tt_83', 'tt_104'], density: 0.55, mote: 'firefly', tint: ['source-atop', 'rgba(34,44,150,0.5)'], shadow: '15,20,60' },
+    7: { sky: ['#63bdff', '#b9e6ff', '#ffe1ee'], orb: ['#fff8c8', 0.24, 20, 6], cloud: '#ffffff', far: 'a', g: 'tt', trees: ['tp_16', 'tp_4', 'tp_28', 'tp_16', 'tp_5', 'tt_16'], forest: 0.35, forestTrees: ['tp_16', 'tp_4', 'tp_28'], houses: 0.1, fences: 0.14, props: ['tt_29', 'tt_17', 'tt_83', 'tp_5'], density: 0.6, mote: 'petal', shadow: '60,80,50' },
   };
   // 던전 분위기 (빛 색 · 어둠 색 · 먼지)
   const DMOOD = {
@@ -42,7 +49,7 @@
     const ok = () => { if (--left === 0) { R.ready = true; R.resize(); done && done(); } };
     img = new Image(); img.onload = ok; img.onerror = ok; img.src = 'assets/atlas.png';
     imgW = new Image(); imgW.onload = ok; imgW.onerror = ok; imgW.src = 'assets/atlas_white.png';
-    for (let i = 0; i < 26; i++) motes.push({ x: Math.random() * 200, y: Math.random() * VIEW_H, s: Math.random(), p: Math.random() * 6.28 });
+    for (let i = 0; i < 26; i++) motes.push({ x: Math.random() * 200, y: -30 + Math.random() * (WORLD_BOT + 30), s: Math.random(), p: Math.random() * 6.28 });
     window.addEventListener('resize', R.resize);
   };
 
@@ -53,8 +60,12 @@
     cssW = r.width; cssH = r.height;
     dpr = Math.min(3, window.devicePixelRatio || 1);
     cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
-    scale = cssH / VIEW_H;
-    B.viewW = cssW / scale;
+    // 픽셀이 고르게 보이도록 배율은 기기 픽셀 기준 정수로만 잡는다
+    S = Math.max(2, Math.round(cv.height / DESIGN_H));
+    viewH = cv.height / S;
+    yTop = WORLD_BOT - viewH;
+    B.viewW = cv.width / S;
+    B.top = yTop;
   };
 
   function mk(w, h) {
@@ -77,14 +88,23 @@
     const P = sc.g + '_';
 
     // 지면 + 나무·집·울타리
-    const [main, g] = mk(W, VIEW_H);
+    const [main, g] = mk(W, WORLD_BOT - OUT_TOP);
+    g.translate(0, -OUT_TOP);
+    const rnd2 = U.rng(9100 + id * 31);
     for (let col = 0; col < STRIP_COLS; col++) {
-      const x = col * TILE, r = rnd();
+      const x = col * TILE, r = rnd(), r2 = rnd2();
       tile(g, P + (r < 0.66 ? 0 : (r < 0.88 ? 1 : 2)), x, HORIZON);
       tile(g, P + 13, x, HORIZON + 16);
       tile(g, P + 37, x, HORIZON + 32);
+      tile(g, P + (r2 < 0.78 ? 0 : (r2 < 0.92 ? 1 : 2)), x, HORIZON + 48);      // 앞쪽 풀밭
+      tile(g, P + 0, x, HORIZON + 64);
     }
     const objs = [];
+    // 키 큰 나무는 윗동 + 밑동 두 장으로 세운다 (윗동만 놓으면 밑이 뚫린 채로 보인다)
+    const TALL = { tt_4: 'tt_16', tt_3: 'tt_15', tp_4: 'tp_16', sk_6: 'sk_18', sk_7: 'sk_19' };
+    const tree = (n, tx, ty, z) => {
+      if (TALL[n]) { objs.push({ n: TALL[n], x: tx, y: ty, z }); objs.push({ n, x: tx, y: ty - 16, z: z + 0.01 }); } else objs.push({ n, x: tx, y: ty, z });
+    };
     const roofs = sc.roof === 'gray' ? [[48, 49, 50], [60, 61, 62], [76, 89, 79]] : [[52, 53, 54], [64, 65, 66], [72, 85, 75]];
     const forestTrees = sc.forestTrees || sc.trees.filter((t) => /_(16|4|28|15|3|27|6|30|18)$/.test(t));
     let x = 6;
@@ -97,8 +117,8 @@
         x += rows[0].length * 16 + 6 + rnd() * 14;
       } else if (sc.forest && r < sc.houses + sc.forest) {
         const n = 3 + Math.floor(rnd() * 4);
-        for (let i = 0; i < n; i++) objs.push({ n: U.pick(forestTrees), x: x + i * 10, y: HORIZON - 19 - rnd() * 2, z: HORIZON - 3 });
-        for (let i = 0; i < n - 1; i++) objs.push({ n: U.pick(forestTrees), x: x + 5 + i * 10, y: HORIZON - 12 + rnd() * 2, z: HORIZON + 4 });
+        for (let i = 0; i < n; i++) tree(U.pick(forestTrees), x + i * 10, HORIZON - 19 - rnd() * 2, HORIZON - 3);
+        for (let i = 0; i < n - 1; i++) tree(U.pick(forestTrees), x + 5 + i * 10, HORIZON - 12 + rnd() * 2, HORIZON + 4);
         x += n * 10 + 8 + rnd() * 10;
       } else if (sc.fences && r < sc.houses + sc.forest + sc.fences) {
         const rail = rnd() < 0.5 ? [44, 45, 46] : [80, 81, 82];
@@ -106,7 +126,7 @@
         x += 52 + rnd() * 10;
       } else if (r < sc.houses + sc.forest + sc.fences + sc.density) {
         const yy = HORIZON - 13 + rnd() * 4;
-        objs.push({ n: U.pick(sc.trees), x, y: yy, z: yy + 16 });
+        tree(U.pick(sc.trees), x, yy, yy + 16);
         x += 12 + rnd() * 12;
       } else x += 10 + rnd() * 22;
     }
@@ -120,7 +140,7 @@
     // 길 가장자리에 살짝 그늘
     g.fillStyle = 'rgba(' + sc.shadow + ',0.10)';
     g.fillRect(0, HORIZON + 14, W, 3);
-    if (sc.tint) { g.globalCompositeOperation = sc.tint[0]; g.fillStyle = sc.tint[1]; g.fillRect(0, 0, W, VIEW_H); g.globalCompositeOperation = 'source-over'; }
+    if (sc.tint) { g.globalCompositeOperation = sc.tint[0]; g.fillStyle = sc.tint[1]; g.fillRect(0, OUT_TOP, W, WORLD_BOT - OUT_TOP); g.globalCompositeOperation = 'source-over'; }
 
     // 먼 실루엣
     const far = mk(24 * 16, 24);
@@ -148,37 +168,40 @@
 
     // 화면 맨 앞을 스치는 풀·덤불
     const fg = mk(640, 18);
-    const fgItems = sc.g === 'tw' ? ['sk_81', 'sk_30'] : (sc.g === 'ts' ? ['sk_81', 'tt_3'] : [sc.trees[sc.trees.length - 1], 'tt_29', 'tt_17', sc.trees[2] || 'tt_5']);
+    const pre = sc.trees.some((t) => t.indexOf('tp_') === 0) ? 'tp_' : 'tt_', autumn = sc.trees[0] === 'tt_15';
+    const fgItems = sc.g === 'tw' ? ['sk_81', 'sk_30', 'sk_31'] : (sc.g === 'ts' ? ['sk_81', 'tt_27', 'tt_17'] : [pre + '5', 'tt_29', 'tt_17', pre + '5', autumn ? 'tt_27' : pre + '28']);
     for (let fx = 10; fx < 620; fx += 46 + rnd() * 60) tile(fg[1], U.pick(fgItems), fx, 2 + rnd() * 3);
     if (sc.tint) { fg[1].globalCompositeOperation = 'source-atop'; fg[1].fillStyle = sc.tint[1]; fg[1].fillRect(0, 0, 640, 18); }
 
     const stars = [];
-    if (sc.stars) for (let i = 0; i < 34; i++) stars.push([rnd(), rnd() * 30, rnd() * 6.28, rnd() < 0.2 ? 2 : 1]);
+    if (sc.stars) for (let i = 0; i < 34; i++) stars.push([rnd(), rnd(), rnd() * 6.28, rnd() < 0.2 ? 2 : 1]);
     return { outdoor: true, sc, main, far: far[0], clouds: clouds[0], fg: fg[0], stars };
   }
 
   // ------------------------------------------------------------ 던전 배경 만들기
   function buildDungeon(theme) {
-    const [c, g] = mk(STRIP_COLS * TILE, VIEW_H);
-    const rnd = U.rng(1000 + theme * 77);
+    const [c, g] = mk(STRIP_COLS * TILE, WORLD_BOT - DG_TOP);
+    g.translate(0, -DG_TOP);
+    const rnd = U.rng(1000 + theme * 77), rnd2 = U.rng(4400 + theme * 13);
     const put = (name, x, y) => tile(g, 't' + theme + '_' + name, x, y);
     const mood = DMOOD[theme] || DMOOD[2];
     g.fillStyle = 'rgb(' + mood.dark + ')';
-    g.fillRect(0, 0, c.width, VIEW_H);
+    g.fillRect(0, DG_TOP, c.width, WORLD_BOT - DG_TOP);
     const fountains = [];
     const banners = ['wall_banner_red', 'wall_banner_blue', 'wall_banner_green', 'wall_banner_yellow'];
     const themeBanner = theme === 7 ? 3 : (theme === 6 ? 1 : 0);
     const doorAt = 26;
     for (let col = 0; col < STRIP_COLS; col++) {
       const x = col * TILE;
-      put('wall_top_mid', x, WY); put('wall_mid', x, WY + 16); put('wall_mid', x, WY + 32);
+      for (let wy = WY + 32; wy >= DG_TOP; wy -= 16) put('wall_mid', x, wy);      // 높은 벽 — 위쪽은 어둠에 잠긴다
       for (let row = 0; row < 3; row++) put('floor_' + (rnd() < 0.62 ? 1 : 2 + Math.floor(rnd() * 7)), x, FLOOR_Y + row * 16);
+      for (let row = 3; row < 5; row++) put('floor_' + (rnd2() < 0.7 ? 1 : 2 + Math.floor(rnd2() * 7)), x, FLOOR_Y + row * 16);
     }
     for (let col = 0; col < STRIP_COLS; col++) {
       const x = col * TILE, m = col % 12;
       if (col >= doorAt && col < doorAt + 4) continue;
       if (m === 1 || m === 7) {
-        put('wall_column_top', x, WY); put('wall_column_mid', x, WY + 16); put('wall_column_mid', x, WY + 32); put('wall_coulmn_base', x, FLOOR_Y);
+        put('wall_column_top', x, WY - 32); for (let wy = WY - 16; wy <= WY + 32; wy += 16) put('wall_column_mid', x, wy); put('wall_coulmn_base', x, FLOOR_Y);
       } else if (m === 4) {
         put('wall_fountain_top', x, WY + 16);
         fountains.push({ x, kind: theme === 2 ? 'red' : 'blue' });
@@ -217,13 +240,13 @@
     if (alpha !== undefined && alpha !== 1) ctx.globalAlpha = alpha;
     if (flip || rot) {
       ctx.save();
-      ctx.translate(x, y - h / 2);
+      if (rot) ctx.translate(x, y - h / 2); else ctx.translate(snap(x - w / 2) + w / 2, snap(y - h) + h / 2);
       if (rot) ctx.rotate(rot);
       if (flip) ctx.scale(-1, 1);
       ctx.drawImage(white ? imgW : img, f[0], f[1], f[2], f[3], -w / 2, -h / 2, w, h);
       ctx.restore();
     } else {
-      ctx.drawImage(white ? imgW : img, f[0], f[1], f[2], f[3], x - w / 2, y - h, w, h);
+      ctx.drawImage(white ? imgW : img, f[0], f[1], f[2], f[3], snap(x - w / 2), snap(y - h), w, h);
     }
     if (alpha !== undefined && alpha !== 1) ctx.globalAlpha = 1;
   }
@@ -254,9 +277,10 @@
     return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
   }
   function bar(x, y, w, h, p, color) {
+    x = snap(x); y = snap(y);
     ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
     ctx.fillStyle = '#6b4a4f'; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = color; ctx.fillRect(x, y, w * U.clamp(p, 0, 1), h);
+    ctx.fillStyle = color; ctx.fillRect(x, y, snap(w * U.clamp(p, 0, 1)), h);
   }
   function drawEmote(e, x, y) {
     if (!e) return;
@@ -328,12 +352,12 @@
       ctx.drawImage(img, wf[0], wf[1], wf[2], wf[3], -wf[2] / 2, -wf[3] + 4, wf[2], wf[3]);
       ctx.restore();
     }
-    bar(h.x - 8, h.y - 30, 16, 2, h.hp / G.C.hp, h.hp / G.C.hp > 0.35 ? '#5fe07a' : '#ff5a5a');
+    if (!B.attracting) bar(h.x - 8, h.y - 30, 16, 2, h.hp / G.C.hp, h.hp / G.C.hp > 0.35 ? '#5fe07a' : '#ff5a5a');
     drawEmote(h.emote, h.x, h.y - 31);
   }
 
   function drawAlly(a) {
-    const run = B.hero.state === 'run';
+    const run = B.hero.state === 'run' || a.leaving;
     const fi = Math.floor(a.animT * (run ? 11 : 6)) % 4;
     const rec = a.shootT < 0.14 ? 1 - a.shootT / 0.14 : 0;
     shadow(a.x, a.y, 5.5, 0.26);
@@ -550,7 +574,7 @@
     const x = Math.round((t.x + t.vx * p) * s + ox), y = Math.round((t.y - 14 * U.easeOut(p)) * s + oy - hop * dpr);
     ctx.globalAlpha = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
     ctx.font = (st.bold ? '700 ' : '') + px + 'px ' + st.fam + ', monospace';
-    ctx.lineWidth = Math.max(2, Math.round(px / 4.5)); ctx.strokeStyle = st.stroke; ctx.lineJoin = 'miter'; ctx.miterLimit = 2;
+    ctx.lineWidth = Math.max(2, Math.round(px / 6)); ctx.strokeStyle = st.stroke; ctx.lineJoin = 'miter'; ctx.miterLimit = 2;
     ctx.strokeText(t.str, x, y);
     ctx.fillStyle = st.fill;
     ctx.fillText(t.str, x, y);
@@ -563,7 +587,7 @@
       let a = 0.7, col = '255,255,255', w = 1, h = 1;
       if (kind === 'petal') { m.y += (9 + m.s * 9) * dt; m.x -= (10 + Math.sin(B.t * 2 + m.p) * 8) * dt; col = m.s > 0.5 ? '255,170,200' : '255,255,255'; w = 2; a = 0.9; } else if (kind === 'leafg' || kind === 'leafo') { m.y += (10 + m.s * 10) * dt; m.x -= (8 + Math.sin(B.t * 3 + m.p) * 12) * dt; col = kind === 'leafg' ? (m.s > 0.5 ? '120,210,90' : '190,240,120') : (m.s > 0.5 ? '255,150,50' : '255,200,80'); w = 2; a = 0.9; } else if (kind === 'snow') { m.y += (8 + m.s * 12) * dt; m.x -= (4 + Math.sin(B.t + m.p) * 4) * dt; w = m.s > 0.7 ? 2 : 1; h = w; a = 0.95; } else if (kind === 'ember') { m.y -= (8 + m.s * 14) * dt; m.x += Math.sin(B.t * 2 + m.p) * 6 * dt; col = '255,190,90'; a = 0.5 + 0.4 * Math.sin(B.t * 5 + m.p); } else if (kind === 'firefly') { m.y += Math.sin(B.t * 1.3 + m.p) * 5 * dt; m.x += Math.cos(B.t * 0.9 + m.p) * 5 * dt; col = '220,255,130'; a = 0.5 + 0.5 * Math.sin(B.t * 3 + m.p); w = m.s > 0.6 ? 2 : 1; h = w; } else if (kind === 'wisp') { m.y += Math.sin(B.t * 1.5 + m.p) * 5 * dt; m.x -= (2 + m.s * 3) * dt; col = '200,150,255'; a = 0.4; } else { m.y += Math.sin(B.t + m.p) * 2 * dt; m.x -= (1 + m.s * 2) * dt; col = '255,240,210'; a = 0.3 + 0.2 * Math.sin(B.t * 2 + m.p); }
       if (run) m.x -= 22 * dt;
-      if (m.y < -2) m.y = VIEW_H + 1; else if (m.y > VIEW_H + 2) m.y = -1;
+      if (m.y < yTop - 2) m.y = WORLD_BOT + 1; else if (m.y > WORLD_BOT + 2) m.y = yTop - 1;
       if (m.x < -2) m.x = B.viewW + 1; else if (m.x > B.viewW + 2) m.x = -1;
       ctx.fillStyle = 'rgba(' + col + ',' + U.clamp(a, 0, 1) + ')';
       ctx.fillRect(m.x, m.y, w, h);
@@ -571,25 +595,25 @@
   }
 
   function tileX(canvas, off, y, wrapW) {
-    const o = Math.floor((((off % wrapW) + wrapW) % wrapW) * scale * dpr) / (scale * dpr);
+    const o = Math.floor((((off % wrapW) + wrapW) % wrapW) * S) / S;
     for (let x = -o; x < B.viewW + 2; x += wrapW) ctx.drawImage(canvas, x, y);
   }
 
   function drawOutdoor(st, dt) {
     const sc = st.sc, vw = B.viewW + 4;
-    // 하늘: 계단식 그라데이션
-    const BANDS = 10;
+    // 하늘: 계단식 그라데이션 — 화면 맨 위부터 지평선까지
+    const skyH = HORIZON + 4 - yTop, BANDS = 14, bh = skyH / BANDS;
     for (let i = 0; i < BANDS; i++) {
       const t = i / (BANDS - 1);
       ctx.fillStyle = t < 0.5 ? mix(sc.sky[0], sc.sky[1], t * 2) : mix(sc.sky[1], sc.sky[2], (t - 0.5) * 2);
-      ctx.fillRect(-2, Math.floor(i * (HORIZON + 4) / BANDS), vw, Math.ceil((HORIZON + 4) / BANDS) + 1);
+      ctx.fillRect(-2, snap(yTop + i * bh), vw, bh + 1);
     }
     for (const s of st.stars) {
       ctx.fillStyle = 'rgba(255,255,230,' + (0.5 + 0.5 * Math.sin(B.t * 2 + s[2])) + ')';
-      ctx.fillRect(Math.floor(s[0] * B.viewW), Math.floor(s[1]), s[3], s[3]);
+      ctx.fillRect(Math.floor(s[0] * B.viewW), Math.floor(yTop + 2 + s[1] * (HORIZON - 12 - yTop)), s[3], s[3]);
     }
     // 해 / 달
-    const ox = Math.round(B.viewW * sc.orb[1]), oy = sc.orb[2], or = sc.orb[3];
+    const ox = Math.round(B.viewW * sc.orb[1]), oy = HORIZON - sc.orb[2], or = sc.orb[3];
     ctx.globalCompositeOperation = 'lighter';
     glow(ox, oy, or * 3.2, hexRgb(sc.orb[0]), sc.moon ? 0.22 : 0.4);
     ctx.globalCompositeOperation = 'source-over';
@@ -597,12 +621,14 @@
     ctx.beginPath(); ctx.arc(ox, oy, or, 0, 6.283); ctx.fill();
     if (sc.moon) { ctx.fillStyle = sc.sky[0]; ctx.beginPath(); ctx.arc(ox + or * 0.45, oy - or * 0.2, or * 0.85, 0, 6.283); ctx.fill(); }
     // 구름 · 먼 실루엣
+    ctx.globalAlpha = sc.moon ? 0.4 : 0.55;
+    tileX(st.clouds, B.scroll * 0.04 + B.t * 0.9 + 170, Math.round(yTop + 6), 360);      // 높이 뜬 먼 구름
     ctx.globalAlpha = sc.moon ? 0.7 : 0.95;
-    tileX(st.clouds, B.scroll * 0.07 + B.t * 1.6, 0, 360);
+    tileX(st.clouds, B.scroll * 0.07 + B.t * 1.6, HORIZON - 40, 360);
     ctx.globalAlpha = 1;
     tileX(st.far, B.scroll * 0.22, HORIZON - 21, 384);
     // 지면
-    tileX(st.main, B.scroll, 0, st.main.width);
+    tileX(st.main, B.scroll, OUT_TOP, st.main.width);
   }
   function mix(a, b, t) {
     const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
@@ -612,7 +638,7 @@
 
   function drawDungeon(st) {
     const mood = st.mood, sw = st.main.width;
-    tileX(st.main, B.scroll, 0, sw);
+    tileX(st.main, B.scroll, DG_TOP, sw);
     const off = ((B.scroll % sw) + sw) % sw;
     const ff = Math.floor(B.t * 6) % 3;
     for (const f of st.fountains) {
@@ -630,14 +656,14 @@
       glow(x + 48, 62, 38, mood.light, 0.05);
     }
     ctx.globalCompositeOperation = 'source-over';
-    if (mood.wash) { ctx.fillStyle = 'rgba(' + mood.wash + ',0.07)'; ctx.fillRect(-4, -4, B.viewW + 8, VIEW_H + 8); }
+    if (mood.wash) { ctx.fillStyle = 'rgba(' + mood.wash + ',0.07)'; ctx.fillRect(-4, yTop - 4, B.viewW + 8, viewH + 8); }
   }
 
   // ------------------------------------------------------------ 프레임
   const ents = [];
   R.draw = function (dt) {
     if (!R.ready || !cssW) return;
-    const s = scale * dpr;
+    const s = S;
     const theme = B.theme;
     if (theme !== curTheme) { curTheme = theme; fade = 1; }
     const st = strip(theme);
@@ -648,7 +674,8 @@
     ctx.clearRect(0, 0, cv.width, cv.height);
     let shx = 0, shy = 0;
     if (B.shake > 0 && G.S.opt.shake) { const k = Math.min(1, B.shake / 0.3) * 2.2; shx = U.rand(-k, k); shy = U.rand(-k, k); }
-    ctx.setTransform(s, 0, 0, s, shx * s, shy * s);
+    const tx = Math.round(shx * s), ty = Math.round((shy - yTop) * s);
+    ctx.setTransform(s, 0, 0, s, tx, ty);
 
     if (st.outdoor) drawOutdoor(st, dt); else drawDungeon(st);
 
@@ -661,7 +688,7 @@
 
     for (const c of B.coins) {
       const f = A['coin_f' + (Math.floor(c.f) % 4)];
-      if (f) ctx.drawImage(img, f[0], f[1], f[2], f[3], c.x - f[2] / 2, c.y - f[3] + 1, f[2], f[3]);
+      if (f) ctx.drawImage(img, f[0], f[1], f[2], f[3], snap(c.x - f[2] / 2), snap(c.y - f[3] + 1), f[2], f[3]);
     }
     for (const p of B.projs) {
       if (p.glow) { ctx.globalCompositeOperation = 'lighter'; glow(p.x, p.y, 9 * p.scale, hexRgb(p.glow), 0.55); ctx.globalCompositeOperation = 'source-over'; }
@@ -671,7 +698,7 @@
     for (const f of B.fx) drawFx(f);
 
     if (st.outdoor) {
-      tileX(st.fg, B.scroll * 1.45, VIEW_H - 9, 640);
+      tileX(st.fg, B.scroll * 1.45, WORLD_BOT - 19, 640);
       drawMotes(st.sc.mote, dt);
       // 지평선의 옅은 안개 — 캐릭터와 배경을 살짝 떼어 준다
       const hz = ctx.createLinearGradient(0, HORIZON - 14, 0, HORIZON + 2);
@@ -680,21 +707,22 @@
     } else {
       drawMotes(st.mood.mote, dt);
       const mood = st.mood;
-      const vg = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-      vg.addColorStop(0, 'rgba(' + mood.dark + ',0.72)'); vg.addColorStop(0.26, 'rgba(' + mood.dark + ',0)');
+      const vg = ctx.createLinearGradient(0, yTop, 0, WORLD_BOT);
+      vg.addColorStop(0, 'rgba(' + mood.dark + ',0.86)'); vg.addColorStop(0.34, 'rgba(' + mood.dark + ',0)');
       vg.addColorStop(0.8, 'rgba(' + mood.dark + ',0)'); vg.addColorStop(1, 'rgba(' + mood.dark + ',0.6)');
-      ctx.fillStyle = vg; ctx.fillRect(-4, -4, B.viewW + 8, VIEW_H + 8);
+      ctx.fillStyle = vg; ctx.fillRect(-4, yTop - 4, B.viewW + 8, viewH + 8);
     }
     if (B.mode !== 'stage') {
       const k = (st.outdoor ? 0.2 : 0.14) + 0.06 * Math.sin(B.t * 4);
-      const bg = ctx.createRadialGradient(B.viewW / 2, VIEW_H / 2, VIEW_H * 0.5, B.viewW / 2, VIEW_H / 2, B.viewW * 0.72);
+      const cx = B.viewW / 2, cy = yTop + viewH / 2;
+      const bg = ctx.createRadialGradient(cx, cy, Math.min(B.viewW, viewH) * 0.42, cx, cy, Math.max(B.viewW, viewH) * 0.74);
       bg.addColorStop(0, 'rgba(255,50,40,0)'); bg.addColorStop(1, 'rgba(255,50,40,' + k + ')');
-      ctx.fillStyle = bg; ctx.fillRect(-4, -4, B.viewW + 8, VIEW_H + 8);
+      ctx.fillStyle = bg; ctx.fillRect(-4, yTop - 4, B.viewW + 8, viewH + 8);
     }
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    for (const t of B.texts) drawText(t, s, shx * s, shy * s);
+    for (const t of B.texts) drawText(t, s, tx, ty);
 
     if (B.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.6, B.flash * 1.4) + ')'; ctx.fillRect(0, 0, cv.width, cv.height); }
     if (fade > 0) {
@@ -703,5 +731,12 @@
     }
   };
 
-  R.scale = () => scale;
+  // 화면(CSS 픽셀) ↔ 월드 좌표 — 말풍선 위치와 터치 좌표 변환에 쓴다
+  R.scale = () => S / dpr;
+  R.cssX = (x) => x * S / dpr;
+  R.cssY = (y) => (y - yTop) * S / dpr;
+  R.worldX = (px) => px * dpr / S;
+  R.worldY = (py) => py * dpr / S + yTop;
+  /** 지금 장면의 하늘 맨 위 색 (브라우저 상단 바 색을 맞추는 데 쓴다) */
+  R.skyTop = () => { const st = curTheme !== null && strips[typeof curTheme === 'string' ? curTheme : 'o' + curTheme]; return st ? (st.outdoor ? st.sc.sky[0] : 'rgb(' + st.mood.dark + ')') : '#3da8f5'; };
 })(globalThis.G = globalThis.G || {});

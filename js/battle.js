@@ -8,7 +8,7 @@
   const ALLY_POS = [[36, 79], [22, 66], [9, 80]];
 
   const B = (G.B = {
-    viewW: 136, H: 88,
+    viewW: 130, top: -20,                // 보이는 폭 · 화면 맨 위의 월드 y (렌더러가 화면 크기에 맞춰 갱신)
     fxOn: true,
     mode: 'stage', t: 0, theme: 0,
     hero: null, allies: [], mobs: [], projs: [], fx: [], texts: [], coins: [], timers: [],
@@ -52,7 +52,7 @@
   B.text = function (x, y, str, style) {
     if (!B.fxOn) return;
     if (B.texts.length > 48) B.texts.shift();
-    B.texts.push({ x: U.clamp(x + U.rand(-4, 4), 14, B.viewW - 14), y: Math.max(y, 38), str, style: style || 'dmg', t: 0, life: style === 'crit' ? 0.9 : 0.7, vx: U.rand(-6, 6) });
+    B.texts.push({ x: U.clamp(x + U.rand(-4, 4), 22, B.viewW - 22), y: Math.max(y, B.top + 46), str, style: style || 'dmg', t: 0, life: style === 'crit' ? 0.9 : 0.7, vx: U.rand(-6, 6) });
   };
   function particles(x, y, n, color, spd, life, grav) {
     if (!B.fxOn) return;
@@ -77,7 +77,7 @@
   B.confetti = function (n) {
     if (!B.fxOn) return;
     for (let i = 0; i < (n || 36); i++) {
-      fx({ k: 'part', x: U.rand(0, B.viewW), y: U.rand(-14, 4), vx: U.rand(-18, 18), vy: U.rand(20, 70), g: 70, life: U.rand(0.9, 1.6), color: U.pick(CONFETTI), size: Math.random() < 0.5 ? 2 : 3, spin: true });
+      fx({ k: 'part', x: U.rand(0, B.viewW), y: B.top + U.rand(-14, 4), vx: U.rand(-18, 18), vy: U.rand(20, 80), g: 70, life: U.rand(1.1, 1.9), color: U.pick(CONFETTI), size: Math.random() < 0.5 ? 2 : 3, spin: true });
     }
   };
   B.levelFx = function () {
@@ -666,6 +666,38 @@
     a.shootT = 0;
   }
 
+  function tickFx(dt, running) {
+    for (let i = B.fx.length - 1; i >= 0; i--) {
+      const f = B.fx[i];
+      f.t += dt;
+      if (f.k === 'part') { f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; } else if (f.vx) f.x += f.vx * dt;
+      if (running && (f.k === 'dust' || f.k === 'puff')) f.x -= SCROLL_SPD * dt * 0.6;
+      if (f.t >= f.life) B.fx.splice(i, 1);
+    }
+  }
+
+  /** 타이틀 화면용: 싸움 없이 용사들이 걷기만 한다 */
+  B.attract = function (dt) {
+    const h = B.hero;
+    if (!B.attracting) {
+      B.attracting = true;
+      // 아직 동료가 없으면 타이틀에서만 원정대원들이 함께 걷는다 — 시작하면 "먼저 갈게요" 하고 앞서 달려 나간다
+      if (!B.allies.length) ['elf_f', 'wizzard_m', 'lizard_m'].forEach((key, i) => B.allies.push({ key, def: D.ALLIES[key], slot: i, x: ALLY_POS[i][0], y: ALLY_POS[i][1], t: 99, shootT: 1, animT: i * 0.37, emote: null, show: true }));
+    }
+    B.t += dt;
+    h.state = 'run'; h.animT += dt;
+    B.scroll += SCROLL_SPD * dt;
+    h.dustT -= dt;
+    if (h.dustT <= 0) { h.dustT = 0.2; fx({ k: 'dust', x: h.x - 5, y: h.y - 1, life: 0.35, vx: -14 }); }
+    for (const a of B.allies) a.animT += dt;
+    tickFx(dt, true);
+  };
+
+  B.endAttract = function () {
+    B.attracting = false;
+    for (const a of B.allies) if (a.show) { a.leaving = true; emote(a, U.pick(['music', 'laugh', 'exclamation']), 1.2); }
+  };
+
   // ------------------------------------------------------------ 메인 업데이트
   B.update = function (dt) {
     const S = G.S, C = G.C, h = B.hero;
@@ -746,8 +778,13 @@
     }
 
     // ---- 동료
+    for (let i = B.allies.length - 1; i >= 0; i--) {      // 타이틀에서 함께 걷던 대원들은 앞서 달려 나간다
+      const a = B.allies[i];
+      if (a.leaving) { a.x += 86 * dt; if (a.x > B.viewW + 16) B.allies.splice(i, 1); }
+    }
     for (const a of B.allies) {
       a.animT += dt; a.shootT += dt;
+      if (a.leaving) { a.animT += dt * 0.5; if (a.emote) { a.emote.t += dt; if (a.emote.t >= a.emote.life) a.emote = null; } continue; }
       if (a.emote) { a.emote.t += dt; if (a.emote.t >= a.emote.life) a.emote = null; }
       if (a.t > 0) a.t -= dt;
       if (a.t <= 0 && h.state !== 'dead' && front && front.x < B.viewW - 2) {
@@ -821,13 +858,7 @@
     }
 
     // ---- 연출 수명
-    for (let i = B.fx.length - 1; i >= 0; i--) {
-      const f = B.fx[i];
-      f.t += dt;
-      if (f.k === 'part') { f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; } else if (f.vx) f.x += f.vx * dt;
-      if (running && (f.k === 'dust' || f.k === 'puff')) f.x -= SCROLL_SPD * dt * 0.6;
-      if (f.t >= f.life) B.fx.splice(i, 1);
-    }
+    tickFx(dt, running);
     for (let i = B.texts.length - 1; i >= 0; i--) {
       const t = B.texts[i];
       t.t += dt;
@@ -845,7 +876,7 @@
         if (c.t > 0.18) { c.phase = 2; c.t = 0; c.sx = c.x; c.sy = c.y; if (Math.random() < 0.3) sfx('coin'); }
       } else {
         const k = Math.min(1, c.t / 0.38), e = k * k;
-        c.x = U.lerp(c.sx, B.viewW * 0.56, e); c.y = U.lerp(c.sy, -8, e);
+        c.x = U.lerp(c.sx, B.viewW * 0.62, e); c.y = U.lerp(c.sy, B.top + 8, e);      // 화면 위 골드 표시 쪽으로
         if (k >= 1) B.coins.splice(i, 1);
       }
     }

@@ -1,7 +1,7 @@
 /* 부트스트랩 · 메인 루프 · 방치 보상 */
 (function (G) {
   'use strict';
-  const D = G.D, B = G.B, R = G.R, UI = G.UI;
+  const D = G.D, U = G.U, B = G.B, R = G.R, UI = G.UI;
   const $ = (id) => document.getElementById(id);
 
   let running = false, last = 0, saveT = 0, secT = 0, hiddenAt = 0;
@@ -10,7 +10,8 @@
   function layout() {
     const g = $('game');
     const w = g.clientWidth, h = g.clientHeight;
-    const fh = Math.round(Math.max(150, Math.min(w * 0.65, h * 0.36)));
+    // 장면은 화면 높이의 44% 안팎 — 폭보다 길어지지는 않게 한다
+    const fh = Math.round(Math.max(220, Math.min(w * 1.02, h * 0.44)));
     g.style.setProperty('--fh', fh + 'px');
     R.resize();
   }
@@ -38,7 +39,7 @@
       }
       if (saveT >= 10) { saveT = 0; G.save(); }
       UI.update(dt);
-    }
+    } else if (B.hero) B.attract(dt);      // 타이틀: 용사들이 걷는 모습만 보여 준다
     R.draw(dt);
   }
 
@@ -57,15 +58,36 @@
     G.Audio.unlock();
     G.Audio.music('bgm_main');
     $('title').classList.add('out');
+    $('game').classList.remove('titling');
     setTimeout(() => { $('title').style.display = 'none'; }, 500);
+    B.endAttract();
     running = true;
     G.S.seenTitle = true;
     if (pendingOffline >= 60) { grantOffline(pendingOffline); pendingOffline = 0; } else if (!G.S.introSeen) UI.showIntro(); else if (!G.S.named) UI.openNaming(true);
   }
 
+  /** 타이틀의 편지: 이어 하는 사람에게는 자리를 비운 시간과 지금 있는 곳을 적어 보낸다 */
+  function titleLetter(fresh) {
+    const s = G.S;
+    const card = (top, label) => '<div class="tcard">' + top + '<span>' + label + '</span></div>';
+    if (fresh || !s.introSeen) {
+      // 처음 온 사람: 이 게임이 어떤 게임인지 세 마디로
+      $('title-info').innerHTML = card(UI.ibox('em_sleep', 36), '꺼 둬도 알아서<br>싸워요') + card(UI.ibox('em_heart', 36), '화면을 누르면<br>힘이 나요') + card(UI.ibox('ic_journal', 36), '가끔 편지가<br>와요');
+      return;
+    }
+    const where = D.chapterOf(s.stage).name, away = pendingOffline;
+    $('title-letter').textContent = away >= 3600 ? '여신님께.\n' + U.time(away) + ' 만이네요. 저희는 ' + where + '까지 왔어요.\n…기다린 건 아니에요. 정말로요.'
+      : away >= 60 ? '여신님께.\n금방 오셨네요! 저희는 아직 ' + where + '예요.\n오늘은 오래 봐 주실 거죠?'
+        : '여신님께.\n저희는 지금 ' + U.josa(where, '을/를') + ' 걷고 있어요.\n가끔 화면도 눌러 주세요.';
+    if (s.named) $('title-sign').textContent = '— ' + s.heroName + ' 올림';
+    G.calc();
+    $('title-info').innerHTML = card('<b>' + D.stageLabel(s.maxStage) + '</b>', '최고 스테이지') + card('<b>' + U.fmt(G.C.power) + '</b>', '전투력') + card('<b>' + (s.idle.total >= 3600 ? Math.floor(s.idle.total / 3600) + '시간' : Math.floor(s.idle.total / 60) + '분') + '</b>', '총 방치');
+  }
+
   function boot() {
     const info = G.load();
     if (!info.fresh) pendingOffline = Math.max(0, (Date.now() - G.S.lastSeen) / 1000);
+    titleLetter(info.fresh);
     B.init();
     UI.init();
     layout();
@@ -112,7 +134,6 @@
 
   // 디버그/테스트용 훅
   G.debug = { start, isRunning: () => running };
-  void D;
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })(globalThis.G = globalThis.G || {});
