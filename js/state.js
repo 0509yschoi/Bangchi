@@ -22,7 +22,9 @@
       pets: { lv: {}, eq: null },
       mail: { list: [], got: {}, notice: 0 },
       auto: { up: false, gear: false },
-      skin: { eq: 'knight_m', own: { knight_m: 1 } },  // 기사 외형            // 자동 강화 · 자동 합성/장착       // 우편함 · 받은 우편 id · 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
+      skin: { eq: 'knight_m', own: { knight_m: 1 } },
+      rec: { power: 0, combo: 0, hit: 0, gold: 0 },  // 최고 기록 · 누적 골드
+      runs: [], runStart: Date.now(),                // 지난 원정(재소환 회차) 기록  // 기사 외형            // 자동 강화 · 자동 합성/장착       // 우편함 · 받은 우편 id · 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
@@ -226,6 +228,7 @@
     C.expMul = (1 + tr.luk * D.TRAITS.luk.per) * (1 + pet.exp) * (G.event().exp || 1);
     C.eq = eq; C.own = own; C.skillOwn = skillOwn; C.allyOwn = ao;
     C.power = C.atk * C.final * (1 + C.critC * (C.critD - 1)) * C.aspd + C.hp * 0.25;
+    if (S.rec && C.power > S.rec.power) S.rec.power = C.power;
     G.C = C;
     return C;
   };
@@ -251,7 +254,7 @@
   };
   G.gain = function (r) {
     const S = G.S;
-    if (r.gold) S.gold += r.gold;
+    if (r.gold) { S.gold += r.gold; S.rec.gold += r.gold; }
     if (r.gem) S.gem += r.gem;
     if (r.stone) S.stone += r.stone;
     if (r.exp) G.addExp(r.exp);
@@ -412,6 +415,9 @@
   A.rebirth = function () {
     const S = G.S, gain = G.rebirthGain();
     if (!G.rebirthOpen() || gain <= 0) return 0;
+    S.runs.unshift({ n: S.rb.n + 1, best: S.rb.best, start: S.runStart || S.created, end: Date.now(), gain, lv: S.lv });
+    if (S.runs.length > 20) S.runs.length = 20;
+    S.runStart = Date.now();
     S.rb.pts += gain; S.rb.n++; S.rb.best = 1;
     S.stage = 1; S.gold = 0;
     Object.keys(S.up).forEach((k) => { S.up[k] = 0; });

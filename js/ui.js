@@ -676,7 +676,27 @@
       skins += '<button class="skin' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="skin" data-arg="' + sk.k + '">' + ibox(sk.k + '_idle_f0', 40) + '<b>' + sk.name + '</b><span>' + (on ? '착용 중' : own ? '착용하기' : sk.desc) + '</span></button>';
     });
     skins += '</div>';
-    UI.modal({ key: 'profile', title: '원정대 정보', render: () => openProfile(), body: '<p class="attsub">기사 외형</p>' + skins + '<div class="statbox">' + rows.map((r) => '<div>' + r[0] + '<b>' + r[1] + '</b></div>').join('') + '</div>', foot: '<button class="btn gray" data-act="rename">이름 바꾸기</button><button class="btn gray" data-act="close">확인</button>' });
+    UI.modal({ key: 'profile', title: '원정대 정보', render: () => openProfile(), body: '<p class="attsub">기사 외형</p>' + skins + '<div class="statbox">' + rows.map((r) => '<div>' + r[0] + '<b>' + r[1] + '</b></div>').join('') + '</div>', foot: '<button class="btn gray" data-act="rename">이름 바꾸기</button><button class="btn gold" data-act="records">명예의 전당</button><button class="btn gray" data-act="close">확인</button>' });
+  }
+  function openRecords() {
+    const s = S(), r = s.rec, now = Date.now();
+    const days = Math.max(1, Math.ceil((now - s.created) / 86400000));
+    const cards = [
+      ['최고 전투력', U.fmt(r.power)], ['최대 콤보', U.comma(r.combo)], ['최고 한 방', U.fmt(r.hit)],
+      ['최고 스테이지', D.stageLabel(s.maxStage)], ['누적 처치', U.fmt(s.cnt.kills)], ['누적 골드', U.fmt(r.gold)],
+      ['보스 처치', U.comma(s.cnt.boss)], ['여신의 손길', U.comma(s.cnt.bless || 0)], ['함께한 날', days + '일'],
+    ];
+    let h = '<div class="recs">' + cards.map((c) => '<div class="rec"><span>' + c[0] + '</span><b>' + c[1] + '</b></div>').join('') + '</div>';
+    // 원정 기록: 이번 원정 + 지난 재소환 회차를 최고 스테이지 막대로 비교
+    const runs = [{ n: s.rb.n + 1, best: s.rb.best, start: s.runStart || s.created, end: now, cur: true }].concat(s.runs);
+    const top = Math.max.apply(null, runs.map((x) => x.best));
+    h += '<p class="attsub" style="margin-top:10px">원정 기록 · 최고 스테이지 비교</p>';
+    runs.forEach((x) => {
+      const dur = U.time((x.end - x.start) / 1000);
+      h += '<div class="runrow' + (x.cur ? ' cur' : '') + '"><em>' + x.n + '차</em><div class="rbar"><i style="width:' + Math.max(4, x.best / top * 100) + '%"></i><span>' + D.stageLabel(x.best) + '</span></div><small>' + (x.cur ? '진행 중' : dur + (x.gain ? ' · 축복 +' + x.gain : '')) + '</small></div>';
+    });
+    if (!s.runs.length) h += '<p class="note">재소환하면 지난 원정이 여기에 쌓여 비교할 수 있어요.</p>';
+    UI.modal({ key: 'records', title: '명예의 전당', body: h, foot: '<button class="btn gray" data-act="profile">돌아가기</button><button class="btn gray" data-act="close">닫기</button>' });
   }
   function openSettings() {
     const render = () => {
@@ -1093,6 +1113,7 @@
     },
     journal() { openJournal(); },
     attend() { openAttend(); },
+    records() { openRecords(); },
     skin(k) {
       const sk = D.SKINS.find((x) => x.k === k);
       if (S().skin.eq === k) return;

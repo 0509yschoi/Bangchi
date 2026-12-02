@@ -358,6 +358,7 @@
     m.hp -= d.dmg;
     m.hitT = 0.12;
     B.combo = (B.comboT > 0 ? B.combo : 0) + 1; B.comboT = 1.6;
+    const rec = G.S.rec; if (B.combo > rec.combo) rec.combo = B.combo; if (d.dmg > rec.hit) rec.hit = d.dmg;
     m.sq = 0.16;
     if (!m.boss) m.kb = Math.min(5, m.kb + (d.crit ? 3.5 : 1.8));
     const c = mobCenter(m);
@@ -383,7 +384,7 @@
     sfx('die');
     if (m.goldMul > 0) {
       const gold = D.monGold(m.stage) * C.goldMul * m.goldMul;
-      S.gold += gold;
+      S.gold += gold; S.rec.gold += gold;
       G.addExp(D.monExp(m.stage) * C.expMul);
       if (B.fxOn) {
         const n = U.irand(1, 3);
