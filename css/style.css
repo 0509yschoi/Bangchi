@@ -421,6 +421,14 @@ button.glass:active { transform: translateY(1px); }
 .acell .stamp.new i { animation: stamp .42s var(--spring); }
 @keyframes stamp { 0% { transform: rotate(-14deg) scale(2.4); opacity: 0; } 60% { opacity: 1; } }
 
+/* 동료 각성 별 */
+.cell .stars { position: absolute; left: 0; right: 0; bottom: 2px; display: flex; justify-content: center; gap: 1px; }
+.cell .stars b { width: 6px; height: 6px; background: rgba(0, 0, 0, .55);
+  clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%); }
+.cell .stars b.on { background: #ffd84a; }
+.cell[data-star="5"] .stars b.on { background: #ff7a6a; }
+.cell[data-star] { box-shadow: inset 0 0 0 2px rgba(var(--gr), .8), inset 0 -10px 0 rgba(0, 0, 0, .35); }
+
 /* 승급 */
 .rankhero { background: radial-gradient(ellipse at 50% 30%, rgba(var(--au), .35), #17131a 72%); box-shadow: inset 0 0 0 1px rgba(var(--au), .5); }
 .rankhero .rbglow { filter: drop-shadow(0 0 12px rgba(var(--au), .9)); }

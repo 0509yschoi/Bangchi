@@ -351,10 +351,13 @@
   }
 
   // ============================================================ 패널: 동료
+  /** 각성 별: 픽셀 별 5칸 중 st칸이 빛난다 */
+  function starsHtml(st) { let h = '<i class="stars">'; for (let i = 0; i < 5; i++) h += '<b' + (i < st ? ' class="on"' : '') + '></b>'; return h + '</i>'; }
   function allyCell(key, opt) {
     opt = opt || {};
     const d = D.ALLIES[key], lv = S().allies.lv[key];
-    return '<div class="cell sq g' + d.grade + (lv || opt.forceOwn ? '' : ' locked') + (opt.cls ? ' ' + opt.cls : '') + '"' + (opt.style ? ' style="' + opt.style + '"' : '') + '>' + ibox(key + '_idle_f0', opt.box || 44) + (opt.isNew ? '<i class="newb">신규</i>' : '') + '</div>';
+    const st = lv ? D.allyStars(lv) : 0;
+    return '<div class="cell sq g' + d.grade + (lv || opt.forceOwn ? '' : ' locked') + (opt.cls ? ' ' + opt.cls : '') + '"' + (opt.style ? ' style="' + opt.style + '"' : '') + (st ? ' data-star="' + st + '"' : '') + '>' + ibox(key + '_idle_f0', opt.box || 44) + (opt.isNew ? '<i class="newb">신규</i>' : '') + (st ? starsHtml(st) : '') + '</div>';
   }
   function renderAlly() {
     const s = S(), al = s.allies, open = G.allySlotsOpen();
@@ -372,8 +375,8 @@
       const d = D.ALLIES[key], lv = al.lv[key], out = al.slots.indexOf(key) >= 0;
       const ownV = d.own.v * Math.max(1, lv);
       h += '<div class="row acard' + (lv ? '' : ' locked') + '">' + allyCell(key, { cls: 'lg', box: 44 }) +
-        '<div class="rinfo"><div class="rname"><span class="gname g' + d.grade + '">' + d.name + '</span>' + (lv ? '<span class="lv">Lv.' + lv + '</span>' : ' ' + gtag(d.grade)) + '<small>' + d.char + '</small></div>' +
-        '<div class="rsub">' + d.title + ' · 피해 ' + U.pct(G.allyPct(key, Math.max(1, lv))) + ' / ' + d.interval + '초</div>' +
+        '<div class="rinfo"><div class="rname"><span class="gname g' + d.grade + '">' + d.name + '</span>' + (lv ? '<span class="lv">Lv.' + lv + (D.allyStars(lv) ? ' · ★' + D.allyStars(lv) : '') + '</span>' : ' ' + gtag(d.grade)) + '<small>' + d.char + '</small></div>' +
+        '<div class="rsub">' + d.title + ' · 피해 ' + U.pct(G.allyPct(key, Math.max(1, lv))) + ' / ' + d.interval + '초' + (lv && D.allyStars(lv) < 5 ? ' · 다음 각성 Lv.' + D.ALLY_STAR_LV[D.allyStars(lv)] : '') + '</div>' +
         '<div class="rsub">보유 ' + D.ALLY_OWN_LABEL[d.own.k] + ' +' + U.pct(ownV) + '</div>' +
         (lv ? (lv >= D.ALLY_MAX_LV ? prog(1, 1, '최대') : prog(al.n[key], D.allyNeed(lv))) : '') + '</div>';
       if (lv) {
@@ -922,7 +925,19 @@
     skillUp(key) { if (A.skillLevelUp(key)) { sfx('confirm'); UI.toast(D.SKILLS[key].name + ' Lv.' + S().skills.lv[key], 'good'); UI.dirty = true; refreshModal(); } else fail('같은 스킬이 더 필요합니다'); },
     allyDeploy(key) { if (A.allyDeploy(key)) { B.syncAllies(); sfx('equip'); UI.toast(D.ALLIES[key].name + ' 출전!', 'good'); UI.dirty = true; setTimeout(() => G.emit('say', key, D.ALLIES[key].talk.hi), 250); } else fail(G.allySlotsOpen() ? '빈 자리가 없습니다. 먼저 동료를 쉬게 하세요' : lockText(D.ALLY_SLOT_UNLOCK[0])); },
     allyRecall(key) { if (A.allyRecall(key)) { B.syncAllies(); sfx('cloth'); UI.dirty = true; } },
-    allyUp(key) { if (A.allyLevelUp(key)) { sfx('confirm'); UI.toast(D.ALLIES[key].name + ' Lv.' + S().allies.lv[key], 'good'); UI.dirty = true; G.emit('say', key, D.ALLIES[key].talk.up); } else fail('같은 동료가 더 필요합니다'); },
+    allyUp(key) {
+      const before = D.allyStars(S().allies.lv[key] || 0);
+      if (!A.allyLevelUp(key)) return fail('같은 동료가 더 필요합니다');
+      const lv = S().allies.lv[key], st = D.allyStars(lv);
+      UI.dirty = true;
+      if (st > before) {
+        // 각성!
+        sfx('jackpot'); UI.banner('★' + st + ' 각성', 'gold', D.ALLIES[key].name + ' · 피해 +10%');
+        const a = B.allies.find((x) => x.key === key);
+        if (a) { B.emote(a, 'stars', 1.8); }
+        G.emit('say', key, U.pick(['새로운 힘이 느껴져요!', '각성했다! 여신님 보셨죠?', '이 빛, 마음에 들어요!']));
+      } else { sfx('confirm'); UI.toast(D.ALLIES[key].name + ' Lv.' + lv, 'good'); G.emit('say', key, D.ALLIES[key].talk.up); }
+    },
     dgEnter(k) {
       const st = S().dg[k], def = D.DUNGEONS[k];
       if (def.keys && st.keys <= 0) return fail('오늘의 입장 횟수를 모두 사용했습니다');

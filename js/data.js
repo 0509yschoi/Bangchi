@@ -130,6 +130,10 @@
   D.ALLY_ORDER = ['elf_f', 'lizard_m', 'wizzard_m', 'elf_m', 'wizzard_f', 'lizard_f', 'knight_f'];
   D.ALLY_LV_STEP = 0.1;
   D.ALLY_MAX_LV = 50;
+  // 동료 각성: 이 레벨마다 별이 하나씩 (별마다 피해 +10%, 오라 색이 바뀐다)
+  D.ALLY_STAR_LV = [5, 10, 20, 30, 40];
+  D.ALLY_STAR_AURA = ['120,255,150', '110,190,255', '200,130,255', '255,210,90', '255,90,90'];
+  D.allyStars = (lv) => D.ALLY_STAR_LV.filter((n) => lv >= n).length;
   D.allyNeed = (lv) => Math.min(lv + 1, 10);
   D.ALLY_SLOT_UNLOCK = [10, 30, 60];
   D.ALLY_OWN_LABEL = { atk: '공격력', hp: '체력', critD: '치명타 피해', gold: '골드 획득', final: '최종 피해', atkhp: '공격력·체력' };

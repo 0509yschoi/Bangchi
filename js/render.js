@@ -407,6 +407,21 @@
     const fi = Math.floor(a.animT * (run ? 11 : 6)) % 4;
     const rec = a.shootT < 0.14 ? 1 - a.shootT / 0.14 : 0;
     shadow(a.x, a.y, 5.5, 0.26);
+    // 각성 오라: 별 수에 따라 색이 달라지고, 별이 많을수록 빛 알갱이가 많다
+    const stars = a.leaving ? 0 : D.allyStars(G.S.allies.lv[a.key] || 0);
+    if (stars) {
+      const au = D.ALLY_STAR_AURA[stars - 1];
+      ctx.globalCompositeOperation = 'lighter';
+      glow(a.x, a.y - 7, 11 + stars + Math.sin(B.t * 3 + a.slot) * 1.2, au, 0.22 + stars * 0.05);
+      ctx.fillStyle = 'rgb(' + au + ')';
+      for (let i = 0; i < stars + 1; i++) {
+        const k = (B.t * 0.8 + i / (stars + 1) + a.slot * 0.3) % 1;
+        ctx.globalAlpha = Math.sin(k * Math.PI) * 0.9;
+        ctx.fillRect(Math.round(a.x - 6 + ((i * 29 + a.slot * 7) % 12)), Math.round(a.y - 2 - k * 20), 1, 1);
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
     spr(a.key + (run ? '_run_f' : '_idle_f') + fi, a.x - rec * 1.5, a.y, 1, false, 1, false, -rec * 0.1, 1 + rec * 0.08, 1 - rec * 0.06);
     drawEmote(a.emote, a.x, a.y - 29);
   }

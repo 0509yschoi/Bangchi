@@ -164,7 +164,7 @@
   };
   G.allyPct = function (key, lv) {
     if (lv === undefined) lv = Math.max(1, G.S.allies.lv[key]);
-    return D.ALLIES[key].pct * (1 + D.ALLY_LV_STEP * (lv - 1));
+    return D.ALLIES[key].pct * (1 + D.ALLY_LV_STEP * (lv - 1)) * (1 + 0.1 * D.allyStars(lv));
   };
   G.skillSlotsOpen = function () {
     let n = 0;
