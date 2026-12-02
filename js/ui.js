@@ -227,7 +227,7 @@
   function renderRank() {
     const s = S(), cur = D.RANKS[s.rank], next = G.nextRank();
     const aura = cur.aura || '200,200,210';
-    let h = '<div class="rbhero rankhero" style="--au:' + aura + '"><div class="rbglow">' + spr('knight_m_idle_f0', 3) + '</div>' +
+    let h = '<div class="rbhero rankhero" style="--au:' + aura + '"><div class="rbglow">' + spr(G.heroSkin() + '_idle_f0', 3) + '</div>' +
       '<div class="rbtitle">' + esc(s.heroName) + ' · <b>' + cur.name + '</b></div>' +
       '<p>공격력 · 체력 ×' + G.C.rankMul.toFixed(2).replace(/\.?0+$/, '') + ' (승급마다 ×' + D.RANK_MUL + ')</p></div>';
     h += '<div class="ranks">';
@@ -250,7 +250,7 @@
   function renderRebirth() {
     const s = S(), RB = D.REBIRTH, pts = s.rb.pts, gain = G.rebirthGain();
     const pct = (k, p) => '+' + U.pct(p * RB[k]);
-    let h = '<div class="rbhero"><div class="rbglow">' + spr('knight_m_idle_f0', 3) + '</div>' +
+    let h = '<div class="rbhero"><div class="rbglow">' + spr(G.heroSkin() + '_idle_f0', 3) + '</div>' +
       '<div class="rbtitle">여신의 축복 <b>' + U.comma(pts) + '</b></div>' +
       '<p>여신님이 원정대를 다시 불러냅니다.<br>처음부터 다시 걷지만, 축복은 사라지지 않아요.</p></div>';
     if (!G.rebirthOpen()) {
@@ -670,7 +670,13 @@
       ['재소환', s.rb.n + '회 · 축복 ' + U.comma(s.rb.pts)],
       ['여신의 손길', U.comma(s.cnt.bless || 0) + '회'], ['총 방치 시간', U.time(s.idle.total)], ['최장 방치 기록', U.time(s.idle.longest)],
     ];
-    UI.modal({ key: 'profile', title: '원정대 정보', body: '<div class="statbox">' + rows.map((r) => '<div>' + r[0] + '<b>' + r[1] + '</b></div>').join('') + '</div>', foot: '<button class="btn gray" data-act="rename">이름 바꾸기</button><button class="btn gray" data-act="close">확인</button>' });
+    let skins = '<div class="skins">';
+    D.SKINS.forEach((sk) => {
+      const own = G.skinOwned(sk), on = s.skin.eq === sk.k;
+      skins += '<button class="skin' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="skin" data-arg="' + sk.k + '">' + ibox(sk.k + '_idle_f0', 40) + '<b>' + sk.name + '</b><span>' + (on ? '착용 중' : own ? '착용하기' : sk.desc) + '</span></button>';
+    });
+    skins += '</div>';
+    UI.modal({ key: 'profile', title: '원정대 정보', render: () => openProfile(), body: '<p class="attsub">기사 외형</p>' + skins + '<div class="statbox">' + rows.map((r) => '<div>' + r[0] + '<b>' + r[1] + '</b></div>').join('') + '</div>', foot: '<button class="btn gray" data-act="rename">이름 바꾸기</button><button class="btn gray" data-act="close">확인</button>' });
   }
   function openSettings() {
     const render = () => {
@@ -720,8 +726,8 @@
     UI.modal({ key: 'offline', title: '방치 일지 #' + e.n, noClose: true, silent: true,
       body: '<div class="letters">' + letterHtml({ kind: e.kind, title: e.title, body: e.body, sign: e.sign, t: e.t, n: e.n }) + '</div>' +
         (r.sec >= D.OFFLINE_MAX ? '<p class="mtext"><small>방치 보상은 최대 12시간까지 쌓입니다.</small></p>' : '') +
-        '<div class="rewards"><div class="rw">' + ibox('ic_gold', 32) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>' +
-        '<div class="rw"><span class="ibox exp" style="width:32px;height:32px">경험치</span><b>' + U.fmt(r.exp) + '</b><span>경험치</span></div>' +
+        '<div class="rewards"><div class="rw">' + ibox('ic_ingot', 40) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>' +
+        '<div class="rw">' + ibox('ic_exp', 42, 2) + '<b>' + U.fmt(r.exp) + '</b><span>경험치</span></div>' +
         (r.stone ? '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>' : '') + '</div>',
       foot: '<button class="btn gold" data-act="offlineClaim">미안, 고마워! (받기)</button>' });
     sfx('welcome');
@@ -737,7 +743,7 @@
   UI.openNaming = function (first) {
     const s = S();
     UI.modal({ key: first ? 'naming' : 'rename', title: first ? '이름 지어 주기' : '이름 바꾸기', noClose: !!first, silent: !!first,
-      body: '<div class="rays">' + spr('knight_m_idle_f0', 3) + '</div>' +
+      body: '<div class="rays">' + spr(G.heroSkin() + '_idle_f0', 3) + '</div>' +
         '<p class="mtext">' + (first ? '맨 앞에서 싸우는 이 기사에게<br>이름을 지어 주세요.' : '새 이름을 지어 주세요.') + '</p>' +
         '<div class="namebox"><input id="name-input" type="text" maxlength="8" autocomplete="off" spellcheck="false" value="' + esc(s.heroName) + '" aria-label="기사 이름"></div>' +
         '<p class="mtext"><small>한글 · 영문 · 숫자 1~8자</small></p>',
@@ -760,7 +766,7 @@
     if (e.type === 'trial') {
       if (e.win) {
         const rk = D.RANKS[e.lv];
-        UI.modal({ key: 'dgres', title: '승급 성공!', silent: true, body: '<div class="rays">' + spr('knight_m_idle_f0', 3) + '</div><p class="mtext">' + esc(S().heroName) + ', 이제부터 <b>' + rk.name + '</b>입니다.<br>공격력 · 체력 ×' + D.RANK_MUL + ' · 다이아 +' + D.RANK_GEM + '</p>',
+        UI.modal({ key: 'dgres', title: '승급 성공!', silent: true, body: '<div class="rays">' + spr(G.heroSkin() + '_idle_f0', 3) + '</div><p class="mtext">' + esc(S().heroName) + ', 이제부터 <b>' + rk.name + '</b>입니다.<br>공격력 · 체력 ×' + D.RANK_MUL + ' · 다이아 +' + D.RANK_GEM + '</p>',
           foot: '<button class="btn gold" data-act="close">여신님 감사합니다!</button>' });
         sfx('rebirth'); B.levelFx(); B.confetti(60);
         UI.banner('승급!', 'gold', rk.name);
@@ -774,7 +780,7 @@
     if (e.win) {
       const r = e.reward;
       let rw = '';
-      if (r.gold) rw += '<div class="rw">' + ibox('ic_gold', 32) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>';
+      if (r.gold) rw += '<div class="rw">' + ibox('ic_ingot', 40) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>';
       if (r.gem) rw += '<div class="rw">' + ibox('ic_gem', 32) + '<b>' + U.fmt(r.gem) + '</b><span>다이아</span></div>';
       if (r.stone) rw += '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>';
       UI.modal({ key: 'dgres', title: def.name + ' 클리어!', silent: true, body: '<div class="rays">' + ibox(def.icon, 48) + '</div><p class="mtext">' + (e.type === 'tower' ? '<b>' + e.lv + '층</b>을 돌파했습니다.' : '<b>Lv.' + e.lv + '</b> 클리어!') + '</p><div class="rewards">' + rw + '</div>',
@@ -1037,7 +1043,7 @@
     rates(k) { openRates(k); },
     quest() {
       const st = G.questState();
-      if (st.done) { const r = A.claimQuest(); sfx('reward'); UI.toast('부탁 완료! 다이아 +' + r, 'good'); bump('cur-gem'); UI.dirty = true; B.react('quest'); } else if (st.q.go && G.unlocked(D.NAV.find((n) => n.key === st.q.go).unlock)) ACT.nav(st.q.go);
+      if (st.done) { const r = A.claimQuest(); sfx('reward'); UI.toast('의뢰 완료! 다이아 +' + r, 'good'); bump('cur-gem'); UI.dirty = true; B.react('quest'); } else if (st.q.go && G.unlocked(D.NAV.find((n) => n.key === st.q.go).unlock)) ACT.nav(st.q.go);
     },
     daily() { openDaily(); },
     dailyClaim(k) { const r = A.claimDaily(k); if (r) { sfx('reward'); bump('cur-gem'); refreshModal(); UI.dirty = true; } else fail('아직 완료하지 않았습니다'); },
@@ -1087,6 +1093,15 @@
     },
     journal() { openJournal(); },
     attend() { openAttend(); },
+    skin(k) {
+      const sk = D.SKINS.find((x) => x.k === k);
+      if (S().skin.eq === k) return;
+      if (!G.skinOwned(sk) && !sk.need && S().gem < sk.gem) return fail('다이아가 부족합니다');
+      if (!G.skinOwned(sk) && sk.need) return fail(sk.desc + ' 시 열려요');
+      if (!A.skinSet(k)) return;
+      sfx('equip'); $('avatar-spr').outerHTML = spr(k + '_idle_f0', 1).replace('<i class="spr"', '<i id="avatar-spr" class="spr"');
+      UI.toast(sk.name + ' 착용!', 'good'); B.emote(B.hero, 'stars', 1.4); openProfile();
+    },
     autoOpt(k) {
       const s = S();
       if (!G.unlocked(D.AUTO_UNLOCK[k])) return fail(lockText(D.AUTO_UNLOCK[k]));
@@ -1165,7 +1180,7 @@
       if (!G.rebirthOpen()) return fail(lockText(D.REBIRTH.unlock));
       if (gain <= 0) return fail('더 멀리 가야 축복을 받을 수 있어요');
       if (B.mode !== 'stage') return fail('전투가 끝난 뒤에 재소환할 수 있어요');
-      UI.modal({ key: 'rebirth', title: '재소환', body: '<div class="rays">' + spr('knight_m_idle_f0', 3) + '</div>' +
+      UI.modal({ key: 'rebirth', title: '재소환', body: '<div class="rays">' + spr(G.heroSkin() + '_idle_f0', 3) + '</div>' +
         '<p class="mtext">스테이지 · 골드 · 능력치 강화가 처음으로 돌아갑니다.<br>대신 <b>여신의 축복 +' + U.comma(gain) + '</b>을 받아요.</p>' +
         '<p class="mtext"><small>레벨 · 특성 · 장비 · 스킬 · 동료 · 다이아는 그대로입니다.</small></p>',
         foot: '<button class="btn gray" data-act="close">조금 더 갈래요</button><button class="btn gold" data-act="rebirthYes">재소환!</button>' });
@@ -1185,7 +1200,7 @@
   };
   function bump(id) { const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 
-  // ------------------------------------------------------------ 초보 안내: 지금 부탁을 하려면 눌러야 할 곳을 짚어 준다
+  // ------------------------------------------------------------ 초보 안내: 지금 의뢰를 하려면 눌러야 할 곳을 짚어 준다
   const q$ = (sel) => document.querySelector(sel);
   function navStep(tab, sub, subArg) {
     if (UI.modalKey) return null;
@@ -1195,7 +1210,7 @@
   }
   function guideTarget() {
     const st = G.questState(), q = st.q;
-    if (st.done) return UI.modalKey ? null : { el: $('questbar'), tip: '부탁 완료! 눌러서 다이아 받기' };
+    if (st.done) return UI.modalKey ? null : { el: $('questbar'), tip: '의뢰 완료! 눌러서 다이아 받기' };
     let step, sel, tip = '눌러 보세요';
     const ok = (el) => (el && !el.classList.contains('cant') ? el : null);
     switch (q.t) {
@@ -1427,7 +1442,7 @@
   // ------------------------------------------------------------ 초기화
   UI.init = function () {
     document.querySelectorAll('[data-ico]').forEach((el) => { el.innerHTML = ibox(el.getAttribute('data-ico'), +el.getAttribute('data-size') || 32); });
-    $('avatar-spr').outerHTML = spr('knight_m_idle_f0', 1);
+    $('avatar-spr').outerHTML = spr(G.heroSkin() + '_idle_f0', 1).replace('<i class="spr"', '<i id="avatar-spr" class="spr"');
     let pips = '';
     for (let i = 0; i < D.KILLS_PER_STAGE; i++) pips += '<i></i>';
     $('pips').innerHTML = pips + '<em>보스</em>';

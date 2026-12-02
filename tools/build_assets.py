@@ -214,6 +214,20 @@ VARIANTS = {
     'ogre_pink':      ('ogre', hue_shift(-140, 1.1, 1.05)),
     'big_demon_green': ('big_demon', hue_shift(110, 1.1)),
 }
+# 기사 외형(스킨): 갑옷 색만 바꾼다 (맞을 때 그림까지)
+SKIN_FN = {
+    'knight_red': hue_shift(-170, 1.3),
+    'knight_gold': set_hue(44, 1.4, 0.4, 1.1),
+    'knight_dark': hue_shift(80, 0.7, 0.62),
+    'knight_white': colorize((235, 240, 255), 0.75, 1.2),
+    'knight_violet': hue_shift(90, 1.2),
+}
+for new, fn in SKIN_FN.items():
+    for i in range(4):
+        sprites[f'{new}_idle_f{i}'] = map_colors(sprites[f'knight_m_idle_f{i}'], fn)
+        sprites[f'{new}_run_f{i}'] = map_colors(sprites[f'knight_m_run_f{i}'], fn)
+    sprites[f'{new}_hit_f0'] = map_colors(sprites['knight_m_hit_f0'], fn)
+
 for new, (base, fn) in VARIANTS.items():
     for i in range(4):
         sprites[f'{new}_idle_f{i}'] = map_colors(sprites[f'{base}_idle_f{i}'], fn)
@@ -546,6 +560,31 @@ sprites['ic_mail'] = outline(pixel_art([
     'WwwwwwwwwwwwwW',
     'WsssssssssssssW'[:14],
 ], {'W': (196, 170, 140), 'w': (252, 244, 226), 'h': (214, 196, 170), 'r': (214, 50, 60), 'R': (255, 110, 110), 's': (222, 206, 180)}))
+# 금괴 더미 (보상 표시용)
+sprites['ic_ingot'] = outline(pixel_art([
+    '......hhhhhh......',
+    '.....hYYYYYYd.....',
+    '....hYYYYYYYYd....',
+    '....GGGGGGGGGG....',
+    '.hhhhhh..hhhhhh...',
+    'hYYYYYYdhYYYYYYd..',
+    'YYYYYYYYYYYYYYYYd.',
+    'GGGGGGGGGGGGGGGGG.',
+    'OOOOOOOOOOOOOOOOO.',
+], {'h': (255, 250, 200), 'Y': (255, 214, 72), 'd': (236, 170, 40), 'G': (214, 138, 24), 'O': (160, 92, 16)}))
+# EXP 배지
+sprites['ic_exp'] = outline(pixel_art([
+    'BBBBBBBBBBBBBBBBBBB',
+    'BLLLLLLLLLLLLLLLLLB',
+    'BLWWWLWLWLWWWLLLLLB',
+    'BLWLLLWLWLWLWLLLLLB',
+    'BLWWLLLWLLWWWLLLLLB',
+    'BLWLLLWLWLWLLLLLLLB',
+    'BLWWWLWLWLWLLLLLLLB',
+    'BLLLLLLLLLLLLLLLLLB',
+    'BDDDDDDDDDDDDDDDDDB',
+    'BBBBBBBBBBBBBBBBBBB',
+], {'B': (20, 60, 120), 'L': (60, 160, 240), 'D': (30, 100, 190), 'W': (255, 255, 255)}))
 sprites['ic_lock'] = outline(pixel_art([
     '..sSSSs..',
     '.sS...Ss.',

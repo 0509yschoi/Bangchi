@@ -321,7 +321,7 @@
     shadow(h.x, h.y, 6.5);
     // 돌진 잔상
     if (h.trail && h.trail.length) {
-      const nm = 'knight_m_run_f1';
+      const nm = G.heroSkin() + '_run_f1';
       for (let i = 0; i < h.trail.length; i += 2) { const tr = h.trail[i]; spr(nm, tr.x, y, 1, false, 0.5 * (1 - tr.t / 0.22), true); }
     }
     // 승급 오라: 칭호마다 색이 다른 빛이 발밑에서 피어오른다
@@ -345,13 +345,13 @@
     }
     if (dead) {
       const p = Math.min(1, h.deadT / 0.3);
-      spr('knight_m_hit_f0', x - 2, y + 4 * p, 1, false, 1 - Math.max(0, h.deadT - 0.9) / 0.6, false, -1.57 * p);
+      spr(G.heroSkin() + '_hit_f0', x - 2, y + 4 * p, 1, false, 1 - Math.max(0, h.deadT - 0.9) / 0.6, false, -1.57 * p);
       drawEmote(h.emote, h.x, h.y - 14);
       return;
     }
     const run = h.state === 'run';
     const fi = Math.floor(h.animT * (run ? 11 : 6)) % 4;
-    const name = h.hurtT > 0.07 ? 'knight_m_hit_f0' : 'knight_m_' + (run ? 'run' : 'idle') + '_f' + fi;
+    const sk = G.heroSkin(), name = h.hurtT > 0.07 ? sk + '_hit_f0' : sk + '_' + (run ? 'run' : 'idle') + '_f' + fi;
     // 공격할 때 몸을 앞으로 기울이며 살짝 늘어난다
     spr(name, x, y, 1, false, 1, false, lunge * 0.14, 1 + lunge * 0.06, 1 - lunge * 0.05);
     if (h.hurtT > 0) spr(name, x, y, 1, false, 0.6, true);

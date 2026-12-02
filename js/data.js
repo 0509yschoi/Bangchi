@@ -25,13 +25,14 @@
 
   // ------------------------------------------------------------ 골드 강화
   // value(L) = base + inc * (r^L - 1) / (r - 1)   |  cost(L) = cost * q^L
+  // (비용 배율 q는 골드가 남아돌지 않도록 SOFT보다 가파르게 따로 정함 — tools/sim.js 의 ECON=1 로 확인)
   D.UP = {
-    atk:   { name: '공격력', icon: 'ic_st_atk', tone: 'red', base: 10, inc: 2, r: soft(1.035), cost: 6, q: soft(1.062), max: 99999 },
-    hp:    { name: '체력', icon: 'ui_heart_full', tone: 'green', base: 120, inc: 18, r: soft(1.035), cost: 5, q: soft(1.06), max: 99999 },
-    regen: { name: '체력 회복', icon: 'ic_st_regen', tone: 'teal', base: 2, inc: 0.5, r: soft(1.035), cost: 8, q: soft(1.062), max: 99999, per: '/초' },
+    atk:   { name: '공격력', icon: 'ic_st_atk', tone: 'red', base: 10, inc: 2, r: soft(1.035), cost: 6, q: 1.031, max: 99999 },
+    hp:    { name: '체력', icon: 'ui_heart_full', tone: 'green', base: 120, inc: 18, r: soft(1.035), cost: 15, q: 1.029, max: 99999 },
+    regen: { name: '체력 회복', icon: 'ic_st_regen', tone: 'teal', base: 2, inc: 0.5, r: soft(1.035), cost: 20, q: 1.029, max: 99999, per: '/초' },
     critC: { name: '치명타 확률', icon: 'ic_st_crit', tone: 'orange', base: 0.05, add: 0.002, cost: 40, q: soft(1.07), max: 225, pct: true },
     critD: { name: '치명타 피해', icon: 'ic_st_critd', tone: 'purple', base: 1.5, add: 0.01, cost: 25, q: soft(1.04), max: 3000, pct: true },
-    gold:  { name: '골드 획득', icon: 'ic_gold', tone: 'yellow', base: 0, add: 0.01, cost: 60, q: soft(1.08), max: 1000, pct: true, raw: true },
+    gold:  { name: '골드 획득', icon: 'ic_ingot', tone: 'yellow', base: 0, add: 0.01, cost: 60, q: soft(1.08), max: 1000, pct: true, raw: true },
   };
   D.UP_ORDER = ['atk', 'hp', 'regen', 'critC', 'critD', 'gold'];
 
@@ -323,6 +324,15 @@
   D.COL_STEPS = [0.25, 0.5, 0.75, 1];
   D.COL_GEM = [100, 200, 300, 600];
   D.COL_BONUS = 0.1;
+  // 기사 외형: gem = 다이아로 구매 / need = 조건 달성 시 무료
+  D.SKINS = [
+    { k: 'knight_m', name: '기본 기사', desc: '처음부터' },
+    { k: 'knight_red', name: '홍염 기사', desc: '다이아 1,500', gem: 1500 },
+    { k: 'knight_violet', name: '자수정 기사', desc: '다이아 3,000', gem: 3000 },
+    { k: 'knight_white', name: '백은 기사', desc: '정예 기사 승급', need: (S) => S.rank >= 2 },
+    { k: 'knight_dark', name: '흑기사', desc: '재소환 3회', need: (S) => S.rb.n >= 3 },
+    { k: 'knight_gold', name: '황금 기사', desc: '용사 승급', need: (S) => S.rank >= 4 },
+  ];
   // 펫: 하나를 데리고 다니며 보너스를 받는다. 레벨업은 골드로 (남는 골드를 쓸 곳)
   D.PETS = {
     quokka: { name: '복실이', kind: '쿼카', bonus: 'gold', label: '골드 획득', base: 0.2, per: 0.04, gem: 0, unlock: 10, talk: '복실복실!' },
@@ -390,7 +400,7 @@
   //   give.goldMin = 방치 n분어치 골드 / give.keys = 황금 던전 · 강화석 광산 입장 +n
   D.SHOP = [
     { k: 'free', name: '여신님 용돈', desc: '하루 한 번, 그냥 드려요', icon: 'ic_gem', cost: null, give: { gem: 50 }, limit: 1 },
-    { k: 'gold', name: '골드 자루', desc: '방치 30분어치 골드', icon: 'ic_gold_big', cost: { gem: 100 }, give: { goldMin: 30 }, limit: 5 },
+    { k: 'gold', name: '골드 자루', desc: '방치 30분어치 골드', icon: 'ic_ingot', cost: { gem: 100 }, give: { goldMin: 30 }, limit: 5 },
     { k: 'stone', name: '강화석 상자', desc: '강화석 30개', icon: 'ic_stone', cost: { gem: 150 }, give: { stone: 30 }, limit: 5 },
     { k: 'trade', name: '강화석 교환', desc: '남는 골드로 강화석 10개', icon: 'ic_stone', cost: { goldMin: 10 }, give: { stone: 10 }, limit: 10 },
     { k: 'key', name: '던전 입장권', desc: '황금 던전 · 강화석 광산 입장 +1회', icon: 'ic_ticket_gold', cost: { gem: 300 }, give: { keys: 1 }, limit: 2, unlock: 15 },

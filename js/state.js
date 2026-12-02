@@ -21,7 +21,8 @@
       col: {},
       pets: { lv: {}, eq: null },
       mail: { list: [], got: {}, notice: 0 },
-      auto: { up: false, gear: false },            // 자동 강화 · 자동 합성/장착       // 우편함 · 받은 우편 id · 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
+      auto: { up: false, gear: false },
+      skin: { eq: 'knight_m', own: { knight_m: 1 } },  // 기사 외형            // 자동 강화 · 자동 합성/장착       // 우편함 · 받은 우편 id · 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
@@ -307,6 +308,9 @@
     const got = S.col[c.k] || 0, goals = D.COL_STEPS.map((p) => Math.ceil(total * p));
     return { c, have, total, got, goals, ready: got < goals.length && have >= goals[got] };
   };
+  /** 지금 기사 외형의 그림 이름 앞부분 */
+  G.heroSkin = () => (G.S && G.S.skin && G.S.skin.eq) || 'knight_m';
+  G.skinOwned = (sk) => !!G.S.skin.own[sk.k] || (sk.need && sk.need(G.S));
   G.colClaimable = () => D.COL.some((c) => G.colState(c).ready);
   /** 조건을 새로 만족한 우편을 우편함에 넣는다. 넣은 수를 돌려준다 */
   G.mailTick = function () {
@@ -471,6 +475,13 @@
     let changed = false;
     D.GEAR_TYPES.forEach((t) => { if (A.mergeAll(t).total) changed = true; if (A.equipBest(t)) changed = true; });
     return changed;
+  };
+  A.skinSet = function (k) {
+    const S = G.S, sk = D.SKINS.find((x) => x.k === k);
+    if (!sk) return false;
+    if (!G.skinOwned(sk)) { if (!sk.gem || S.gem < sk.gem) return false; S.gem -= sk.gem; S.skin.own[k] = 1; }
+    S.skin.eq = k;
+    return true;
   };
   A.claimCol = function (k) {
     const S = G.S, c = D.COL.find((x) => x.k === k), st = c && G.colState(c);

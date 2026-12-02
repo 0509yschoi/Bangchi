@@ -21,6 +21,7 @@ B.init();
 const S = G.S;
 let lastFailPower = 0, sumRR = 0, t = 0;
 const marks = [60, 300, 600, 1800, 3600, 7200, 14400, 28800, 43200, 86400, 172800, 259200].filter((m) => m <= HOURS * 3600);
+const econ = {};
 const stat = { failTime: 0, failDead: 0, retreat: 0 };
 G.on('bossfail', (why) => { lastFailPower = G.C.power; if (why === 'time') stat.failTime++; else stat.failDead++; });
 G.on('dungeonEnd', (e) => { if (e.type !== 'trial') return; if (e.win) console.log(`  승급 → ${G.D.RANKS[e.lv].name} @${(t / 60).toFixed(0)}분 Lv.${S.lv} 최고 ${S.maxStage}`); else { S._rankFail = G.C.power; stat.rankFail = (stat.rankFail || 0) + 1; } });
@@ -107,6 +108,12 @@ while (t < HOURS * 3600) {
   if (mi < marks.length && t >= marks[mi]) {
     const m = marks[mi++];
     const g = S.gear;
+    if (process.env.ECON) {
+      // 경제 지표: 분당 골드 수입 · 공격력 1레벨 비용이 수입 몇 분어치인지 · 체력 1레벨
+      const kpm = (S.cnt.kills - (econ.k || 0)) / ((m - (econ.t || 0)) / 60); econ.k = S.cnt.kills; econ.t = m;
+      const inc = D.monGold(S.stage) * G.C.goldMul * kpm;
+      console.log(`${(m / 60).toFixed(0).padStart(5)}분 | st ${S.stage} | 분당 처치 ${kpm.toFixed(1)} | 분당 골드 ${G.U.fmt(inc)} | 공격력 다음 1레벨 = ${(G.upCost('atk') / inc).toFixed(2)}분 | 체력 = ${(G.upCost('hp') / inc).toFixed(2)}분 | 공Lv ${S.up.atk}`);
+    }
     if (!process.env.QUIET) console.log(`${(m / 60).toFixed(0).padStart(5)}분 | 스테이지 ${String(S.stage).padStart(3)} (${D.stageLabel(S.stage)}) 최고 ${S.maxStage} | Lv.${S.lv} | 공Lv ${S.up.atk} 체Lv ${S.up.hp} | 전투력 ${G.U.fmt(G.C.power)} | 골드 ${G.U.fmt(S.gold)} 다이아 ${S.gem} 강화석 ${S.stone} | 장비 ${g.weapon.eq}/${g.armor.eq}/${g.acc.eq} | 소환 ${S.summon.gear}/${S.summon.skill}/${S.summon.ally} | 던전 ${S.dg.gold.lv}/${S.dg.stone.lv}/${S.dg.tower.lv} | 처치 ${S.cnt.kills} 퀘 ${S.quest.idx}`);
   }
 }
