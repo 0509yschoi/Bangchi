@@ -370,6 +370,19 @@ button.glass:active { transform: translateY(1px); }
 /* 미션 창 탭 */
 .mbody .tabs.mtabs { position: static; margin: -4px -11px 8px; padding: 0 10px; background: transparent; }
 
+/* 초보 안내: 대상을 감싸는 빛 테두리 + 말풍선 */
+#guide { position: absolute; inset: 0; z-index: 55; pointer-events: none; display: none; }
+#guide.on { display: block; animation: fadein .25s ease-out; }
+.gring { position: absolute; border-radius: 9px; border: 2px solid #fff1b4; box-shadow: 0 0 0 2px rgba(0, 0, 0, .55), 0 0 14px 2px rgba(255, 210, 90, .85), inset 0 0 10px rgba(255, 210, 90, .6); animation: gpulse 1s ease-in-out infinite; }
+@keyframes gpulse { 50% { transform: scale(1.06); box-shadow: 0 0 0 2px rgba(0, 0, 0, .55), 0 0 22px 6px rgba(255, 210, 90, .9), inset 0 0 12px rgba(255, 210, 90, .7); } }
+.gtip { position: absolute; transform: translate(-50%, -100%); animation: gbob 1s ease-in-out infinite; }
+.gtip.below { transform: translate(-50%, 0); }
+.gtip span { display: block; padding: 6px 11px 7px; white-space: nowrap; border-radius: 8px; font-size: 12px; font-weight: 800; color: #3a2108; border: 1px solid #000;
+  background: linear-gradient(180deg, #fff6c2, #f8cf52); box-shadow: 0 3px 8px rgba(0, 0, 0, .5); }
+.gtip::after { content: ''; position: absolute; left: calc(50% + var(--ax, 0px) - 6px); bottom: -6px; width: 10px; height: 10px; background: #f8cf52; border-right: 1px solid #000; border-bottom: 1px solid #000; transform: rotate(45deg); }
+.gtip.below::after { bottom: auto; top: -6px; background: #fff6c2; transform: rotate(225deg); }
+@keyframes gbob { 50% { margin-top: -4px; } }
+
 /* 상점 */
 .row.shop .sgive { display: flex; align-items: center; gap: 3px; font-weight: 800; color: #ffe08a; }
 .row.shop.sold { opacity: .55; }

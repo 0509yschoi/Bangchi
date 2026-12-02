@@ -559,7 +559,7 @@
       const sw = (k, label) => '<div class="setrow">' + label + '<button class="switch' + (o[k] ? ' on' : '') + '" data-act="opt" data-arg="' + k + '"></button></div>';
       const vol = (k, sk, label) => '<div class="setrow vol">' + label + '<input type="range" min="0" max="100" step="5" value="' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '" data-vol="' + k + '"' + (o[sk] ? '' : ' disabled') + '><span class="vnum">' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '</span><button class="switch' + (o[sk] ? ' on' : '') + '" data-act="opt" data-arg="' + sk + '"></button></div>';
       return '<div class="setrow">기사 이름 · ' + esc(S().heroName) + '<button class="btn gray sm" data-act="rename">바꾸기</button></div>' +
-        vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') +
+        vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') + sw('guide', '초보 안내 (버튼 짚어 주기)') +
         '<div class="setrow" style="border:0;padding-bottom:4px">세이브 데이터</div>' +
         '<textarea class="save" id="save-text" placeholder="내보내기를 누르면 세이브 코드가 여기에 표시됩니다. 다른 기기에서는 코드를 붙여넣고 불러오기를 누르세요." spellcheck="false"></textarea>' +
         '<div class="btnrow"><button class="btn gray" data-act="export">내보내기</button><button class="btn gray" data-act="import">불러오기</button><button class="btn red" data-act="reset">초기화</button></div>' +
@@ -798,6 +798,7 @@
     }
 
     tSlow += dt; tAff += dt;
+    updateGuide(dt);
     // 오늘 처음 들어오면 (편지 · 이름 짓기가 끝난 뒤) 출석부를 한 번 펼친다
     if (!UI.attendShown && G.attendCan() && !UI.modalKey && s.introSeen && s.named && B.mode === 'stage') {
       UI.attendT = (UI.attendT || 0) + dt;
@@ -993,6 +994,87 @@
     backdrop(arg, el, ev) { if (ev.target === el && !/^(offline|intro|naming|summon)$/.test(UI.modalKey)) UI.closeModal(); },
   };
   function bump(id) { const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+
+  // ------------------------------------------------------------ 초보 안내: 지금 부탁을 하려면 눌러야 할 곳을 짚어 준다
+  const q$ = (sel) => document.querySelector(sel);
+  function navStep(tab, sub, subArg) {
+    if (UI.modalKey) return null;
+    if (UI.tab !== tab) return { el: q$('[data-act="nav"][data-arg="' + tab + '"]'), tip: D.NAV.find((n) => n.key === tab).name + ' 탭을 눌러 보세요' };
+    if (sub && UI.sub[sub[0]] !== sub[1]) return { el: q$('[data-act="sub"][data-arg="' + subArg + '"]'), tip: '여기를 눌러 보세요' };
+    return false;      // 이미 그 화면이다
+  }
+  function guideTarget() {
+    const st = G.questState(), q = st.q;
+    if (st.done) return UI.modalKey ? null : { el: $('questbar'), tip: '부탁 완료! 눌러서 다이아 받기' };
+    let step, sel, tip = '눌러 보세요';
+    const ok = (el) => (el && !el.classList.contains('cant') ? el : null);
+    switch (q.t) {
+      case 'up':
+        step = navStep('grow', ['grow', 'up'], 'grow:up'); if (step !== false) return step;
+        return { el: ok(q$('[data-act="up"][data-arg="' + q.k + '"]')), tip: '눌러서 강화 · 길게 누르면 연속 강화' };
+      case 'summon': case 'summonAll':
+        step = navStep('summon', ['summon', 'sum'], 'summon:sum'); if (step !== false) return step;
+        return { el: ok(q$('[data-act="summon"][data-arg="' + (q.k || 'gear') + ':11"]')), tip: '다이아로 소환해 보세요' };
+      case 'stage':
+        if (UI.modalKey) return null;
+        return { el: q$('#stage-prog.ready #btn-boss'), tip: '보스에게 도전!' };
+      case 'cnt':
+        switch (q.k) {
+          case 'equip': step = navStep('gear'); if (step !== false) return step; sel = '[data-act="equipBest"]'; tip = '가장 좋은 장비를 한 번에 장착'; break;
+          case 'merge': step = navStep('gear'); if (step !== false) return step; sel = '[data-act="mergeAll"].gold'; tip = '같은 장비 5개로 합성'; break;
+          case 'enhance':
+            if (UI.modalKey === 'gear') return { el: ok(q$('[data-act="enhance"]')), tip: '강화석으로 강화' };
+            step = navStep('gear'); if (step !== false) return step; sel = '.grid .cell.eq'; tip = '장착한 장비를 눌러 강화'; break;
+          case 'skillEquip': step = navStep('skill'); if (step !== false) return step; sel = '[data-act="skillEquip"]'; tip = '스킬을 장착하면 자동으로 써요'; break;
+          case 'allyDeploy': step = navStep('ally'); if (step !== false) return step; sel = '[data-act="allyDeploy"]'; tip = '동료를 출전시켜 함께 싸워요'; break;
+          case 'trait': step = navStep('grow', ['grow', 'trait'], 'grow:trait'); if (step !== false) return step; sel = '[data-act="trait"]:not(.cant)'; tip = '특성 포인트를 써 보세요'; break;
+          case 'dg_gold': case 'dg_stone': case 'tower':
+            step = navStep('dungeon'); if (step !== false) return step;
+            sel = '[data-act="dgEnter"][data-arg="' + (q.k === 'dg_gold' ? 'gold' : q.k === 'dg_stone' ? 'stone' : 'tower') + '"]'; tip = '던전에 들어가 보세요'; break;
+          default: return null;
+        }
+        if (UI.modalKey) return null;
+        return { el: ok(q$(sel)), tip };
+    }
+    return null;
+  }
+  function visibleRect(el) {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    const pane = el.closest('#panel');
+    if (pane) { const p = pane.getBoundingClientRect(); if (r.top < p.top + 30 || r.bottom > p.bottom) return null; }
+    if (r.bottom < 0 || r.top > window.innerHeight) return null;
+    return r;
+  }
+  let guideT = 0, guideKey = '';
+  function updateGuide(dt) {
+    guideT += dt;
+    if (guideT < 0.2) return;
+    guideT = 0;
+    const s = S(), g = $('guide');
+    const early = s.quest.idx < D.GUIDE.length && G.cleared() < 60;
+    const idle = (performance.now() - UI.lastInput) / 1000;
+    const want = s.opt.guide !== false && early && s.introSeen && s.named && !$('game').classList.contains('titling');
+    const t = want ? guideTarget() : null;
+    const r = t && idle >= (G.questState().done ? 1 : 2.5) && visibleRect(t.el);
+    if (!r) { g.classList.remove('on'); guideKey = ''; return; }
+    const app = $('app').getBoundingClientRect(), pad = 4;
+    const ring = g.firstChild, tip = g.lastChild;
+    ring.style.left = (r.left - app.left - pad) + 'px'; ring.style.top = (r.top - app.top - pad) + 'px';
+    ring.style.width = (r.width + pad * 2) + 'px'; ring.style.height = (r.height + pad * 2) + 'px';
+    tip.firstChild.textContent = t.tip;
+    // 말풍선은 대상 위쪽에, 위가 좁으면 아래쪽에
+    const above = r.top - app.top > 60;
+    tip.classList.toggle('below', !above);
+    const cx = Math.max(100, Math.min(app.width - 100, r.left - app.left + r.width / 2));
+    tip.style.left = cx + 'px';
+    tip.style.top = (above ? r.top - app.top - pad - 8 : r.bottom - app.top + pad + 8) + 'px';
+    tip.style.setProperty('--ax', (r.left - app.left + r.width / 2 - cx) + 'px');
+    const key = t.tip + Math.round(r.left) + Math.round(r.top);
+    if (!g.classList.contains('on') || key !== guideKey) { g.classList.remove('on'); void g.offsetWidth; g.classList.add('on'); }
+    guideKey = key;
+  }
 
   // ------------------------------------------------------------ 켜 둔 채 방치 감지
   // 입력이 없으면 1분 · 3분 · 10분 · 이후 5분마다 용사들이 눈치를 챈다. 다시 만지면 반가워한다.
