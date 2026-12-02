@@ -508,6 +508,18 @@ for k, v in PETS.items():
     sprites['pet_' + k] = mini(no_shadow(load(os.path.join(A.dcss, 'mon', v + '.png'))), 18)
 sprites['ic_coin_s'] = thin_outline(pp(151), (111, 62, 67))
 sprites['ic_stone_s'] = mini(sprites['ic_stone'], 12)
+sprites['ic_mail'] = outline(pixel_art([
+    'WWWWWWWWWWWWWW',
+    'WhwwwwwwwwwwhW',
+    'WwhwwwwwwwwhwW',
+    'WwwhwwwwwwhwwW',
+    'WwwwhwwwwhwwwW',
+    'WwwwwhrrhwwwwW',
+    'WwwwwrRRrwwwwW',
+    'WwwwwwrrwwwwwW',
+    'WwwwwwwwwwwwwW',
+    'WsssssssssssssW'[:14],
+], {'W': (196, 170, 140), 'w': (252, 244, 226), 'h': (214, 196, 170), 'r': (214, 50, 60), 'R': (255, 110, 110), 's': (222, 206, 180)}))
 sprites['ic_lock'] = outline(pixel_art([
     '..sSSSs..',
     '.sS...Ss.',

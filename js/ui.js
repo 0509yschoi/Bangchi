@@ -146,6 +146,37 @@
     return h;
   }
 
+  // ============================================================ 우편함 · 공지
+  function rewardText(r) {
+    const p = [];
+    if (r.gem) p.push(sico('ic_gem') + U.comma(r.gem));
+    if (r.stone) p.push(sico('ic_stone') + U.comma(r.stone));
+    if (r.gold) p.push(sico('ic_gold') + U.fmt(r.gold));
+    return p.join(' ');
+  }
+  function openMail(tab) {
+    if (tab) UI.mailTab = tab;
+    const render = () => {
+      const s = S(), list = s.mail.list;
+      let h = '<div class="tabs mtabs"><button class="tab' + (UI.mailTab !== 'notice' ? ' on' : '') + '" data-act="mailTab" data-arg="mail">우편함 ' + list.length + '<i class="dot' + (list.length ? ' on' : '') + '"></i></button>' +
+        '<button class="tab' + (UI.mailTab === 'notice' ? ' on' : '') + '" data-act="mailTab" data-arg="notice">공지<i class="dot' + (G.noticeNew() ? ' on' : '') + '"></i></button></div>';
+      if (UI.mailTab === 'notice') {
+        s.mail.notice = D.NOTICES[0].id; updateDots();
+        D.NOTICES.forEach((n) => { h += '<div class="row notice"><div class="rinfo"><div class="rname">' + esc(n.title) + '</div><p class="nbody">' + esc(n.body) + '</p></div></div>'; });
+        return { body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' };
+      }
+      if (!list.length) h += '<p class="mtext" style="padding:22px 0">받을 우편이 없어요.<br><small>챕터를 넘거나 처음 해내는 일이 있으면 우편이 옵니다.</small></p>';
+      list.forEach((m) => {
+        h += '<div class="row mailrow"><div class="slot t-yellow">' + ibox('ic_mail', 32) + '</div><div class="rinfo"><div class="rname">' + esc(m.title) + '<small>' + esc(m.from) + '</small></div>' +
+          '<p class="nbody">' + esc(m.body) + '</p><div class="rval sgive">' + rewardText(m.reward) + '</div></div>' +
+          '<button class="btn gold sm" data-act="mailClaim" data-arg="' + m.id + '">받기</button></div>';
+      });
+      return { body: h, foot: list.length ? '<button class="btn gray" data-act="close">닫기</button><button class="btn gold" data-act="mailClaim">모두 받기</button>' : '<button class="btn gray" data-act="close">닫기</button>' };
+    };
+    const r = render();
+    UI.modal({ key: 'mail', title: '우편함', body: r.body, foot: r.foot, render: () => { const x = render(); $('mbody').innerHTML = x.body; $('mfoot').innerHTML = x.foot; } });
+  }
+
   // ============================================================ 여신님 출석부
   const ATT_ICON = { gem: 'ic_gem', stone: 'ic_stone' };
   function openAttend(stampIdx) {
@@ -768,6 +799,7 @@
     $('btn-daily').querySelector('.dot').classList.toggle('on', G.dailyClaimable() || G.achClaimable());
     $('btn-journal').querySelector('.dot').classList.toggle('on', S().journalNew > 0);
     $('btn-attend').querySelector('.dot').classList.toggle('on', G.attendCan());
+    $('btn-mail').querySelector('.dot').classList.toggle('on', G.mailCount() > 0 || G.noticeNew());
   }
   function refreshAfford() {
     const s = S();
@@ -888,6 +920,7 @@
       // 브라우저 상단 바 색을 지금 장면의 하늘색에 맞춘다
       const sky = G.R.skyTop();
       if (cache.sky !== sky) { cache.sky = sky; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', sky); }
+      if (G.mailTick()) { UI.toast('새 우편이 도착했어요', 'good'); sfx('page'); }
       if (navSig !== navSignature()) renderNav(); else updateDots();
       // MAX 단위 강화는 골드가 쌓일수록 살 수 있는 수가 달라지므로 주기적으로 다시 그린다
       if (UI.tab === 'grow' && UI.sub.grow === 'up' && s.opt.mult === 'max' && !hold) UI.dirty = true;
@@ -1012,6 +1045,15 @@
     },
     journal() { openJournal(); },
     attend() { openAttend(); },
+    mail() { openMail(S().mail.list.length || !G.noticeNew() ? 'mail' : 'notice'); },
+    mailTab(t) { UI.mailTab = t; sfx('tab'); refreshModal(); },
+    mailClaim(id) {
+      const r = A.claimMail(id || null);
+      if (!r.gem && !r.stone && !r.gold) return;
+      sfx('reward'); if (r.gem) bump('cur-gem');
+      UI.toast('우편 수령 · ' + [r.gem ? '다이아 +' + U.comma(r.gem) : '', r.stone ? '강화석 +' + U.comma(r.stone) : '', r.gold ? '골드 +' + U.fmt(r.gold) : ''].filter(Boolean).join(' · '), 'good');
+      refreshModal(); updateDots(); UI.dirty = true;
+    },
     petAdopt(k) {
       const p = D.PETS[k];
       if (!G.unlocked(p.unlock)) return fail(lockText(p.unlock));

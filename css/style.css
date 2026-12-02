@@ -152,6 +152,9 @@ button.glass:active { transform: translateY(1px); }
 #btn-leave { display: none; height: 30px; justify-content: center; padding-bottom: 0; }
 .dgmode #btn-leave { display: flex; }
 .dgmode #btn-daily, .dgmode #btn-journal, .dgmode #btn-attend, .dgmode #sidel { display: none; }
+.row .nbody { margin-top: 3px; font-size: 10px; font-family: var(--px9); line-height: 1.5; color: var(--ink2); white-space: pre-line; }
+.row.notice .rname { color: var(--goldtext); }
+.mailrow .sgive { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-weight: 700; color: #ffe08a; }
 
 /* 알림 점 */
 .dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 0; background: radial-gradient(circle at 35% 30%, #ff9aa6, #e0263f); box-shadow: 0 0 0 1px #000, 0 0 6px rgba(255, 50, 70, .7); display: none; }

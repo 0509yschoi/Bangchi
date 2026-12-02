@@ -19,7 +19,8 @@
       att: { n: 0, last: '' },
       ach: {},
       col: {},
-      pets: { lv: {}, eq: null },                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
+      pets: { lv: {}, eq: null },
+      mail: { list: [], got: {}, notice: 0 },       // 우편함 · 받은 우편 id · 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
@@ -78,6 +79,7 @@
     if (G.S.rb.best < G.S.stage) G.S.rb.best = G.S.stage;
     G.dailyTick();
     G.calc();
+    G.mailTick();
     return { fresh: fresh };
   };
   G.exportSave = function () {
@@ -305,6 +307,21 @@
     return { c, have, total, got, goals, ready: got < goals.length && have >= goals[got] };
   };
   G.colClaimable = () => D.COL.some((c) => G.colState(c).ready);
+  /** 조건을 새로 만족한 우편을 우편함에 넣는다. 넣은 수를 돌려준다 */
+  G.mailTick = function () {
+    const S = G.S, m = S.mail;
+    let n = 0;
+    D.MAILS.forEach((d) => {
+      if (m.got[d.id] || !d.when(S)) return;
+      m.got[d.id] = 1;
+      m.list.unshift({ id: d.id, title: d.title, from: d.from, body: d.body, reward: d.reward, t: Date.now() });
+      n++;
+    });
+    if (m.list.length > D.MAIL_KEEP) m.list.length = D.MAIL_KEEP;
+    return n;
+  };
+  G.mailCount = () => G.S.mail.list.length;
+  G.noticeNew = () => D.NOTICES[0].id > (G.S.mail.notice || 0);
   G.petValue = (k, lv) => { const p = D.PETS[k]; return p.base + p.per * ((lv === undefined ? G.S.pets.lv[k] : lv) - 1); };
   G.petCost = (k) => Math.ceil(G.goldMinutes(4) * Math.pow(1.12, (G.S.pets.lv[k] || 1) - 1));
   /** 다음 승급: 없으면 null */
@@ -410,6 +427,17 @@
     if (S.gold < c) return false;
     S.gold -= c; S.pets.lv[k]++; G.calc();
     return true;
+  };
+  /** 우편 받기 (id 없으면 모두) → 받은 보상 합계 */
+  A.claimMail = function (id) {
+    const m = G.S.mail, sum = { gem: 0, stone: 0, gold: 0 };
+    m.list = m.list.filter((x) => {
+      if (id && x.id !== id) return true;
+      Object.keys(x.reward).forEach((k) => { sum[k] = (sum[k] || 0) + x.reward[k]; });
+      return false;
+    });
+    G.gain(sum);
+    return sum;
   };
   A.claimCol = function (k) {
     const S = G.S, c = D.COL.find((x) => x.k === k), st = c && G.colState(c);
