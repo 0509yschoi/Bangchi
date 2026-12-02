@@ -146,6 +146,10 @@
   G.cleared = () => G.S.maxStage - 1;
   G.rebirthGain = () => D.rebirthGain(G.S.rb.best);
   G.attendCan = () => G.S.att.last !== U.today();
+  /** 지금 스테이지 기준 '방치 n분어치' 골드 */
+  G.goldMinutes = (min) => Math.max(1, Math.floor(D.monGold(G.S.stage) * G.C.goldMulBase * min * D.OFFLINE_KILLS_PER_MIN));
+  G.shopBought = (k) => (G.S.daily.shop && G.S.daily.shop[k]) || 0;
+  G.shopPrice = (it) => (!it.cost ? null : it.cost.gem ? { cur: 'gem', n: it.cost.gem } : { cur: 'gold', n: G.goldMinutes(it.cost.goldMin) });
   G.rebirthOpen = () => G.cleared() >= D.REBIRTH.unlock;
   G.unlocked = (n) => G.cleared() >= n;
   G.buffOn = (k) => G.S.buffs[k] > Date.now();
@@ -351,6 +355,22 @@
     return gain;
   };
   /** 출석 도장: 오늘 처음이면 이번 주 다음 칸 보상을 받는다 */
+  A.shopBuy = function (k) {
+    const S = G.S, it = D.SHOP.find((x) => x.k === k);
+    if (!it || (it.unlock && !G.unlocked(it.unlock)) || G.shopBought(k) >= it.limit) return null;
+    const p = G.shopPrice(it);
+    if (p && S[p.cur] < p.n) return null;
+    if (p) S[p.cur] -= p.n;
+    const r = {};
+    if (it.give.gem) r.gem = it.give.gem;
+    if (it.give.stone) r.stone = it.give.stone;
+    if (it.give.goldMin) r.gold = G.goldMinutes(it.give.goldMin);
+    G.gain(r);
+    if (it.give.keys) D.DUNGEON_ORDER.forEach((d) => { if (D.DUNGEONS[d].keys) S.dg[d].keys += it.give.keys; });
+    S.daily.shop = S.daily.shop || {};
+    S.daily.shop[k] = (S.daily.shop[k] || 0) + 1;
+    return r;
+  };
   A.attend = function () {
     const S = G.S;
     if (!G.attendCan()) return null;

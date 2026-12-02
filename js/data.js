@@ -275,6 +275,16 @@
   D.CHAPTER_BOSS_HP = 26;  // 챕터 보스(챕터 마지막 스테이지)
   D.BOSS_ATK = 5;
   D.STAGE_GEM = 20;
+  // 상점: 하루 구매 한도는 일일 미션과 함께 자정에 초기화
+  //   cost.gem = 다이아 / cost.goldMin = 지금 스테이지 기준 '방치 n분어치' 골드
+  //   give.goldMin = 방치 n분어치 골드 / give.keys = 황금 던전 · 강화석 광산 입장 +n
+  D.SHOP = [
+    { k: 'free', name: '여신님 용돈', desc: '하루 한 번, 그냥 드려요', icon: 'ic_gem', cost: null, give: { gem: 50 }, limit: 1 },
+    { k: 'gold', name: '골드 자루', desc: '방치 30분어치 골드', icon: 'ic_gold_big', cost: { gem: 100 }, give: { goldMin: 30 }, limit: 5 },
+    { k: 'stone', name: '강화석 상자', desc: '강화석 30개', icon: 'ic_stone', cost: { gem: 150 }, give: { stone: 30 }, limit: 5 },
+    { k: 'trade', name: '강화석 교환', desc: '남는 골드로 강화석 10개', icon: 'ic_stone', cost: { goldMin: 10 }, give: { stone: 10 }, limit: 10 },
+    { k: 'key', name: '던전 입장권', desc: '황금 던전 · 강화석 광산 입장 +1회', icon: 'ic_ticket_gold', cost: { gem: 300 }, give: { keys: 1 }, limit: 2, unlock: 15 },
+  ];
   // 여신님 출석부: 하루 한 번, 7일 주기
   D.ATTEND = [{ gem: 200 }, { stone: 30 }, { gem: 300 }, { stone: 60 }, { gem: 500 }, { stone: 100 }, { gem: 1500 }];
   // 재소환(환생): 스테이지·골드·능력치 강화를 처음으로 되돌리고 '여신의 축복'을 받는다

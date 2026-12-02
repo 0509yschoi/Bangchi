@@ -2,7 +2,7 @@
 (function (G) {
   'use strict';
   const D = G.D, U = G.U, B = G.B, A = G.A;
-  const UI = (G.UI = { tab: 'grow', sub: { grow: 'up', gear: 'weapon' }, dirty: true, modalKey: null });
+  const UI = (G.UI = { tab: 'grow', sub: { grow: 'up', gear: 'weapon', summon: 'sum' }, dirty: true, modalKey: null });
   const $ = (id) => document.getElementById(id);
   const S = () => G.S;
   const sfx = (n) => G.Audio.play(n);
@@ -395,7 +395,9 @@
 
   // ============================================================ 패널: 소환
   function renderSummon() {
-    let h = '';
+    let h = '<div class="tabs"><button class="tab' + (UI.sub.summon !== 'shop' ? ' on' : '') + '" data-act="sub" data-arg="summon:sum">소환</button>' +
+      '<button class="tab' + (UI.sub.summon === 'shop' ? ' on' : '') + '" data-act="sub" data-arg="summon:shop">상점<i class="dot' + (shopFree() ? ' on' : '') + '"></i></button></div>';
+    if (UI.sub.summon === 'shop') return h + renderShop();
     D.SUMMON_ORDER.forEach((k) => {
       const def = D.SUMMON[k], unlocked = G.unlocked(def.unlock), p = G.summonProgress(k);
       h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48, def.icon.indexOf('weapon_') === 0 ? 2 : 0) + '</div>' +
@@ -415,6 +417,27 @@
     h += '<p class="note">소환할수록 소환 레벨이 올라 높은 등급 확률이 증가합니다.<br>다이아는 스테이지 첫 클리어 · 가이드 · 일일 미션 · 시련의 탑에서 얻습니다.</p>';
     return h;
   }
+  // ============================================================ 상점
+  const shopFree = () => G.shopBought('free') < 1;
+  function renderShop() {
+    const s = S();
+    let h = '';
+    D.SHOP.forEach((it) => {
+      const locked = it.unlock && !G.unlocked(it.unlock), n = G.shopBought(it.k), sold = n >= it.limit, p = G.shopPrice(it);
+      let give = it.give.gem ? sico('ic_gem') + U.comma(it.give.gem) : it.give.stone ? sico('ic_stone') + U.comma(it.give.stone) : it.give.goldMin ? sico('ic_gold') + U.fmt(G.goldMinutes(it.give.goldMin)) : '입장 +' + it.give.keys;
+      h += '<div class="row shop' + (sold || locked ? ' sold' : '') + '"><div class="slot t-' + ({ free: 'blue', gold: 'yellow', stone: 'teal', trade: 'orange', key: 'purple' }[it.k]) + '">' + ibox(it.icon, 32) + '</div>' +
+        '<div class="rinfo"><div class="rname">' + it.name + '<span class="lv">' + (locked ? '잠김' : '오늘 ' + n + '/' + it.limit) + '</span></div>' +
+        '<div class="rsub">' + (locked ? lockText(it.unlock) : it.desc) + '</div><div class="rval sgive">' + give + '</div></div>';
+      if (locked) h += '<button class="btn max">잠김</button>';
+      else if (sold) h += '<button class="btn max">매진</button>';
+      else if (!p) h += '<button class="btn gold" data-act="shopBuy" data-arg="' + it.k + '">무료</button>';
+      else h += '<button class="btn' + (p.cur === 'gold' ? ' green' : '') + cant(p.cur, p.n) + '" data-act="shopBuy" data-arg="' + it.k + '"' + need(p.cur, p.n) + '><small>구매</small>' + cost(p.cur === 'gem' ? 'ic_gem' : 'ic_gold', p.n) + '</button>';
+      h += '</div>';
+    });
+    h += '<p class="note">구매 한도는 매일 자정에 초기화됩니다.<br>골드 자루 · 강화석 교환 가격은 지금 스테이지에 맞춰 달라집니다.</p>';
+    return h;
+  }
+
   function openRates(kind) {
     const def = D.SUMMON[kind], lv = G.summonLevel(kind);
     const grades = kind === 'ally' ? [2, 3, 4, 5] : (kind === 'skill' ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5]);
@@ -620,7 +643,7 @@
         return (used < open && owned.length > used) || owned.some(A.allyCanLevel);
       }
       case 'dungeon': return D.DUNGEON_ORDER.some((k) => D.DUNGEONS[k].keys && G.unlocked(D.DUNGEONS[k].unlock) && s.dg[k].keys > 0);
-      case 'summon': return s.gem >= D.SUMMON_COST[11];
+      case 'summon': return s.gem >= D.SUMMON_COST[11] || shopFree();
     }
     return false;
   }
@@ -860,6 +883,20 @@
     },
     journal() { openJournal(); },
     attend() { openAttend(); },
+    shopBuy(k) {
+      const it = D.SHOP.find((x) => x.k === k), p = G.shopPrice(it);
+      const r = A.shopBuy(k);
+      if (!r) { if (G.shopBought(k) >= it.limit) return fail('오늘은 매진이에요'); return fail(p && p.cur === 'gold' ? '골드가 부족합니다' : '다이아가 부족합니다'); }
+      sfx('reward');
+      const parts = [];
+      if (r.gold) { parts.push('골드 +' + U.fmt(r.gold)); bump('cur-gold'); }
+      if (r.gem) { parts.push('다이아 +' + U.comma(r.gem)); bump('cur-gem'); }
+      if (r.stone) parts.push('강화석 +' + U.comma(r.stone));
+      if (it.give.keys) parts.push('던전 입장 +' + it.give.keys);
+      UI.toast(it.name + ' · ' + parts.join(' · '), 'good');
+      if (k === 'free') { B.emote(B.hero, 'cash', 1.4); G.emit('say', 'hero', U.pick(['여신님 용돈이다!', '헤헤, 잘 쓸게요!'])); }
+      UI.dirty = true; updateDots();
+    },
     attendClaim() {
       const res = A.attend();
       if (!res) return fail('오늘은 이미 출석했어요');
