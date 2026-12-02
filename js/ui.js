@@ -114,7 +114,7 @@
       D.UP_ORDER.forEach((k) => {
         const d = D.UP[k], L = s.up[k], max = L >= d.max;
         const b = max ? null : G.upBulk(k, mult);
-        h += '<div class="row' + (UI.flashKey === k ? ' flash' : '') + '"><div class="slot t-' + d.tone + '">' + ibox(d.icon, 36) + '</div>' +
+        h += '<div class="row' + (UI.flashKey === k ? ' flash' : '') + '"><div class="slot t-' + d.tone + '">' + ibox(d.icon, 30) + '</div>' +
           '<div class="rinfo"><div class="rname">' + d.name + '<span class="lv">Lv.' + U.comma(L) + '</span></div>' +
           '<div class="rval"><b>' + upValText(k, L) + '</b>' + (max ? '' : ARR + '<u>' + upValText(k, L + b.n) + '</u>') + '</div></div>' +
           (max ? '<button class="btn max">MAX</button>'
@@ -128,7 +128,7 @@
         '<button class="btn gray sm rowbtn' + (used ? '' : ' cant') + '" data-act="traitReset">초기화' + cost('ic_gem', D.TRAIT_RESET_COST) + '</button></div>';
       D.TRAIT_ORDER.forEach((k) => {
         const d = D.TRAITS[k], n = s.traits[k], max = n >= d.max;
-        h += '<div class="row' + (UI.flashKey === k ? ' flash' : '') + '"><div class="slot t-' + d.tone + '">' + ibox(d.icon, 36) + '</div>' +
+        h += '<div class="row' + (UI.flashKey === k ? ' flash' : '') + '"><div class="slot t-' + d.tone + '">' + ibox(d.icon, 30) + '</div>' +
           '<div class="rinfo"><div class="rname">' + d.name + '<span class="lv">Lv.' + n + '</span></div>' +
           '<div class="rval">' + d.desc + ' <u>+' + U.pct(Math.min(n, d.max) * d.per) + '</u> <em>(+' + U.pct(d.per) + '/pt)</em></div></div>' +
           (max ? '<button class="btn max sm">MAX</button>'
@@ -144,9 +144,9 @@
   function gearCell(type, i, opt) {
     opt = opt || {};
     const g = S().gear[type], grade = D.gearGrade(i), own = g.own[i] || opt.forceOwn;
-    const box = opt.box || 48;
+    const box = opt.box || 36;
     let h = '<div class="cell g' + grade + (own ? '' : ' locked') + (!opt.bare && g.eq === i ? ' eq' : '') + (opt.cls ? ' ' + opt.cls : '') + '"' + (opt.act ? ' data-act="' + opt.act + '" data-arg="' + type + ':' + i + '"' : '') + (opt.style ? ' style="' + opt.style + '"' : '') + '>';
-    h += ibox(D.GEAR[type].icon(i), box, type === 'weapon' && !opt.fit ? 2 : 0);
+    h += ibox(D.GEAR[type].icon(i), box, type === 'weapon' && !opt.fit ? 2 : (box < 40 ? 1 : 0));
     if (!opt.bare) {
       h += '<i class="tier">' + gname(grade) + D.gearTier(i) + '</i>';
       if (g.enh[i] > 0) h += '<i class="enh">+' + g.enh[i] + '</i>';
@@ -236,14 +236,14 @@
     let h = '<div class="slotrow"><div class="lbl">장착<br>스킬</div>';
     for (let i = 0; i < 4; i++) {
       if (i >= open) h += '<div class="eslot locked">' + lockMark(D.SKILL_SLOT_UNLOCK[i]) + '</div>';
-      else if (sk.slots[i]) h += '<div class="eslot sk" data-act="skillSel" data-arg="' + sk.slots[i] + '">' + ibox('ic_sk_' + sk.slots[i], 40) + '</div>';
+      else if (sk.slots[i]) h += '<div class="eslot sk" data-act="skillSel" data-arg="' + sk.slots[i] + '">' + ibox('ic_sk_' + sk.slots[i], 34) + '</div>';
       else h += '<div class="eslot empty"></div>';
     }
     h += '</div>';
     D.SKILL_ORDER.forEach((key) => {
       const d = D.SKILLS[key], lv = sk.lv[key], eqd = sk.slots.indexOf(key) >= 0;
       const needN = D.skillNeed(Math.max(1, lv));
-      h += '<div class="row acard' + (lv ? '' : ' locked') + '">' + skillCell(key, { act: 'skillSel', cls: 'lg', box: 64 }) +
+      h += '<div class="row acard' + (lv ? '' : ' locked') + '">' + skillCell(key, { act: 'skillSel', cls: 'lg', box: 40 }) +
         '<div class="rinfo"><div class="rname"><span class="gname g' + d.grade + '">' + d.name + '</span>' + (lv ? '<span class="lv">Lv.' + lv + '</span>' : ' ' + gtag(d.grade)) + '</div>' +
         '<div class="rsub">' + skillDesc(key) + '</div>' +
         (lv ? (lv >= D.SKILL_MAX_LV ? prog(1, 1, 'MAX') : prog(sk.n[key], needN)) : '<div class="rsub">미획득 · 스킬 소환으로 획득</div>') + '</div>';
@@ -259,7 +259,7 @@
   function openSkill(key) {
     const render = () => {
       const d = D.SKILLS[key], sk = S().skills, lv = sk.lv[key], eqd = sk.slots.indexOf(key) >= 0;
-      let body = '<div class="idetail">' + skillCell(key, { cls: 'lg', box: 64, forceOwn: true }) + '<div><h4 class="gname g' + d.grade + '">' + d.name + (lv ? ' Lv.' + lv : '') + '</h4><p>' + gtag(d.grade) + ' 액티브 스킬</p></div></div>' +
+      let body = '<div class="idetail">' + skillCell(key, { cls: 'lg', box: 40, forceOwn: true }) + '<div><h4 class="gname g' + d.grade + '">' + d.name + (lv ? ' Lv.' + lv : '') + '</h4><p>' + gtag(d.grade) + ' 액티브 스킬</p></div></div>' +
         '<p class="mtext" style="text-align:left">' + d.desc + '</p><div class="statbox"><div>효과<b>' + skillDesc(key) + '</b></div>' +
         '<div>보유 효과 · 공격력<b>+' + U.pct(D.SKILL_OWN[d.grade] * Math.max(1, lv)) + (lv && lv < D.SKILL_MAX_LV ? ' <u>▶ +' + U.pct(D.SKILL_OWN[d.grade] * (lv + 1)) + '</u>' : '') + '</b></div>' +
         (lv ? '<div>레벨업 재료<b>' + sk.n[key] + ' / ' + D.skillNeed(lv) + '</b></div>' : '') + '</div>';
@@ -284,14 +284,14 @@
     let h = '<div class="slotrow"><div class="lbl">출전<br>동료</div>';
     for (let i = 0; i < 3; i++) {
       if (i >= open) h += '<div class="eslot locked">' + lockMark(D.ALLY_SLOT_UNLOCK[i]) + '</div>';
-      else if (al.slots[i]) h += '<div class="eslot">' + ibox(al.slots[i] + '_idle_f0', 44) + '</div>';
+      else if (al.slots[i]) h += '<div class="eslot">' + ibox(al.slots[i] + '_idle_f0', 40) + '</div>';
       else h += '<div class="eslot empty"></div>';
     }
     h += '</div>';
     D.ALLY_ORDER.forEach((key) => {
       const d = D.ALLIES[key], lv = al.lv[key], out = al.slots.indexOf(key) >= 0;
       const ownV = d.own.v * Math.max(1, lv);
-      h += '<div class="row acard' + (lv ? '' : ' locked') + '">' + allyCell(key, { cls: 'lg', box: 64 }) +
+      h += '<div class="row acard' + (lv ? '' : ' locked') + '">' + allyCell(key, { cls: 'lg', box: 44 }) +
         '<div class="rinfo"><div class="rname"><span class="gname g' + d.grade + '">' + d.name + '</span>' + (lv ? '<span class="lv">Lv.' + lv + '</span>' : ' ' + gtag(d.grade)) + '<small>' + d.char + '</small></div>' +
         '<div class="rsub">' + d.title + ' · 피해 ' + U.pct(G.allyPct(key, Math.max(1, lv))) + ' / ' + d.interval + '초</div>' +
         '<div class="rsub">보유 ' + D.ALLY_OWN_LABEL[d.own.k] + ' +' + U.pct(ownV) + '</div>' +
@@ -321,7 +321,7 @@
       const def = D.DUNGEONS[k], st = s.dg[k], unlocked = G.unlocked(def.unlock), next = st.lv + 1;
       const r = D.dungeonReward(k, next);
       if (r.gold) r.gold = Math.floor(r.gold * G.C.goldMul);
-      h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 64) + '</div>' +
+      h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48) + '</div>' +
         '<div class="rinfo"><div class="dname">' + def.name + '<small>' + (unlocked ? (k === 'tower' ? next + '층' : 'Lv.' + next) : '잠김') + '</small></div>' +
         '<p>' + (unlocked ? def.desc : lockText(def.unlock)) + '</p>';
       if (unlocked) {
@@ -345,7 +345,7 @@
     let h = '';
     D.SUMMON_ORDER.forEach((k) => {
       const def = D.SUMMON[k], unlocked = G.unlocked(def.unlock), p = G.summonProgress(k);
-      h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 64, def.icon.indexOf('weapon_') === 0 ? 2 : 0) + '</div>' +
+      h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48, def.icon.indexOf('weapon_') === 0 ? 1 : 0) + '</div>' +
         '<div class="rinfo"><div class="dname">' + def.name + '<small>' + (unlocked ? '소환 Lv.' + p.lv : '잠김') + '</small></div>' +
         '<p>' + (unlocked ? def.sub : lockText(def.unlock)) + '</p>' +
         '<div class="sumlv">' + prog(p.cur, p.need, p.max ? 'MAX' : p.cur + ' / ' + p.need) + '<button class="linkbtn" data-act="rates" data-arg="' + k + '">확률표</button></div></div></div>';
@@ -522,7 +522,7 @@
       if (r.gold) rw += '<div class="rw">' + ibox('ic_gold', 32) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>';
       if (r.gem) rw += '<div class="rw">' + ibox('ic_gem', 32) + '<b>' + U.fmt(r.gem) + '</b><span>다이아</span></div>';
       if (r.stone) rw += '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>';
-      UI.modal({ key: 'dgres', title: def.name + ' 클리어!', silent: true, body: '<div class="rays">' + ibox(def.icon, 64) + '</div><p class="mtext">' + (e.type === 'tower' ? '<b>' + e.lv + '층</b>을 돌파했습니다.' : '<b>Lv.' + e.lv + '</b> 클리어!') + '</p><div class="rewards">' + rw + '</div>',
+      UI.modal({ key: 'dgres', title: def.name + ' 클리어!', silent: true, body: '<div class="rays">' + ibox(def.icon, 48) + '</div><p class="mtext">' + (e.type === 'tower' ? '<b>' + e.lv + '층</b>을 돌파했습니다.' : '<b>Lv.' + e.lv + '</b> 클리어!') + '</p><div class="rewards">' + rw + '</div>',
         foot: '<button class="btn gray" data-act="close">확인</button>' + ((!def.keys || S().dg[e.type].keys > 0) ? '<button class="btn red" data-act="dgEnter" data-arg="' + e.type + '">다음 단계</button>' : '') });
     } else {
       UI.modal({ key: 'dgres', title: '도전 실패', silent: true, body: '<p class="mtext" style="padding:10px 0">' + def.name + ' 공략에 실패했습니다.<br>능력치와 장비를 강화한 뒤 다시 도전하세요.' + (def.keys ? '<br><small>입장 횟수는 차감되지 않았습니다.</small>' : '') + '</p>', foot: '<button class="btn gray" data-act="close">확인</button>' });
@@ -543,7 +543,7 @@
     let h = '';
     D.NAV.forEach((n) => {
       const un = G.unlocked(n.unlock);
-      h += '<button class="navbtn' + (UI.tab === n.key ? ' on' : '') + (un ? '' : ' locked') + '" data-act="nav" data-arg="' + n.key + '"><span class="nico">' + (n.icon.indexOf('_idle_') > 0 ? face(n.icon.split('_idle_')[0], 32) : ibox(n.icon, 32)) + '</span><span>' + n.name + '</span><i class="dot" id="dot-' + n.key + '"></i></button>';
+      h += '<button class="navbtn' + (UI.tab === n.key ? ' on' : '') + (un ? '' : ' locked') + '" data-act="nav" data-arg="' + n.key + '"><span class="nico">' + (n.icon.indexOf('_idle_') > 0 ? face(n.icon.split('_idle_')[0], 30) : ibox(n.icon, 30)) + '</span><span>' + n.name + '</span><i class="dot" id="dot-' + n.key + '"></i></button>';
     });
     $('nav').innerHTML = h;
     navSig = navSignature();
@@ -592,7 +592,7 @@
       const key = s.skills.slots[i];
       if (i >= open) h += '<div class="sslot locked" data-act="slot" data-arg="' + i + '">' + lockMark(D.SKILL_SLOT_UNLOCK[i], 2) + '</div>';
       else if (!key) h += '<div class="sslot empty" data-act="slot" data-arg="' + i + '"></div>';
-      else h += '<div class="sslot" id="ss-' + i + '" data-act="slot" data-arg="' + i + '">' + ibox('ic_sk_' + key, 40) + '<i class="cd"></i><i class="cdt"></i></div>';
+      else h += '<div class="sslot" id="ss-' + i + '" data-act="slot" data-arg="' + i + '">' + ibox('ic_sk_' + key, 34) + '<i class="cd"></i><i class="cdt"></i></div>';
     }
     $('skillslots').innerHTML = h;
     slotSig = s.skills.slots.join() + '|' + open;
