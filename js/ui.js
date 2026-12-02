@@ -199,7 +199,7 @@
     const g = S().gear[type], grade = D.gearGrade(i), own = g.own[i] || opt.forceOwn;
     const box = opt.box || 36;
     let h = '<div class="cell g' + grade + (own ? '' : ' locked') + (!opt.bare && g.eq === i ? ' eq' : '') + (opt.cls ? ' ' + opt.cls : '') + '"' + (opt.act ? ' data-act="' + opt.act + '" data-arg="' + type + ':' + i + '"' : '') + (opt.style ? ' style="' + opt.style + '"' : '') + '>';
-    h += ibox(D.GEAR[type].icon(i), box, type === 'weapon' && !opt.fit ? 2 : (box < 40 ? 1 : 0));
+    h += ibox(D.GEAR[type].icon(i), box, type === 'weapon' && !opt.fit ? 1.5 : (box < 40 ? 1 : 0));
     if (!opt.bare) {
       h += '<i class="tier">' + gname(grade) + D.gearTier(i) + '</i>';
       if (g.enh[i] > 0) h += '<i class="enh">+' + g.enh[i] + '</i>';
