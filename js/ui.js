@@ -19,6 +19,7 @@
   /** 정사각 박스 안에 맞춘 아이콘 — 픽셀이 고르게 보이도록 배율은 정수로만 쓴다 (1배보다 작아질 때만 0.5배).
    *  force: 배율을 직접 지정 (무기처럼 비스듬히 놓여 박스를 조금 넘쳐도 되는 그림) */
   function ibox(name, box, force) {
+    if (name === 'ic_gem') name = 'ic_gem_s';      // 다이아는 어디서나 위쪽 재화 표시와 같은 그림
     const f = globalThis.ATLAS.f[name];
     if (!f) return '<span class="ibox" style="width:' + box + 'px;height:' + box + 'px"></span>';
     const wpn = name.indexOf('weapon_') === 0;
