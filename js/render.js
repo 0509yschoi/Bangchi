@@ -9,8 +9,8 @@
   // 월드 좌표: 지평선 y=40 · 싸움터(길) y=56~88 · 그 아래 y=88~106은 스킬 슬롯이 얹히는 앞쪽 풀밭.
   // 화면은 아래쪽(WORLD_BOT)에 맞춰 붙이고, 높이가 남는 만큼 하늘이 위로 더 보인다 (HUD는 그 하늘 위에 뜬다).
   const TILE = 16, STRIP_COLS = 60, HORIZON = 40;
-  const WORLD_BOT = 106;                 // 캔버스 아래 끝에 오는 월드 y
-  const DESIGN_H = 126;                  // 보이는 높이의 기준값 — 여기에 가장 가까운 정수 배율을 고른다
+  const WORLD_BOT = 122;                 // 캔버스 아래 끝에 오는 월드 y
+  const DESIGN_H = 186;                  // 보이는 높이의 기준값 — 여기에 가장 가까운 정수 배율을 고른다
   const OUT_TOP = -8, DG_TOP = -88;      // 지면 스트립(야외 · 던전)이 시작하는 월드 y
   const WY = -8, FLOOR_Y = WY + 48;      // 던전 배경용
   let cv, ctx, img, imgW, dpr = 1, cssW = 0, cssH = 0;
@@ -98,6 +98,7 @@
       tile(g, P + 37, x, HORIZON + 32);
       tile(g, P + (r2 < 0.78 ? 0 : (r2 < 0.92 ? 1 : 2)), x, HORIZON + 48);      // 앞쪽 풀밭
       tile(g, P + 0, x, HORIZON + 64);
+      tile(g, P + (rnd2() < 0.85 ? 0 : 1), x, HORIZON + 80);
     }
     const objs = [];
     // 키 큰 나무는 윗동 + 밑동 두 장으로 세운다 (윗동만 놓으면 밑이 뚫린 채로 보인다)
@@ -195,7 +196,7 @@
       const x = col * TILE;
       for (let wy = WY + 32; wy >= DG_TOP; wy -= 16) put('wall_mid', x, wy);      // 높은 벽 — 위쪽은 어둠에 잠긴다
       for (let row = 0; row < 3; row++) put('floor_' + (rnd() < 0.62 ? 1 : 2 + Math.floor(rnd() * 7)), x, FLOOR_Y + row * 16);
-      for (let row = 3; row < 5; row++) put('floor_' + (rnd2() < 0.7 ? 1 : 2 + Math.floor(rnd2() * 7)), x, FLOOR_Y + row * 16);
+      for (let row = 3; row < 6; row++) put('floor_' + (rnd2() < 0.7 ? 1 : 2 + Math.floor(rnd2() * 7)), x, FLOOR_Y + row * 16);
     }
     for (let col = 0; col < STRIP_COLS; col++) {
       const x = col * TILE, m = col % 12;
@@ -555,20 +556,20 @@
 
   // 피해 숫자 — 픽셀 폰트가 뭉개지지 않도록 화면(기기) 픽셀 좌표에서 정수 배율 크기로 그린다
   const TEXT_STYLE = {
-    dmg: { fam: 'Galmuri11', px: 24, bold: true, fill: '#ffffff', stroke: '#3f2631' },
-    crit: { fam: 'Galmuri11', px: 36, bold: true, fill: '#ffe033', stroke: '#b3200a' },
-    ally: { fam: 'Galmuri9', px: 20, fill: '#d6f1ff', stroke: '#3f2631' },
-    poison: { fam: 'Galmuri9', px: 20, fill: '#b6ff7a', stroke: '#1d4a1a' },
-    gold: { fam: 'Galmuri9', px: 20, fill: '#ffe45c', stroke: '#7a4a00' },
-    hurt: { fam: 'Galmuri9', px: 20, fill: '#ff9c9c', stroke: '#7a1420' },
-    heal: { fam: 'Galmuri11', px: 24, bold: true, fill: '#8dffa8', stroke: '#14602a' },
-    item: { fam: 'Galmuri9', px: 20, fill: '#a8f0ff', stroke: '#14506a' },
+    dmg: { fam: 'Galmuri11', px: 12, bold: true, fill: '#ffffff', stroke: '#3f2631' },
+    crit: { fam: 'Galmuri11', px: 24, bold: true, fill: '#ffe033', stroke: '#b3200a' },
+    ally: { fam: 'Galmuri9', px: 10, fill: '#d6f1ff', stroke: '#3f2631' },
+    poison: { fam: 'Galmuri9', px: 10, fill: '#b6ff7a', stroke: '#1d4a1a' },
+    gold: { fam: 'Galmuri9', px: 10, fill: '#ffe45c', stroke: '#7a4a00' },
+    hurt: { fam: 'Galmuri9', px: 10, fill: '#ff9c9c', stroke: '#7a1420' },
+    heal: { fam: 'Galmuri11', px: 12, bold: true, fill: '#8dffa8', stroke: '#14602a' },
+    item: { fam: 'Galmuri9', px: 10, fill: '#a8f0ff', stroke: '#14506a' },
     level: { fam: 'Galmuri11', px: 24, bold: true, fill: '#fff06a', stroke: '#b3200a' },
   };
   function drawText(t, s, ox, oy) {
     const st = TEXT_STYLE[t.style] || TEXT_STYLE.dmg;
     const p = t.t / t.life;
-    const px = Math.round(st.px * dpr * (st.px >= 24 && cssW < 340 ? 0.75 : 1));
+    const px = Math.round(st.px * dpr * (1));
     // 통통 튀어 오르는 숫자
     const hop = t.t < 0.16 ? Math.sin(t.t / 0.16 * Math.PI) * (t.style === 'crit' ? 9 : 5) : 0;
     const x = Math.round((t.x + t.vx * p) * s + ox), y = Math.round((t.y - 14 * U.easeOut(p)) * s + oy - hop * dpr);
