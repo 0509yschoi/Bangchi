@@ -448,6 +448,11 @@
       stageOf: (lv) => lv * 5 + 15,
     },
   };
+  // 주간 거대 보스 토벌: 45초 동안 준 피해가 점수. 점수는 '지금 최고 스테이지 몬스터 체력' 몇 마리분인지로 잰다
+  D.DUNGEONS.raid = { name: '거대 보스 토벌', icon: 'big_demon_frost_idle_f0', unlock: 30, keys: 3, time: 45, theme: 6, desc: '', rewardIcon: 'ic_gem', stageOf: () => G.S.maxStage };
+  D.RAID_TIERS = [60, 150, 300, 600, 1000, 1600, 2500];
+  D.RAID_REWARD = [{ gem: 200, relic: 1 }, { gem: 300, relic: 2 }, { gem: 400, relic: 2 }, { gem: 500, relic: 3 }, { gem: 700, relic: 3 }, { gem: 900, relic: 4 }, { gem: 1200, relic: 5 }];
+  D.RAID_BOSSES = ['big_demon_frost', 'big_demon_void', 'ogre_gold', 'big_zombie_dark'];
   // 승급 시련: 던전 목록에는 없고 성장 탭의 '승급'에서 들어간다
   D.DUNGEONS.trial = { name: '승급 시련', icon: 'ic_nav_hero', unlock: 0, keys: 0, time: 40, theme: 6, desc: '', rewardIcon: 'ic_gem', stageOf: (r) => D.RANKS[r].stage };
   // 승급: 레벨을 채우고 시련을 이기면 칭호가 오르고 공격력 · 체력이 RANK_MUL 배
@@ -465,6 +470,7 @@
   D.DUNGEON_ORDER = ['gold', 'stone', 'tower'];
   D.dungeonReward = function (type, lv) {
     if (type === 'trial') return { gem: D.RANK_GEM };
+    if (type === 'raid') return {};
     const ev = G.event();
     if (type === 'gold') return { gold: D.monGold(lv * 6 + 12) * 350 * (ev.goldDg || 1) };
     if (type === 'stone') return { stone: (30 + lv * 15) * (ev.stone || 1) };

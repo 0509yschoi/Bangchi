@@ -288,6 +288,9 @@
     } else if (type === 'stone') {
       B.dg.total = 1;
       spawnBoss('ogre_gold', B.dg.stage, 25, 2, '광산 골렘', 1.45);
+    } else if (type === 'raid') {
+      B.dg.total = 1; B.dg.dmg = 0; B.dg.unit = D.monHp(S.maxStage);
+      spawnBoss(G.raidBoss(), S.maxStage, 1e7, 1.6, '거대 ' + D.MOBS[G.raidBoss()].name, 2.2);
     } else if (type === 'trial') {
       B.dg.total = 1;
       const rk = D.RANKS[lv];
@@ -297,6 +300,7 @@
       const key = D.TOWER_BOSSES[(lv - 1) % D.TOWER_BOSSES.length];
       spawnBoss(key, B.dg.stage, 30, 2.4, lv + '층 수호자', 1.45);
     }
+    if (B.boss) B.intro = B.INTRO_LEN;           // 던전 보스도 하늘에서 떨어지는 등장 연출
     sfx('boss');
     G.emit('dungeon', type, lv);
     return true;
@@ -311,7 +315,20 @@
 
   function endDungeon(win) {
     const S = G.S, dg = B.dg;
-    let reward = null;
+    let reward = null, raid = null;
+    if (dg.type === 'raid') {
+      // 토벌은 실패가 없다: 준 피해만큼 점수
+      win = true;
+      G.raidWeek();
+      const r = S.raid, score = Math.floor(dg.dmg / dg.unit);
+      r.total += score; r.best = Math.max(r.best, score);
+      raid = { score, total: r.total, gem: 0, relic: [] };
+      while (r.got < D.RAID_TIERS.length && r.total >= D.RAID_TIERS[r.got]) {
+        const rw = D.RAID_REWARD[r.got];
+        raid.gem += rw.gem; raid.relic = raid.relic.concat(G.dropRelic(rw.relic)); r.got++;
+      }
+      if (raid.gem) G.gain({ gem: raid.gem });
+    }
     if (win) {
       const def = D.DUNGEONS[dg.type];
       if (def.keys) S.dg[dg.type].keys--;
@@ -326,7 +343,7 @@
     }
     clearMobs(true);
     B.hero.hp = G.C.hp; B.hero.state = 'run'; B.hero.deadT = 0;
-    G.emit('dungeonEnd', { win, type: dg.type, lv: dg.lv, reward });
+    G.emit('dungeonEnd', { win, type: dg.type, lv: dg.lv, reward, raid });
     B.startStage();
     B.spawnT = 1.0;
     G.save();
@@ -360,6 +377,7 @@
     if (m.state === 'dead') return;
     opt = opt || {};
     if (m.boss && G.C.relic.boss) d.dmg *= 1 + G.C.relic.boss;
+    if (B.dg && B.dg.type === 'raid' && m.boss) B.dg.dmg += Math.min(d.dmg, Math.max(0, m.hp));
     m.hp -= d.dmg;
     m.hitT = 0.12;
     B.combo = (B.comboT > 0 ? B.combo : 0) + 1; B.comboT = 1.6;

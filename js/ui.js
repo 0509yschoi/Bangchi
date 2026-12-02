@@ -516,9 +516,24 @@
     if (r.stone) h += '<span>' + sico('ic_stone') + U.fmt(r.stone) + '</span>';
     return h;
   }
+  function raidCard() {
+    const s = S(), r = s.raid, def = D.DUNGEONS.raid, open = G.unlocked(def.unlock), keys = s.dg.raid.keys;
+    G.raidWeek();
+    const next = r.got < D.RAID_TIERS.length ? D.RAID_TIERS[r.got] : null, prev = r.got ? D.RAID_TIERS[r.got - 1] : 0;
+    let h = '<div class="dcard raid' + (open ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(G.raidBoss() + '_idle_f0', 54) + '</div>' +
+      '<div class="rinfo"><div class="dname">' + def.name + '<small>이번 주 · ' + D.MOBS[G.raidBoss()].name + '</small></div>' +
+      '<p>' + (open ? '45초 동안 거대 보스에게 준 피해가 점수가 됩니다. 이번 주 누적 점수 단계마다 다이아와 유물 조각!' : lockText(def.unlock)) + '</p>';
+    if (open) {
+      h += prog(next ? r.total - prev : 1, next ? next - prev : 1, next ? '누적 ' + U.comma(r.total) + ' / ' + U.comma(next) : '이번 주 완료!') +
+        '<div class="meta"><span class="keys' + (keys > 0 ? '' : ' none') + '">입장 ' + keys + '회</span><span style="font:10px var(--px9);color:var(--sub)">최고 ' + U.comma(r.best) + '점 · 단계 ' + r.got + '/' + D.RAID_TIERS.length + '</span></div>';
+    }
+    h += '</div>';
+    if (open) h += '<div class="btns"><button class="btn red' + (keys > 0 ? '' : ' cant') + '" data-act="dgEnter" data-arg="raid">토벌</button></div>';
+    return h + '</div></div>';
+  }
   function renderDungeon() {
     const s = S();
-    let h = '';
+    let h = raidCard();
     D.DUNGEON_ORDER.forEach((k) => {
       const def = D.DUNGEONS[k], st = s.dg[k], unlocked = G.unlocked(def.unlock), next = st.lv + 1;
       const r = D.dungeonReward(k, next);
@@ -813,6 +828,14 @@
   }
   function showDungeonResult(e) {
     const def = D.DUNGEONS[e.type];
+    if (e.type === 'raid') {
+      const x = e.raid, rw = (x.gem ? '<div class="rw">' + ibox('ic_gem', 32) + '<b>' + U.comma(x.gem) + '</b><span>다이아</span></div>' : '') +
+        x.relic.map((q) => '<div class="rw">' + ibox('ic_rl_' + q.k, 32) + '<b>+' + q.n + '</b><span>' + D.RELICS[q.k].name + '</span></div>').join('');
+      UI.modal({ key: 'dgres', title: '토벌 결과', silent: true, body: '<div class="rays"><b class="raidscore">' + U.comma(x.score) + '점</b></div><p class="mtext">이번 주 누적 <b>' + U.comma(x.total) + '점</b>' + (x.gem ? '<br>새 단계 보상을 받았어요!' : '') + '</p>' + (rw ? '<div class="rewards">' + rw + '</div>' : ''),
+        foot: '<button class="btn gray" data-act="close">확인</button>' + (S().dg.raid.keys > 0 ? '<button class="btn red" data-act="dgEnter" data-arg="raid">한 번 더</button>' : '') });
+      sfx(x.gem ? 'jackpot' : 'reward');
+      return;
+    }
     if (e.type === 'trial') {
       if (e.win) {
         const rk = D.RANKS[e.lv];
@@ -941,7 +964,7 @@
     setCls(field, 'dgmode', B.mode === 'dungeon', 'dgmode');
     if (B.mode === 'dungeon') {
       const def = D.DUNGEONS[B.dg.type];
-      setText('t-stage', B.dg.type === 'tower' ? B.dg.lv + '층' : 'Lv.' + B.dg.lv);
+      setText('t-stage', B.dg.type === 'tower' ? B.dg.lv + '층' : B.dg.type === 'raid' ? '토벌' : 'Lv.' + B.dg.lv);
       setText('t-chapter', def.name);
     } else {
       setText('t-stage', D.stageLabel(s.stage));
@@ -949,7 +972,11 @@
     }
     if (special) {
       if (B.mode === 'dungeon') setText('t-bname', D.DUNGEONS[B.dg.type].name);
-      if (B.mode === 'dungeon' && B.dg.type === 'gold') {
+      if (B.mode === 'dungeon' && B.dg.type === 'raid') {
+        const r = S().raid, score = Math.floor(B.dg.dmg / B.dg.unit), next = r.got < D.RAID_TIERS.length ? D.RAID_TIERS[r.got] : r.total + score || 1;
+        setW('t-bhp', Math.min(1, (r.total + score) / next));
+        setText('t-bhptxt', '점수 ' + U.comma(score) + ' · 누적 ' + U.comma(r.total + score));
+      } else if (B.mode === 'dungeon' && B.dg.type === 'gold') {
         setW('t-bhp', 1 - B.dg.killed / B.dg.total);
         setText('t-bhptxt', '남은 미믹 ' + (B.dg.total - B.dg.killed) + ' / ' + B.dg.total);
       } else if (B.boss) {
@@ -1487,7 +1514,7 @@
     G.on('bossfail', (why) => { UI.banner('도전 실패', 'red', why === 'time' ? '시간 초과 — 더 강해져서 다시 도전하세요' : '쓰러졌습니다 — 체력을 강화하세요'); UI.dirty = true; });
     G.on('retreat', () => { UI.banner('후퇴', 'blue', '체력을 강화한 뒤 다시 도전하세요'); UI.dirty = true; });
     G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, '레벨 업!', 'level'); B.levelFx(); sfx('levelup'); if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
-    G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
+    G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : type === 'raid' ? '45초 동안 최대한 많은 피해를!' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
     G.on('dungeonEnd', (e) => { showDungeonResult(e); UI.dirty = true; });
     G.on('newmob', (key) => { if (B.mode === 'stage') UI.toast('새 몬스터 등장 · ' + D.MOBS[key].name); });
     G.on('relicdrop', (list) => { UI.toast('유물 조각 · ' + list.map((x) => D.RELICS[x.k].name + ' +' + x.n).join(', '), 'good'); UI.dirty = true; });
