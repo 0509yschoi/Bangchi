@@ -143,6 +143,33 @@
     return h;
   }
 
+  // ============================================================ 여신님 출석부
+  const ATT_ICON = { gem: 'ic_gem', stone: 'ic_stone' };
+  function openAttend(stampIdx) {
+    const render = () => {
+      const s = S(), can = G.attendCan(), n = s.att.n, L = D.ATTEND.length;
+      const doneN = can ? n % L : ((n - 1) % L) + 1, today = can ? n % L : -1;
+      let h = '<p class="attsub">용사들이 여신님 출석을 확인합니다 · 누적 <b>' + n + '일</b></p><div class="attend">';
+      D.ATTEND.forEach((r, i) => {
+        const k = r.gem ? 'gem' : 'stone', amt = r[k], d7 = i === L - 1;
+        h += '<div class="acell' + (d7 ? ' d7' : '') + (i < doneN ? ' done' : '') + (i === today ? ' today' : '') + '"><span class="aday">DAY ' + (i + 1) + '</span>' +
+          (d7 ? spr('chest_f1', 2) : ibox(ATT_ICON[k], 32)) + '<b>' + (d7 ? sico('ic_gem') + ' ' : '') + U.comma(amt) + '</b>' +
+          (i < doneN ? '<span class="stamp' + (i === stampIdx ? ' new' : '') + '"><i>출석</i></span>' : '') + '</div>';
+      });
+      h += '</div>';
+      const foot = can ? '<button class="btn gold" data-act="attendClaim">출석 도장 찍기</button>'
+        : '<button class="btn gray" data-act="close">내일 또 와 주세요 · ' + untilMidnight() + '</button>';
+      return { body: h, foot };
+    };
+    const r = render();
+    UI.modal({ key: 'attend', title: '여신님 출석부', body: r.body, foot: r.foot, render: () => { const x = render(); $('mbody').innerHTML = x.body; $('mfoot').innerHTML = x.foot; } });
+  }
+  function untilMidnight() {
+    const now = new Date(), m = new Date(now); m.setHours(24, 0, 0, 0);
+    const min = Math.ceil((m - now) / 60000);
+    return min >= 60 ? Math.floor(min / 60) + '시간 ' + (min % 60) + '분' : min + '분';
+  }
+
   // ============================================================ 재소환
   /** 지금 재소환하면 손해가 아닌 때(받을 축복이 지금 가진 만큼 이상)에 알림 점을 띄운다 */
   function rebirthReady() { const g = G.rebirthGain(); return G.rebirthOpen() && g > 0 && g >= Math.max(5, S().rb.pts * 0.5); }
@@ -601,6 +628,7 @@
     D.NAV.forEach((n) => { const el = $('dot-' + n.key); if (el) el.classList.toggle('on', dotFor(n.key)); });
     $('btn-daily').querySelector('.dot').classList.toggle('on', G.dailyClaimable());
     $('btn-journal').querySelector('.dot').classList.toggle('on', S().journalNew > 0);
+    $('btn-attend').querySelector('.dot').classList.toggle('on', G.attendCan());
   }
   function refreshAfford() {
     const s = S();
@@ -702,6 +730,11 @@
     }
 
     tSlow += dt; tAff += dt;
+    // 오늘 처음 들어오면 (편지 · 이름 짓기가 끝난 뒤) 출석부를 한 번 펼친다
+    if (!UI.attendShown && G.attendCan() && !UI.modalKey && s.introSeen && s.named && B.mode === 'stage') {
+      UI.attendT = (UI.attendT || 0) + dt;
+      if (UI.attendT > 1.5) { UI.attendShown = true; openAttend(); }
+    } else UI.attendT = 0;
     checkAfk();
     if (tAff > 0.25) { tAff = 0; refreshAfford(); }
     if (tSlow > 0.5) {
@@ -826,6 +859,20 @@
       G.save();
     },
     journal() { openJournal(); },
+    attend() { openAttend(); },
+    attendClaim() {
+      const res = A.attend();
+      if (!res) return fail('오늘은 이미 출석했어요');
+      sfx(res.idx === D.ATTEND.length - 1 ? 'jackpot' : 'reward');
+      const k = res.r.gem ? 'gem' : 'stone';
+      UI.toast('출석 ' + res.n + '일째 · ' + (k === 'gem' ? '다이아' : '강화석') + ' +' + U.comma(res.r[k]), 'good');
+      if (k === 'gem') bump('cur-gem');
+      UI.dirty = true; updateDots();
+      openAttend(res.idx);
+      $('mfoot').innerHTML = '<button class="btn gray" data-act="close">확인</button>';
+      B.emote(B.hero, 'hearts', 1.6);
+      setTimeout(() => G.emit('say', 'hero', res.idx === D.ATTEND.length - 1 ? '일주일 개근! 여신님 최고예요!' : U.pick(['오늘도 와 주셨네요!', '여신님 출석 확인했습니다!', '헤헤, 도장 꾹!'])), 400);
+    },
     rebirth() {
       const gain = G.rebirthGain();
       if (!G.rebirthOpen()) return fail(lockText(D.REBIRTH.unlock));

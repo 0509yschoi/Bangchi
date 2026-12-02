@@ -147,7 +147,7 @@ button.glass:active { transform: translateY(1px); }
 .sqbtn.buff.on em { color: var(--goldtext); }
 #btn-leave { display: none; height: 30px; justify-content: center; padding-bottom: 0; }
 .dgmode #btn-leave { display: flex; }
-.dgmode #btn-daily, .dgmode #btn-journal, .dgmode #sidel { display: none; }
+.dgmode #btn-daily, .dgmode #btn-journal, .dgmode #btn-attend, .dgmode #sidel { display: none; }
 
 /* 알림 점 */
 .dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9aa6, #e0263f); box-shadow: 0 0 0 1px #000, 0 0 6px rgba(255, 50, 70, .7); display: none; }
@@ -327,6 +327,26 @@ button.glass:active { transform: translateY(1px); }
 .sumbtns { display: flex; gap: 6px; margin-top: 8px; }
 .sumbtns .btn { flex: 1; height: 40px; }
 .linkbtn { font-size: 11px; font-weight: 800; color: #9fd0ff; padding: 4px 2px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* 출석부 */
+.attsub { text-align: center; font-size: 11px; color: var(--sub); margin: 0 0 9px; }
+.attsub b { color: var(--goldtext); }
+.attend { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.acell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px 7px; border-radius: 8px; border: 1px solid #000;
+  background: linear-gradient(180deg, #2a2430, #1a161d); box-shadow: inset 0 0 0 1px rgba(255, 220, 160, .1); }
+.acell .aday { font-size: 10px; font-weight: 800; color: var(--sub); letter-spacing: .5px; }
+.acell b { font-size: 13px; color: var(--ink); text-shadow: 0 1px 0 #000; }
+.acell .ibox { height: 36px; }
+.acell.d7 { grid-column: span 2; background: radial-gradient(ellipse at 50% 40%, #5a4320, #22190f 75%); box-shadow: inset 0 0 0 1px var(--gold3); }
+.acell.d7 b { color: #ffe08a; font-size: 15px; }
+.acell.today { box-shadow: inset 0 0 0 2px var(--gold2), 0 0 12px rgba(255, 200, 80, .55); animation: nudge 1.2s ease-in-out infinite; }
+.acell.today .aday { color: var(--goldtext); }
+.acell.done > :not(.stamp) { opacity: .35; }
+.acell .stamp { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.acell .stamp i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 3px solid #e0263f; color: #ff4a5e; font-size: 12px; font-weight: 800; letter-spacing: -1px;
+  transform: rotate(-14deg); background: rgba(255, 60, 80, .1); box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); text-shadow: 0 1px 0 #000; }
+.acell .stamp.new i { animation: stamp .42s var(--spring); }
+@keyframes stamp { 0% { transform: rotate(-14deg) scale(2.4); opacity: 0; } 60% { opacity: 1; } }
 
 /* 재소환 */
 .rbhero { position: relative; margin: 2px 0 7px; padding: 14px 12px 13px; text-align: center; border-radius: 9px; border: 1px solid #000; overflow: hidden;

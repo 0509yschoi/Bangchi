@@ -15,7 +15,8 @@
       lv: 1, exp: 0, tp: 0, traits: { str: 0, vit: 0, agi: 0, luk: 0 },
       up: { atk: 0, hp: 0, regen: 0, critC: 0, critD: 0, gold: 0 },
       stage: 1, maxStage: 1, autoBoss: true,
-      rb: { n: 0, pts: 0, best: 1 },                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
+      rb: { n: 0, pts: 0, best: 1 },
+      att: { n: 0, last: '' },                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
@@ -144,6 +145,7 @@
   };
   G.cleared = () => G.S.maxStage - 1;
   G.rebirthGain = () => D.rebirthGain(G.S.rb.best);
+  G.attendCan = () => G.S.att.last !== U.today();
   G.rebirthOpen = () => G.cleared() >= D.REBIRTH.unlock;
   G.unlocked = (n) => G.cleared() >= n;
   G.buffOn = (k) => G.S.buffs[k] > Date.now();
@@ -347,6 +349,15 @@
     G.calc();
     G.emit('rebirth', gain);
     return gain;
+  };
+  /** 출석 도장: 오늘 처음이면 이번 주 다음 칸 보상을 받는다 */
+  A.attend = function () {
+    const S = G.S;
+    if (!G.attendCan()) return null;
+    const idx = S.att.n % D.ATTEND.length, r = D.ATTEND[idx];
+    G.gain(r);
+    S.att.n++; S.att.last = U.today();
+    return { idx, r, n: S.att.n };
   };
   A.trait = function (k, n) {
     const S = G.S, d = D.TRAITS[k];
