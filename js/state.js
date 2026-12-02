@@ -16,7 +16,8 @@
       up: { atk: 0, hp: 0, regen: 0, critC: 0, critD: 0, gold: 0 },
       stage: 1, maxStage: 1, autoBoss: true,
       rb: { n: 0, pts: 0, best: 1 },
-      att: { n: 0, last: '' },                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
+      att: { n: 0, last: '' },
+      ach: {},                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
@@ -276,6 +277,13 @@
     });
     return { list, allClaimed: all, bonus: S.daily.bonus };
   };
+  /** 업적 하나의 현재 상태: 받을 단계 · 목표 · 진행 */
+  G.achState = function (a) {
+    const S = G.S, got = S.ach[a.k] || 0, cur = a.get(S), done = got >= a.tiers.length;
+    const goal = done ? a.tiers[a.tiers.length - 1] : a.tiers[got];
+    return { a, got, cur, goal, done, ready: !done && cur >= goal, reward: D.ACH_REWARD[Math.min(got, D.ACH_REWARD.length - 1)] };
+  };
+  G.achClaimable = () => D.ACH.some((a) => G.achState(a).ready);
   G.dailyClaimable = function () {
     const st = G.dailyState();
     return st.list.some((x) => x.done && !x.claimed) || (st.allClaimed && !st.bonus);
@@ -355,6 +363,13 @@
     return gain;
   };
   /** 출석 도장: 오늘 처음이면 이번 주 다음 칸 보상을 받는다 */
+  A.claimAch = function (k) {
+    const S = G.S, a = D.ACH.find((x) => x.k === k), st = a && G.achState(a);
+    if (!st || !st.ready) return 0;
+    S.ach[k] = st.got + 1;
+    S.gem += st.reward;
+    return st.reward;
+  };
   A.shopBuy = function (k) {
     const S = G.S, it = D.SHOP.find((x) => x.k === k);
     if (!it || (it.unlock && !G.unlocked(it.unlock)) || G.shopBought(k) >= it.limit) return null;

@@ -351,6 +351,9 @@ button.glass:active { transform: translateY(1px); }
 .sumbtns .btn { flex: 1; height: 40px; }
 .linkbtn { font-size: 11px; font-weight: 800; color: #9fd0ff; padding: 4px 2px; text-decoration: underline; text-underline-offset: 3px; }
 
+/* 미션 창 탭 */
+.mbody .tabs.mtabs { position: static; margin: -4px -11px 8px; padding: 0 10px; background: transparent; }
+
 /* 상점 */
 .row.shop .sgive { display: flex; align-items: center; gap: 3px; font-weight: 800; color: #ffe08a; }
 .row.shop.sold { opacity: .55; }
@@ -435,7 +438,7 @@ button.glass:active { transform: translateY(1px); }
 .rw .ibox { margin: 0 auto 5px; }
 .rw b { display: block; font-size: 14px; color: #ffe08a; }
 .rw span { font-size: 11px; color: var(--sub); }
-.rw .exp { font-size: 16px; font-weight: 800; color: #8fd0ff; }
+.rw .exp { font-size: 13px; white-space: nowrap; font-weight: 800; color: #8fd0ff; }
 .rays, .chestbox { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 8px; border: 1px solid #000;
   background: radial-gradient(circle at 50% 50%, #5a4320, #1d1610 70%); box-shadow: inset 0 0 0 1px rgba(242, 199, 102, .4); }
 .rays { height: 100px; }

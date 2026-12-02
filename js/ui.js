@@ -107,7 +107,7 @@
       '<button class="tab' + (UI.sub.grow === 'rb' ? ' on' : '') + '" data-act="sub" data-arg="grow:rb">재소환<i class="dot' + (rebirthReady() ? ' on' : '') + '"></i></button>';
     if (UI.sub.grow === 'up') {
       h += '<span class="gap"></span><div class="chips">';
-      MULTS.forEach((m) => { h += '<button class="chip' + (mult === m ? ' on' : '') + '" data-act="mult" data-arg="' + m + '">' + (m === 'max' ? 'MAX' : 'x' + m) + '</button>'; });
+      MULTS.forEach((m) => { h += '<button class="chip' + (mult === m ? ' on' : '') + '" data-act="mult" data-arg="' + m + '">' + (m === 'max' ? '최대' : 'x' + m) + '</button>'; });
       h += '</div>';
     }
     h += '</div>';
@@ -118,7 +118,7 @@
         h += '<div class="row' + (UI.flashKey === k ? ' flash' : '') + '"><div class="slot t-' + d.tone + '">' + ibox(d.icon, 30) + '</div>' +
           '<div class="rinfo"><div class="rname">' + d.name + '<span class="lv">Lv.' + U.comma(L) + '</span></div>' +
           '<div class="rval"><b>' + upValText(k, L) + '</b>' + (max ? '' : ARR + '<u>' + upValText(k, L + b.n) + '</u>') + '</div></div>' +
-          (max ? '<button class="btn max">MAX</button>'
+          (max ? '<button class="btn max">최대</button>'
             : '<button class="btn green' + (b.afford ? '' : ' cant') + '" data-act="up" data-arg="' + k + '" data-hold="1"' + need('gold', b.cost) + '><small>강화 +' + b.n + '</small>' + cost('ic_gold', b.cost) + '</button>') +
           '</div>';
       });
@@ -134,7 +134,7 @@
         h += '<div class="row' + (UI.flashKey === k ? ' flash' : '') + '"><div class="slot t-' + d.tone + '">' + ibox(d.icon, 30) + '</div>' +
           '<div class="rinfo"><div class="rname">' + d.name + '<span class="lv">Lv.' + n + '</span></div>' +
           '<div class="rval">' + d.desc + ' <u>+' + U.pct(Math.min(n, d.max) * d.per) + '</u> <em>(+' + U.pct(d.per) + '/pt)</em></div></div>' +
-          (max ? '<button class="btn max sm">MAX</button>'
+          (max ? '<button class="btn max sm">최대</button>'
             : '<button class="btn green sm' + (s.tp > 0 ? '' : ' cant') + '" data-act="trait" data-arg="' + k + ':1" data-hold="1">+1</button>' +
             '<button class="btn green sm' + (s.tp > 0 ? '' : ' cant') + '" data-act="trait" data-arg="' + k + ':10">+10</button>') +
           '</div>';
@@ -152,7 +152,7 @@
       let h = '<p class="attsub">용사들이 여신님 출석을 확인합니다 · 누적 <b>' + n + '일</b></p><div class="attend">';
       D.ATTEND.forEach((r, i) => {
         const k = r.gem ? 'gem' : 'stone', amt = r[k], d7 = i === L - 1;
-        h += '<div class="acell' + (d7 ? ' d7' : '') + (i < doneN ? ' done' : '') + (i === today ? ' today' : '') + '"><span class="aday">DAY ' + (i + 1) + '</span>' +
+        h += '<div class="acell' + (d7 ? ' d7' : '') + (i < doneN ? ' done' : '') + (i === today ? ' today' : '') + '"><span class="aday">' + (i + 1) + '일차</span>' +
           (d7 ? spr('chest_f1', 2) : ibox(ATT_ICON[k], 32)) + '<b>' + (d7 ? sico('ic_gem') + ' ' : '') + U.comma(amt) + '</b>' +
           (i < doneN ? '<span class="stamp' + (i === stampIdx ? ' new' : '') + '"><i>출석</i></span>' : '') + '</div>';
       });
@@ -208,7 +208,7 @@
       if (i < 23) h += '<div class="cnt' + (n >= D.MERGE_NEED ? ' full' : '') + '"><div class="pbar"><i style="width:' + Math.min(100, n / D.MERGE_NEED * 100) + '%"></i></div><span>' + n + '/' + D.MERGE_NEED + '</span></div>';
       else h += '<div class="cnt"><div class="pbar"></div><span>x' + n + '</span></div>';
     }
-    if (opt.isNew) h += '<i class="newb">NEW</i>';
+    if (opt.isNew) h += '<i class="newb">신규</i>';
     return h + '</div>';
   }
   function gearName(type, i) { return D.GEAR[type].names[i]; }
@@ -257,7 +257,7 @@
       let foot = '';
       if (own) {
         foot += g.eq === i ? '<button class="btn max">장착 중</button>' : '<button class="btn green" data-act="equip" data-arg="' + type + ':' + i + '">장착</button>';
-        foot += enh >= maxE ? '<button class="btn max">강화 MAX</button>'
+        foot += enh >= maxE ? '<button class="btn max">강화 완료</button>'
           : '<button class="btn gold' + cant('stone', ec) + '" data-act="enhance" data-arg="' + type + ':' + i + '" data-hold="1"' + need('stone', ec) + '><small>강화</small>' + cost('ic_stone', ec) + '</button>';
         if (i < 23) foot += '<button class="btn' + (A.canMerge(type, i) ? '' : ' cant') + '" data-act="merge" data-arg="' + type + ':' + i + '">합성</button>';
       } else {
@@ -282,7 +282,7 @@
   function skillCell(key, opt) {
     opt = opt || {};
     const d = D.SKILLS[key], lv = S().skills.lv[key];
-    return '<div class="cell sq skill g' + d.grade + (lv || opt.forceOwn ? '' : ' locked') + (opt.cls ? ' ' + opt.cls : '') + '"' + (opt.act ? ' data-act="' + opt.act + '" data-arg="' + key + '"' : '') + (opt.style ? ' style="' + opt.style + '"' : '') + '>' + ibox('ic_sk_' + key, opt.box || 40) + (opt.isNew ? '<i class="newb">NEW</i>' : '') + '</div>';
+    return '<div class="cell sq skill g' + d.grade + (lv || opt.forceOwn ? '' : ' locked') + (opt.cls ? ' ' + opt.cls : '') + '"' + (opt.act ? ' data-act="' + opt.act + '" data-arg="' + key + '"' : '') + (opt.style ? ' style="' + opt.style + '"' : '') + '>' + ibox('ic_sk_' + key, opt.box || 40) + (opt.isNew ? '<i class="newb">신규</i>' : '') + '</div>';
   }
   function renderSkill() {
     const s = S(), sk = s.skills, open = G.skillSlotsOpen();
@@ -299,7 +299,7 @@
       h += '<div class="row acard' + (lv ? '' : ' locked') + '">' + skillCell(key, { act: 'skillSel', cls: 'lg', box: 40 }) +
         '<div class="rinfo"><div class="rname"><span class="gname g' + d.grade + '">' + d.name + '</span>' + (lv ? '<span class="lv">Lv.' + lv + '</span>' : ' ' + gtag(d.grade)) + '</div>' +
         '<div class="rsub">' + skillDesc(key) + '</div>' +
-        (lv ? (lv >= D.SKILL_MAX_LV ? prog(1, 1, 'MAX') : prog(sk.n[key], needN)) : '<div class="rsub">미획득 · 스킬 소환으로 획득</div>') + '</div>';
+        (lv ? (lv >= D.SKILL_MAX_LV ? prog(1, 1, '최대') : prog(sk.n[key], needN)) : '<div class="rsub">미획득 · 스킬 소환으로 획득</div>') + '</div>';
       if (lv) {
         h += '<div class="btns">' + (eqd ? '<button class="btn gray" data-act="skillUnequip" data-arg="' + key + '">해제</button>' : '<button class="btn green" data-act="skillEquip" data-arg="' + key + '">장착</button>') +
           '<button class="btn gold' + (A.skillCanLevel(key) ? '' : ' cant') + '" data-act="skillUp" data-arg="' + key + '">레벨업</button></div>';
@@ -330,7 +330,7 @@
   function allyCell(key, opt) {
     opt = opt || {};
     const d = D.ALLIES[key], lv = S().allies.lv[key];
-    return '<div class="cell sq g' + d.grade + (lv || opt.forceOwn ? '' : ' locked') + (opt.cls ? ' ' + opt.cls : '') + '"' + (opt.style ? ' style="' + opt.style + '"' : '') + '>' + ibox(key + '_idle_f0', opt.box || 44) + (opt.isNew ? '<i class="newb">NEW</i>' : '') + '</div>';
+    return '<div class="cell sq g' + d.grade + (lv || opt.forceOwn ? '' : ' locked') + (opt.cls ? ' ' + opt.cls : '') + '"' + (opt.style ? ' style="' + opt.style + '"' : '') + '>' + ibox(key + '_idle_f0', opt.box || 44) + (opt.isNew ? '<i class="newb">신규</i>' : '') + '</div>';
   }
   function renderAlly() {
     const s = S(), al = s.allies, open = G.allySlotsOpen();
@@ -348,7 +348,7 @@
         '<div class="rinfo"><div class="rname"><span class="gname g' + d.grade + '">' + d.name + '</span>' + (lv ? '<span class="lv">Lv.' + lv + '</span>' : ' ' + gtag(d.grade)) + '<small>' + d.char + '</small></div>' +
         '<div class="rsub">' + d.title + ' · 피해 ' + U.pct(G.allyPct(key, Math.max(1, lv))) + ' / ' + d.interval + '초</div>' +
         '<div class="rsub">보유 ' + D.ALLY_OWN_LABEL[d.own.k] + ' +' + U.pct(ownV) + '</div>' +
-        (lv ? (lv >= D.ALLY_MAX_LV ? prog(1, 1, 'MAX') : prog(al.n[key], D.allyNeed(lv))) : '') + '</div>';
+        (lv ? (lv >= D.ALLY_MAX_LV ? prog(1, 1, '최대') : prog(al.n[key], D.allyNeed(lv))) : '') + '</div>';
       if (lv) {
         h += '<div class="btns">' + (out ? '<button class="btn gray" data-act="allyRecall" data-arg="' + key + '">휴식</button>' : '<button class="btn green" data-act="allyDeploy" data-arg="' + key + '">출전</button>') +
           '<button class="btn gold' + (A.allyCanLevel(key) ? '' : ' cant') + '" data-act="allyUp" data-arg="' + key + '">레벨업</button></div>';
@@ -403,7 +403,7 @@
       h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48, def.icon.indexOf('weapon_') === 0 ? 2 : 0) + '</div>' +
         '<div class="rinfo"><div class="dname">' + def.name + '<small>' + (unlocked ? '소환 Lv.' + p.lv : '잠김') + '</small></div>' +
         '<p>' + (unlocked ? def.sub : lockText(def.unlock)) + '</p>' +
-        '<div class="sumlv">' + prog(p.cur, p.need, p.max ? 'MAX' : p.cur + ' / ' + p.need) + '<button class="linkbtn" data-act="rates" data-arg="' + k + '">확률표</button></div></div></div>';
+        '<div class="sumlv">' + prog(p.cur, p.need, p.max ? '최대' : p.cur + ' / ' + p.need) + '<button class="linkbtn" data-act="rates" data-arg="' + k + '">확률표</button></div></div></div>';
       if (unlocked) {
         h += '<div class="sumbtns">';
         [11, 35].forEach((n) => {
@@ -462,7 +462,7 @@
       else h += allyCell(r.key, { forceOwn: true, isNew: r.isNew, cls, style, box: 44 }).replace('cell sq', 'cell');
     });
     h += '</div><p class="gsum">최고 등급 <b class="gname g' + hi + '">' + gname(hi) + '</b>' + (news ? ' · 신규 <b>' + news + '</b>종' : '') +
-      (res.lvAfter > res.lvBefore ? '<br><b>소환 레벨 UP! Lv.' + res.lvAfter + '</b>' : '') + '</p>';
+      (res.lvAfter > res.lvBefore ? '<br><b>소환 레벨 상승! Lv.' + res.lvAfter + '</b>' : '') + '</p>';
     const c = D.SUMMON_COST[list.length];
     const foot = '<button class="btn gray" data-act="close">확인</button><button class="btn' + cant('gem', c) + '" data-act="summon" data-arg="' + kind + ':' + list.length + '"' + need('gem', c) + '><small>한 번 더</small>' + cost('ic_gem', c) + '</button>';
     // 상자가 덜컹거리다 열리는 연출 → 결과 공개
@@ -482,10 +482,22 @@
   }
 
   // ============================================================ 팝업들
-  function openDaily() {
+  function openDaily(tab) {
+    if (tab) UI.missionTab = tab;
     const render = () => {
       const st = G.dailyState();
-      let h = '';
+      let h = '<div class="tabs mtabs"><button class="tab' + (UI.missionTab !== 'ach' ? ' on' : '') + '" data-act="missionTab" data-arg="daily">일일 미션<i class="dot' + (G.dailyClaimable() ? ' on' : '') + '"></i></button>' +
+        '<button class="tab' + (UI.missionTab === 'ach' ? ' on' : '') + '" data-act="missionTab" data-arg="ach">업적<i class="dot' + (G.achClaimable() ? ' on' : '') + '"></i></button></div>';
+      if (UI.missionTab === 'ach') {
+        // 받을 수 있는 것 → 진행 중 → 다 끝난 것 순서
+        const list = D.ACH.map(G.achState).sort((x, y) => (y.ready - x.ready) || (x.done - y.done));
+        list.forEach((x) => {
+          h += '<div class="row mission' + (x.done ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">' + x.a.name + '<span class="lv">' + Math.min(x.got + 1, x.a.tiers.length) + '단계 / ' + x.a.tiers.length + '</span></div>' +
+            '<div class="rsub">' + U.comma(x.goal) + x.a.unit + '</div>' + prog(Math.min(x.cur, x.goal), x.goal, U.fmt(Math.min(x.cur, x.goal)) + '/' + U.fmt(x.goal)) + '</div>' +
+            (x.done ? '<button class="btn max">완료</button>' : '<button class="btn' + (x.ready ? ' gold' : ' gray cant') + '" data-act="achClaim" data-arg="' + x.a.k + '">' + cost('ic_gem', x.reward) + '</button>') + '</div>';
+        });
+        return h;
+      }
       st.list.forEach((x) => {
         h += '<div class="row mission' + (x.claimed ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">' + x.m.text + '</div>' + prog(x.cur, x.m.n) + '</div>' +
           (x.claimed ? '<button class="btn max">완료</button>' : '<button class="btn' + (x.done ? ' gold' : ' gray cant') + '" data-act="dailyClaim" data-arg="' + x.m.k + '">' + cost('ic_gem', x.m.r) + '</button>') + '</div>';
@@ -494,7 +506,7 @@
         (st.bonus ? '<button class="btn max">완료</button>' : '<button class="btn' + (st.allClaimed ? ' gold' : ' gray cant') + '" data-act="dailyBonus">' + cost('ic_gem', D.DAILY_BONUS) + '</button>') + '</div>';
       return h;
     };
-    UI.modal({ key: 'daily', title: '일일 미션', body: render(), render: () => { $('mbody').innerHTML = render(); } });
+    UI.modal({ key: 'daily', title: '미션', body: render(), render: () => { $('mbody').innerHTML = render(); } });
   }
   function openProfile() {
     const s = S(), C = G.C;
@@ -558,7 +570,7 @@
       body: '<div class="letters">' + letterHtml({ kind: e.kind, title: e.title, body: e.body, sign: e.sign, t: e.t, n: e.n }) + '</div>' +
         (r.sec >= D.OFFLINE_MAX ? '<p class="mtext"><small>방치 보상은 최대 12시간까지 쌓입니다.</small></p>' : '') +
         '<div class="rewards"><div class="rw">' + ibox('ic_gold', 32) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>' +
-        '<div class="rw"><span class="ibox exp" style="width:32px;height:32px">EXP</span><b>' + U.fmt(r.exp) + '</b><span>경험치</span></div>' +
+        '<div class="rw"><span class="ibox exp" style="width:32px;height:32px">경험치</span><b>' + U.fmt(r.exp) + '</b><span>경험치</span></div>' +
         (r.stone ? '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>' : '') + '</div>',
       foot: '<button class="btn gold" data-act="offlineClaim">미안, 고마워! (받기)</button>' });
     sfx('welcome');
@@ -649,7 +661,7 @@
   }
   function updateDots() {
     D.NAV.forEach((n) => { const el = $('dot-' + n.key); if (el) el.classList.toggle('on', dotFor(n.key)); });
-    $('btn-daily').querySelector('.dot').classList.toggle('on', G.dailyClaimable());
+    $('btn-daily').querySelector('.dot').classList.toggle('on', G.dailyClaimable() || G.achClaimable());
     $('btn-journal').querySelector('.dot').classList.toggle('on', S().journalNew > 0);
     $('btn-attend').querySelector('.dot').classList.toggle('on', G.attendCan());
   }
@@ -883,6 +895,13 @@
     },
     journal() { openJournal(); },
     attend() { openAttend(); },
+    missionTab(t) { UI.missionTab = t; sfx('tab'); refreshModal(); },
+    achClaim(k) {
+      const a = D.ACH.find((x) => x.k === k), r = A.claimAch(k);
+      if (!r) return fail('아직 목표에 닿지 않았어요');
+      sfx('reward'); bump('cur-gem'); UI.toast('업적 달성 · ' + a.name + ' · 다이아 +' + U.comma(r), 'good');
+      refreshModal(); updateDots(); B.react('quest');
+    },
     shopBuy(k) {
       const it = D.SHOP.find((x) => x.k === k), p = G.shopPrice(it);
       const r = A.shopBuy(k);
@@ -1017,16 +1036,16 @@
   function bindEvents() {
     let lastCleared = G.cleared();
     G.on('stageclear', (e) => {
-      if (e.chapterBoss) UI.banner('CHAPTER CLEAR', 'gold', D.chapterOf(e.stage).name + ' 정복!');
+      if (e.chapterBoss) UI.banner('챕터 정복!', 'gold', D.chapterOf(e.stage).name + ' 클리어');
       if (e.chapterBoss && e.first) {
         const ch = D.chapterOf(e.stage), next = D.chapterOf(e.stage + 1), boss = D.MOBS[ch.boss].name;
         G.addLetter({ kind: 'chapter', title: ch.name + ' 정복',
           body: '여신님! ' + ch.name + '의 ' + U.josa(boss, '을/를') + ' 물리쳤어요.\n' +
             U.pick(['솔직히 조금 무서웠어요.', '보고 계셨으면 더 멋있게 했을 거예요.', '동료들 덕분이에요. 저는 칼만 휘둘렀어요.', '보셨어요? …안 보셨죠. 괜찮아요.']) +
             '\n다음 목적지는 ' + next.name + '. 거기서도 지켜봐 주실 거죠?',
-          sign: '— ' + S().heroName + ' 올림', meta: 'CHAPTER ' + ch.no + ' CLEAR' });
+          sign: '— ' + S().heroName + ' 올림', meta: '챕터 ' + ch.no + ' 정복' });
       }
-      else UI.banner(D.stageLabel(e.stage) + ' CLEAR', 'gold');
+      else UI.banner(D.stageLabel(e.stage) + ' 클리어!', 'gold');
       if (e.first && e.reward.gem) { bump('cur-gem'); }
       const now = G.cleared();
       D.NAV.forEach((n) => { if (n.unlock > lastCleared && n.unlock <= now) UI.toast('새 메뉴 해금 · ' + n.name, 'good'); });
@@ -1038,8 +1057,8 @@
     });
     G.on('boss', (name, chapter) => {
       // 경고 띠 → 보스 이름 카드
-      $('banner').innerHTML = '<div class="bossintro' + (chapter ? ' chapter' : '') + '"><div class="warn"><i></i><span>WARNING</span><i></i></div>' +
-        '<div class="bcard"><small>' + (chapter ? 'CHAPTER BOSS · ' + esc(D.chapterOf(S().stage).name) : 'STAGE BOSS') + '</small><b>' + esc(name) + '</b></div></div>';
+      $('banner').innerHTML = '<div class="bossintro' + (chapter ? ' chapter' : '') + '"><div class="warn"><i></i><span>경 고</span><i></i></div>' +
+        '<div class="bcard"><small>' + (chapter ? '챕터 보스 · ' + esc(D.chapterOf(S().stage).name) : '스테이지 보스') + '</small><b>' + esc(name) + '</b></div></div>';
       G.Audio.music('bgm_boss');
     });
     G.on('stage', () => { G.Audio.music('bgm_main'); const sp = $('stagebox'); sp.classList.remove('bump'); void sp.offsetWidth; sp.classList.add('bump'); });
@@ -1071,7 +1090,7 @@
     });
     G.on('bossfail', (why) => { UI.banner('도전 실패', 'red', why === 'time' ? '시간 초과 — 더 강해져서 다시 도전하세요' : '쓰러졌습니다 — 체력을 강화하세요'); UI.dirty = true; });
     G.on('retreat', () => { UI.banner('후퇴', 'blue', '체력을 강화한 뒤 다시 도전하세요'); UI.dirty = true; });
-    G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, 'LEVEL UP!', 'level'); B.levelFx(); sfx('levelup'); if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
+    G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, '레벨 업!', 'level'); B.levelFx(); sfx('levelup'); if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
     G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
     G.on('dungeonEnd', (e) => { showDungeonResult(e); UI.dirty = true; });
     G.on('cast', (key) => { const i = S().skills.slots.indexOf(key), el = $('ss-' + i); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } });
@@ -1083,7 +1102,7 @@
     $('avatar-spr').outerHTML = spr('knight_m_idle_f0', 1);
     let pips = '';
     for (let i = 0; i < D.KILLS_PER_STAGE; i++) pips += '<i></i>';
-    $('pips').innerHTML = pips + '<em>BOSS</em>';
+    $('pips').innerHTML = pips + '<em>보스</em>';
     pipEls = $('pips').querySelectorAll(':scope > i');
     renderNav();
     renderSkillbar();

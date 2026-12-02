@@ -275,6 +275,19 @@
   D.CHAPTER_BOSS_HP = 26;  // 챕터 보스(챕터 마지막 스테이지)
   D.BOSS_ATK = 5;
   D.STAGE_GEM = 20;
+  // 업적: 단계마다 목표가 커지고, 단계가 오를수록 다이아 보상도 커진다
+  D.ACH = [
+    { k: 'kills', name: '몬스터 사냥꾼', unit: '마리 처치', get: (S) => S.cnt.kills, tiers: [100, 1000, 5000, 20000, 100000, 500000, 2000000] },
+    { k: 'boss', name: '보스 사냥꾼', unit: '번 보스 처치', get: (S) => S.cnt.boss, tiers: [10, 50, 150, 400, 1000, 2500, 6000] },
+    { k: 'stage', name: '원정의 기록', unit: '스테이지 클리어', get: (S) => S.maxStage - 1, tiers: [20, 40, 60, 80, 100, 140, 180, 240] },
+    { k: 'lv', name: '단련된 기사', unit: '레벨 달성', get: (S) => S.lv, tiers: [10, 30, 50, 80, 120, 160, 200] },
+    { k: 'summon', name: '소환 애호가', unit: '회 소환', get: (S) => S.summon.gear + S.summon.skill + S.summon.ally, tiers: [50, 200, 500, 1000, 2500, 6000] },
+    { k: 'upgrade', name: '성실한 수련', unit: '회 능력치 강화', get: (S) => S.cnt.upgrade || 0, tiers: [100, 500, 2000, 6000, 20000] },
+    { k: 'bless', name: '여신의 손길', unit: '번 화면 터치', get: (S) => S.cnt.bless || 0, tiers: [50, 300, 1000, 3000, 10000] },
+    { k: 'att', name: '성실한 여신님', unit: '일 출석', get: (S) => S.att.n, tiers: [3, 7, 14, 30, 60, 100] },
+    { k: 'rb', name: '다시 만난 원정대', unit: '번 재소환', get: (S) => S.rb.n, tiers: [1, 3, 5, 10, 20] },
+  ];
+  D.ACH_REWARD = [50, 100, 150, 200, 300, 400, 500, 700];
   // 상점: 하루 구매 한도는 일일 미션과 함께 자정에 초기화
   //   cost.gem = 다이아 / cost.goldMin = 지금 스테이지 기준 '방치 n분어치' 골드
   //   give.goldMin = 방치 n분어치 골드 / give.keys = 황금 던전 · 강화석 광산 입장 +n
