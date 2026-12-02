@@ -33,6 +33,14 @@
     6: { sky: ['#131842', '#262f72', '#4f5ab0'], orb: ['#fdf6d8', 0.76, 20, 6], moon: true, stars: true, cloud: '#5a66b8', far: 'a', farTint: 'rgba(40,50,130,0.62)', g: 'tt', trees: ['tt_16', 'tt_4', 'tt_28', 'tt_16', 'tt_5'], forest: 0.25, houses: 0.14, roof: 'gray', fences: 0.12, props: ['tt_29', 'tt_17', 'tt_83', 'tt_104'], density: 0.55, mote: 'firefly', tint: ['source-atop', 'rgba(34,44,150,0.5)'], shadow: '15,20,60' },
     7: { sky: ['#63bdff', '#b9e6ff', '#ffe1ee'], orb: ['#fff8c8', 0.24, 20, 6], cloud: '#ffffff', far: 'a', g: 'tt', trees: ['tp_16', 'tp_4', 'tp_28', 'tp_16', 'tp_5', 'tt_16'], forest: 0.35, forestTrees: ['tp_16', 'tp_4', 'tp_28'], houses: 0.1, fences: 0.14, props: ['tt_29', 'tt_17', 'tt_83', 'tp_5'], density: 0.6, mote: 'petal', shadow: '60,80,50' },
   };
+  // 어두운 판타지 톤: 배경(하늘 · 지면 · 소품)만 어둡게 눌러 캐릭터와 이펙트가 도드라지게 한다
+  const DARK = 'rgba(16,12,26,0.42)', DARK_SKY = '#120e1e', DARK_SKY_K = 0.45;
+  function darken(c, w, h, a) {
+    const g = c.getContext('2d');
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = a || DARK; g.fillRect(0, 0, w, h);
+    g.restore();
+  }
   // 던전 분위기 (빛 색 · 어둠 색 · 먼지)
   const DMOOD = {
     2: { light: '255,150,70', dark: '14,8,6', wash: '150,80,30', mote: 'dust' },
@@ -175,6 +183,10 @@
     for (let fx = 10; fx < 620; fx += 46 + rnd() * 60) tile(fg[1], U.pick(fgItems), fx, 2 + rnd() * 3);
     if (sc.tint) { fg[1].globalCompositeOperation = 'source-atop'; fg[1].fillStyle = sc.tint[1]; fg[1].fillRect(0, 0, 640, 18); }
 
+    darken(main, W, main.height);
+    darken(far[0], 24 * 16, 24, 'rgba(16,12,26,0.5)');
+    darken(clouds[0], 360, 30, 'rgba(16,12,26,0.5)');
+    darken(fg[0], 640, 18, 'rgba(8,6,14,0.55)');
     const stars = [];
     if (sc.stars) for (let i = 0; i < 34; i++) stars.push([rnd(), rnd(), rnd() * 6.28, rnd() < 0.2 ? 2 : 1]);
     return { outdoor: true, sc, main, far: far[0], clouds: clouds[0], fg: fg[0], stars };
@@ -225,6 +237,7 @@
     const sh = g.createLinearGradient(0, FLOOR_Y, 0, FLOOR_Y + 12);
     sh.addColorStop(0, 'rgba(0,0,0,0.42)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = sh; g.fillRect(0, FLOOR_Y, c.width, 12);
+    darken(c, c.width, c.height, 'rgba(10,8,16,0.3)');
     return { outdoor: false, theme, mood, main: c, fountains };
   }
   function strip(key) {
@@ -607,7 +620,8 @@
     const skyH = HORIZON + 4 - yTop, BANDS = 14, bh = skyH / BANDS;
     for (let i = 0; i < BANDS; i++) {
       const t = i / (BANDS - 1);
-      ctx.fillStyle = t < 0.5 ? mix(sc.sky[0], sc.sky[1], t * 2) : mix(sc.sky[1], sc.sky[2], (t - 0.5) * 2);
+      const c = t < 0.5 ? mixHex(sc.sky[0], sc.sky[1], t * 2) : mixHex(sc.sky[1], sc.sky[2], (t - 0.5) * 2);
+      ctx.fillStyle = mix(c, DARK_SKY, DARK_SKY_K + (1 - t) * 0.12);
       ctx.fillRect(-2, snap(yTop + i * bh), vw, bh + 1);
     }
     for (const s of st.stars) {
@@ -631,6 +645,11 @@
     tileX(st.far, B.scroll * 0.22, HORIZON - 21, 384);
     // 지면
     tileX(st.main, B.scroll, OUT_TOP, st.main.width);
+  }
+  function mixHex(a, b, t) {
+    const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
+    const h = (v) => ('0' + Math.round(v).toString(16)).slice(-2);
+    return '#' + h(U.lerp((x >> 16) & 255, (y >> 16) & 255, t)) + h(U.lerp((x >> 8) & 255, (y >> 8) & 255, t)) + h(U.lerp(x & 255, y & 255, t));
   }
   function mix(a, b, t) {
     const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
@@ -680,6 +699,13 @@
     ctx.setTransform(s, 0, 0, s, tx, ty);
 
     if (st.outdoor) drawOutdoor(st, dt); else drawDungeon(st);
+    // 화면 위(HUD 아래)와 아래(스킬 줄 아래)를 한 번 더 어둡게 — 비네트
+    const vt = ctx.createLinearGradient(0, yTop, 0, yTop + viewH * 0.42);
+    vt.addColorStop(0, 'rgba(8,6,12,0.55)'); vt.addColorStop(1, 'rgba(8,6,12,0)');
+    ctx.fillStyle = vt; ctx.fillRect(-4, yTop - 4, B.viewW + 8, viewH * 0.42 + 4);
+    const vb = ctx.createLinearGradient(0, WORLD_BOT - 34, 0, WORLD_BOT);
+    vb.addColorStop(0, 'rgba(8,6,12,0)'); vb.addColorStop(1, 'rgba(8,6,12,0.5)');
+    ctx.fillStyle = vb; ctx.fillRect(-4, WORLD_BOT - 34, B.viewW + 8, 38);
 
     ents.length = 0;
     ents.push({ y: B.hero.y, f: drawHero });
@@ -704,7 +730,7 @@
       drawMotes(st.sc.mote, dt);
       // 지평선의 옅은 안개 — 캐릭터와 배경을 살짝 떼어 준다
       const hz = ctx.createLinearGradient(0, HORIZON - 14, 0, HORIZON + 2);
-      hz.addColorStop(0, 'rgba(255,255,255,0)'); hz.addColorStop(1, 'rgba(255,255,255,' + (st.sc.moon ? 0.06 : 0.16) + ')');
+      hz.addColorStop(0, 'rgba(255,255,255,0)'); hz.addColorStop(1, 'rgba(255,255,255,' + (st.sc.moon ? 0.04 : 0.07) + ')');
       ctx.fillStyle = hz; ctx.fillRect(-4, HORIZON - 14, B.viewW + 8, 16);
     } else {
       drawMotes(st.mood.mote, dt);
