@@ -396,8 +396,10 @@
   // ============================================================ 패널: 소환
   function renderSummon() {
     let h = '<div class="tabs"><button class="tab' + (UI.sub.summon !== 'shop' ? ' on' : '') + '" data-act="sub" data-arg="summon:sum">소환</button>' +
-      '<button class="tab' + (UI.sub.summon === 'shop' ? ' on' : '') + '" data-act="sub" data-arg="summon:shop">상점<i class="dot' + (shopFree() ? ' on' : '') + '"></i></button></div>';
+      '<button class="tab' + (UI.sub.summon === 'shop' ? ' on' : '') + '" data-act="sub" data-arg="summon:shop">상점<i class="dot' + (shopFree() ? ' on' : '') + '"></i></button>' +
+      '<button class="tab' + (UI.sub.summon === 'col' ? ' on' : '') + '" data-act="sub" data-arg="summon:col">도감<i class="dot' + (G.colClaimable() ? ' on' : '') + '"></i></button></div>';
     if (UI.sub.summon === 'shop') return h + renderShop();
+    if (UI.sub.summon === 'col') return h + renderCollection();
     D.SUMMON_ORDER.forEach((k) => {
       const def = D.SUMMON[k], unlocked = G.unlocked(def.unlock), p = G.summonProgress(k);
       h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48, def.icon.indexOf('weapon_') === 0 ? 2 : 0) + '</div>' +
@@ -417,6 +419,35 @@
     h += '<p class="note">소환할수록 소환 레벨이 올라 높은 등급 확률이 증가합니다.<br>다이아는 스테이지 첫 클리어 · 가이드 · 일일 미션 · 시련의 탑에서 얻습니다.</p>';
     return h;
   }
+  // ============================================================ 도감
+  function colIcons(k) {
+    const s = S();
+    if (k === 'skill') return D.SKILL_ORDER.map((key) => skillCell(key, { cls: 'mini', box: 28 }).replace('cell sq skill', 'cell mini skill')).join('');
+    if (k === 'ally') return D.ALLY_ORDER.map((key) => allyCell(key, { cls: 'mini', box: 30 }).replace('cell sq', 'cell')).join('');
+    let h = '';
+    for (let i = 0; i < 24; i++) h += gearCell(k, i, { bare: true, fit: true, cls: 'mini', box: 28 });
+    void s;
+    return h;
+  }
+  function renderCollection() {
+    let h = '';
+    const B2 = G.C.colB;
+    h += '<p class="note" style="margin:0 0 8px">한 번이라도 얻으면 도감에 기록됩니다 · 도감 보너스 공격력 +' + U.pct(B2.atk) + ' · 체력 +' + U.pct(B2.hp) + ' · 골드 +' + U.pct(B2.gold) + '</p>';
+    D.COL.forEach((c) => {
+      const st = G.colState(c);
+      h += '<div class="dcard colcard"><div class="dname">' + c.name + '<small>' + st.have + ' / ' + st.total + '</small></div>' +
+        prog(st.have, st.total, Math.floor(st.have / st.total * 100) + '%') +
+        '<div class="colgrid' + (st.total <= 12 ? ' few' : '') + '">' + colIcons(c.k) + '</div><div class="colsteps">';
+      st.goals.forEach((g, i) => {
+        const done = i < st.got, ready = i === st.got && st.have >= g;
+        h += '<button class="colstep' + (done ? ' done' : ready ? ' ready' : '') + '"' + (ready ? ' data-act="colClaim" data-arg="' + c.k + '"' : '') + '>' +
+          '<em>' + Math.round(D.COL_STEPS[i] * 100) + '%</em><b>' + c.label + ' +' + Math.round(D.COL_BONUS * 100) + '%</b><span>' + (done ? '받음' : sico('ic_gem') + D.COL_GEM[i]) + '</span></button>';
+      });
+      h += '</div></div>';
+    });
+    return h;
+  }
+
   // ============================================================ 상점
   const shopFree = () => G.shopBought('free') < 1;
   function renderShop() {
@@ -655,7 +686,7 @@
         return (used < open && owned.length > used) || owned.some(A.allyCanLevel);
       }
       case 'dungeon': return D.DUNGEON_ORDER.some((k) => D.DUNGEONS[k].keys && G.unlocked(D.DUNGEONS[k].unlock) && s.dg[k].keys > 0);
-      case 'summon': return s.gem >= D.SUMMON_COST[11] || shopFree();
+      case 'summon': return s.gem >= D.SUMMON_COST[11] || shopFree() || G.colClaimable();
     }
     return false;
   }
@@ -895,6 +926,13 @@
     },
     journal() { openJournal(); },
     attend() { openAttend(); },
+    colClaim(k) {
+      const c = D.COL.find((x) => x.k === k), r = A.claimCol(k);
+      if (!r) return fail('아직 더 모아야 해요');
+      sfx('jackpot'); bump('cur-gem');
+      UI.toast(c.name + ' 달성 · ' + c.label + ' +' + Math.round(D.COL_BONUS * 100) + '% · 다이아 +' + U.comma(r), 'good');
+      UI.dirty = true; updateDots(); B.levelFx();
+    },
     missionTab(t) { UI.missionTab = t; sfx('tab'); refreshModal(); },
     achClaim(k) {
       const a = D.ACH.find((x) => x.k === k), r = A.claimAch(k);

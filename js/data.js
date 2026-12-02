@@ -275,6 +275,17 @@
   D.CHAPTER_BOSS_HP = 26;  // 챕터 보스(챕터 마지막 스테이지)
   D.BOSS_ATK = 5;
   D.STAGE_GEM = 20;
+  // 도감: 모은 비율 25 · 50 · 75 · 100% 마다 다이아 + 영구 보너스
+  D.COL = [
+    { k: 'weapon', name: '무기 도감', bonus: 'atk', label: '공격력' },
+    { k: 'armor', name: '방어구 도감', bonus: 'hp', label: '체력' },
+    { k: 'acc', name: '장신구 도감', bonus: 'gold', label: '골드 획득' },
+    { k: 'skill', name: '스킬 도감', bonus: 'atk', label: '공격력' },
+    { k: 'ally', name: '동료 도감', bonus: 'hp', label: '체력' },
+  ];
+  D.COL_STEPS = [0.25, 0.5, 0.75, 1];
+  D.COL_GEM = [100, 200, 300, 600];
+  D.COL_BONUS = 0.1;
   // 업적: 단계마다 목표가 커지고, 단계가 오를수록 다이아 보상도 커진다
   D.ACH = [
     { k: 'kills', name: '몬스터 사냥꾼', unit: '마리 처치', get: (S) => S.cnt.kills, tiers: [100, 1000, 5000, 20000, 100000, 500000, 2000000] },

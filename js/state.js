@@ -17,7 +17,8 @@
       stage: 1, maxStage: 1, autoBoss: true,
       rb: { n: 0, pts: 0, best: 1 },
       att: { n: 0, last: '' },
-      ach: {},                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
+      ach: {},
+      col: {},                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
@@ -197,17 +198,20 @@
     const tr = S.traits;
     const hpMul = (1 + eq.armor) * (1 + own.armor + ao.hp) * (1 + tr.vit * D.TRAITS.vit.per);
 
+    const colB = { atk: 0, hp: 0, gold: 0 };
+    D.COL.forEach((c) => { colB[c.bonus] += (S.col[c.k] || 0) * D.COL_BONUS; });
+    C.colB = colB;
     const rb = S.rb.pts, RB = D.REBIRTH;
     C.bless = { atk: rb * RB.atk, hp: rb * RB.hp, gold: rb * RB.gold };
     C.baseAtk = G.upValue('atk');
-    C.atk = C.baseAtk * (1 + eq.weapon) * (1 + own.weapon + skillOwn + ao.atk) * (1 + tr.str * D.TRAITS.str.per) * (1 + C.bless.atk) * (G.buffOn('atk') ? 2 : 1);
-    C.hp = G.upValue('hp') * hpMul * (1 + C.bless.hp);
+    C.atk = C.baseAtk * (1 + eq.weapon) * (1 + own.weapon + skillOwn + ao.atk) * (1 + tr.str * D.TRAITS.str.per) * (1 + C.bless.atk) * (1 + colB.atk) * (G.buffOn('atk') ? 2 : 1);
+    C.hp = G.upValue('hp') * hpMul * (1 + C.bless.hp) * (1 + colB.hp);
     C.regen = G.upValue('regen') * hpMul;
     C.critC = Math.min(1, G.upValue('critC'));
     C.critD = G.upValue('critD') + ao.critD;
     C.aspd = 1.7 * (1 + Math.min(tr.agi, D.TRAITS.agi.max) * D.TRAITS.agi.per);
     C.final = 1 + eq.acc + ao.final;
-    C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (G.buffOn('gold') ? 2 : 1);
+    C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (1 + colB.gold) * (G.buffOn('gold') ? 2 : 1);
     C.goldMulBase = C.goldMul / (G.buffOn('gold') ? 2 : 1);
     C.expMul = 1 + tr.luk * D.TRAITS.luk.per;
     C.eq = eq; C.own = own; C.skillOwn = skillOwn; C.allyOwn = ao;
@@ -284,6 +288,17 @@
     return { a, got, cur, goal, done, ready: !done && cur >= goal, reward: D.ACH_REWARD[Math.min(got, D.ACH_REWARD.length - 1)] };
   };
   G.achClaimable = () => D.ACH.some((a) => G.achState(a).ready);
+  /** 도감 한 칸의 { 모은 수, 전체, 받은 단계, 다음 단계 목표, 받을 수 있는지 } */
+  G.colState = function (c) {
+    const S = G.S;
+    let have = 0, total = 0;
+    if (c.k === 'skill') { total = D.SKILL_ORDER.length; have = D.SKILL_ORDER.filter((k) => S.skills.lv[k] > 0).length; }
+    else if (c.k === 'ally') { total = D.ALLY_ORDER.length; have = D.ALLY_ORDER.filter((k) => S.allies.lv[k] > 0).length; }
+    else { total = 24; have = S.gear[c.k].own.filter(Boolean).length; }
+    const got = S.col[c.k] || 0, goals = D.COL_STEPS.map((p) => Math.ceil(total * p));
+    return { c, have, total, got, goals, ready: got < goals.length && have >= goals[got] };
+  };
+  G.colClaimable = () => D.COL.some((c) => G.colState(c).ready);
   G.dailyClaimable = function () {
     const st = G.dailyState();
     return st.list.some((x) => x.done && !x.claimed) || (st.allClaimed && !st.bonus);
@@ -363,6 +378,15 @@
     return gain;
   };
   /** 출석 도장: 오늘 처음이면 이번 주 다음 칸 보상을 받는다 */
+  A.claimCol = function (k) {
+    const S = G.S, c = D.COL.find((x) => x.k === k), st = c && G.colState(c);
+    if (!st || !st.ready) return 0;
+    const gem = D.COL_GEM[st.got];
+    S.col[k] = st.got + 1;
+    S.gem += gem;
+    G.calc();
+    return gem;
+  };
   A.claimAch = function (k) {
     const S = G.S, a = D.ACH.find((x) => x.k === k), st = a && G.achState(a);
     if (!st || !st.ready) return 0;
