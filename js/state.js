@@ -219,9 +219,9 @@
     C.critD = G.upValue('critD') + ao.critD + pet.critD;
     C.aspd = 1.7 * (1 + Math.min(tr.agi, D.TRAITS.agi.max) * D.TRAITS.agi.per);
     C.final = 1 + eq.acc + ao.final;
-    C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (1 + colB.gold) * (1 + pet.gold) * (G.buffOn('gold') ? 2 : 1);
+    C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (1 + colB.gold) * (1 + pet.gold) * (G.event().gold || 1) * (G.buffOn('gold') ? 2 : 1);
     C.goldMulBase = C.goldMul / (G.buffOn('gold') ? 2 : 1);
-    C.expMul = (1 + tr.luk * D.TRAITS.luk.per) * (1 + pet.exp);
+    C.expMul = (1 + tr.luk * D.TRAITS.luk.per) * (1 + pet.exp) * (G.event().exp || 1);
     C.eq = eq; C.own = own; C.skillOwn = skillOwn; C.allyOwn = ao;
     C.power = C.atk * C.final * (1 + C.critC * (C.critD - 1)) * C.aspd + C.hp * 0.25;
     G.C = C;
@@ -317,10 +317,19 @@
       m.list.unshift({ id: d.id, title: d.title, from: d.from, body: d.body, reward: d.reward, t: Date.now() });
       n++;
     });
+    if (G.event().weekend && !m.got[G.weekendKey()]) {
+      m.got[G.weekendKey()] = 1;
+      m.list.unshift({ id: G.weekendKey(), title: '주말 축제 선물', from: '여신 사무소', body: '주말 동안 골드 2배 · 경험치 1.5배!\n푹 쉬시면서 용사들도 봐 주세요.', reward: D.WEEKEND_GIFT, t: Date.now() });
+      n++;
+    }
     if (m.list.length > D.MAIL_KEEP) m.list.length = D.MAIL_KEEP;
     return n;
   };
   G.mailCount = () => G.S.mail.list.length;
+  /** 오늘의 요일 이벤트 */
+  G.event = () => G.D.EVENTS[new Date().getDay()];
+  /** 주말마다 한 번 오는 선물 우편의 이름표 (그 주 토요일 날짜) */
+  G.weekendKey = () => { const d = new Date(); if (d.getDay() === 0) d.setDate(d.getDate() - 1); return 'wk' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   G.noticeNew = () => D.NOTICES[0].id > (G.S.mail.notice || 0);
   G.petValue = (k, lv) => { const p = D.PETS[k]; return p.base + p.per * ((lv === undefined ? G.S.pets.lv[k] : lv) - 1); };
   G.petCost = (k) => Math.ceil(G.goldMinutes(4) * Math.pow(1.12, (G.S.pets.lv[k] || 1) - 1));
@@ -676,7 +685,7 @@
       sec: sec,
       gold: Math.floor(D.monGold(S.stage) * C.goldMulBase * kills * (1 + C.pet.idle)),
       exp: Math.floor(D.monExp(S.stage) * C.expMul * kills * (1 + C.pet.idle)),
-      stone: Math.floor(sec / 600),
+      stone: Math.floor(sec / 600) * (G.event().stone || 1),
     };
   };
 })(globalThis.G = globalThis.G || {});

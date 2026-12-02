@@ -146,6 +146,18 @@
     return h;
   }
 
+  // ============================================================ 요일 이벤트
+  function openEvent() {
+    const today = new Date().getDay();
+    let h = '<p class="attsub">요일마다 다른 이벤트가 열려요 · 기기 날짜 기준</p>';
+    [1, 2, 3, 4, 5, 6, 0].forEach((d) => {
+      const ev = D.EVENTS[d];
+      h += '<div class="row evrow' + (d === today ? ' today' : '') + '"><div class="evday">' + D.DAY_NAMES[d] + '</div><div class="rinfo"><div class="rname">' + ev.name + (d === today ? '<span class="lv">오늘</span>' : '') + '</div><div class="rsub">' + ev.desc + '</div></div></div>';
+    });
+    h += '<p class="note">주말 축제 동안에는 우편으로 다이아 ' + D.WEEKEND_GIFT.gem + '이 한 번 도착합니다.</p>';
+    UI.modal({ key: 'event', title: '이벤트 · ' + D.EVENTS[today].name, body: h, foot: '<button class="btn gray" data-act="close">확인</button>' });
+  }
+
   // ============================================================ 우편함 · 공지
   function rewardText(r) {
     const p = [];
@@ -921,6 +933,8 @@
       const sky = G.R.skyTop();
       if (cache.sky !== sky) { cache.sky = sky; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', sky); }
       if (G.mailTick()) { UI.toast('새 우편이 도착했어요', 'good'); sfx('page'); }
+      const ev = G.event();
+      if (cache.ev !== ev.name) { cache.ev = ev.name; $('t-event').textContent = ev.name + ' · ' + ev.desc.split(' · ')[0]; $('evchip').classList.toggle('weekend', !!ev.weekend); G.calc(); }
       if (navSig !== navSignature()) renderNav(); else updateDots();
       // MAX 단위 강화는 골드가 쌓일수록 살 수 있는 수가 달라지므로 주기적으로 다시 그린다
       if (UI.tab === 'grow' && UI.sub.grow === 'up' && s.opt.mult === 'max' && !hold) UI.dirty = true;
@@ -1045,6 +1059,7 @@
     },
     journal() { openJournal(); },
     attend() { openAttend(); },
+    event() { openEvent(); },
     mail() { openMail(S().mail.list.length || !G.noticeNew() ? 'mail' : 'notice'); },
     mailTab(t) { UI.mailTab = t; sfx('tab'); refreshModal(); },
     mailClaim(id) {

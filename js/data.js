@@ -301,6 +301,18 @@
   };
   D.PET_ORDER = ['quokka', 'sheep', 'hog', 'frog', 'firebat', 'angelpig'];
   D.PET_MAX_LV = 50;
+  // 요일 이벤트 (기기 날짜 기준, 0 = 일요일)
+  D.EVENTS = [
+    { name: '주말 축제', desc: '골드 ×2 · 경험치 ×1.5', gold: 2, exp: 1.5, weekend: true },
+    { name: '강화석의 날', desc: '강화석 광산 · 방치 강화석 ×2', stone: 2 },
+    { name: '보스 사냥의 날', desc: '스테이지 첫 클리어 다이아 ×2', bossGem: 2 },
+    { name: '수련의 날', desc: '경험치 ×2', exp: 2 },
+    { name: '황금의 날', desc: '황금 던전 보상 ×2 · 골드 ×1.3', goldDg: 2, gold: 1.3 },
+    { name: '여신의 날', desc: '여신의 손길(화면 터치) 피해 ×3', bless: 3 },
+    { name: '주말 축제', desc: '골드 ×2 · 경험치 ×1.5', gold: 2, exp: 1.5, weekend: true },
+  ];
+  D.DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+  D.WEEKEND_GIFT = { gem: 300 };
   // 우편: 조건을 처음 만족하면 '여신 사무소'에서 보상 우편이 한 번 온다
   D.MAILS = [
     { id: 'welcome', title: '원정대 결성을 축하합니다', from: '여신 사무소', body: '여신님, 용사들을 소환하셨군요!\n깜빡하지 마시라고 작은 선물을 보내 드립니다.', reward: { gem: 500 }, when: () => true },
@@ -395,8 +407,9 @@
   D.DUNGEON_ORDER = ['gold', 'stone', 'tower'];
   D.dungeonReward = function (type, lv) {
     if (type === 'trial') return { gem: D.RANK_GEM };
-    if (type === 'gold') return { gold: D.monGold(lv * 6 + 12) * 350 };
-    if (type === 'stone') return { stone: 30 + lv * 15 };
+    const ev = G.event();
+    if (type === 'gold') return { gold: D.monGold(lv * 6 + 12) * 350 * (ev.goldDg || 1) };
+    if (type === 'stone') return { stone: (30 + lv * 15) * (ev.stone || 1) };
     return { gem: lv % 5 === 0 ? 400 : 150, stone: 10 + lv * 2 };
   };
   D.TOWER_BOSSES = ['big_zombie', 'ogre', 'big_demon', 'ogre_frost', 'big_zombie_dark', 'ogre_red', 'big_demon_void', 'ogre_gold', 'big_demon_frost'];

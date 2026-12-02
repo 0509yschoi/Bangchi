@@ -151,7 +151,19 @@ button.glass:active { transform: translateY(1px); }
 .sqbtn.buff.on em { color: var(--goldtext); }
 #btn-leave { display: none; height: 30px; justify-content: center; padding-bottom: 0; }
 .dgmode #btn-leave { display: flex; }
-.dgmode #btn-daily, .dgmode #btn-journal, .dgmode #btn-attend, .dgmode #sidel { display: none; }
+.dgmode #btn-daily, .dgmode #btn-journal, .dgmode #btn-attend, .dgmode #sidel, .dgmode #evchip, .bossmode #evchip { display: none; }
+/* 오늘의 이벤트 띠 (스테이지 카드 아래) */
+#evchip { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 104px); z-index: 3; width: max-content; max-width: 60%; margin: 0 auto; display: flex; align-items: center; gap: 5px; padding: 3px 9px 4px 6px;
+  font-size: 10px; font-family: var(--px9); color: #bfe8ff; border: 2px solid #000; background: rgba(14, 26, 44, .88); box-shadow: inset 0 0 0 2px rgba(110, 170, 255, .55); clip-path: var(--notch); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#evchip i { width: 6px; height: 6px; flex: none; background: #7fc4ff; animation: evblink 1s steps(2) infinite; }
+#evchip.weekend { color: #ffe08a; background: rgba(48, 30, 8, .9); box-shadow: inset 0 0 0 2px rgba(242, 199, 102, .7); }
+#evchip.weekend i { background: #ffd84a; }
+@keyframes evblink { 50% { opacity: .2; } }
+.titling #evchip { opacity: 0; pointer-events: none; }
+.evrow .evday { width: 30px; height: 30px; flex: none; display: grid; place-items: center; font-size: 15px; font-family: var(--px14); color: var(--sub); border: 2px solid #000; background: #15111a; clip-path: var(--notch); }
+.evrow.today { box-shadow: inset 0 0 0 2px var(--gold2); }
+.evrow.today .evday { color: #2a1a08; background: #f6c945; }
+.evrow:first-of-type, .evrow:nth-last-of-type(1) { }
 .row .nbody { margin-top: 3px; font-size: 10px; font-family: var(--px9); line-height: 1.5; color: var(--ink2); white-space: pre-line; }
 .row.notice .rname { color: var(--goldtext); }
 .mailrow .sgive { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-weight: 700; color: #ffe08a; }

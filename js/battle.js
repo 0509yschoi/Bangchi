@@ -232,7 +232,7 @@
     const chapterBoss = ch.sub === D.STAGES_PER_CHAPTER;
     const reward = { gem: 0, stone: 0 };
     if (first) {
-      reward.gem = chapterBoss ? D.CHAPTER_GEM : D.STAGE_GEM;
+      reward.gem = (chapterBoss ? D.CHAPTER_GEM : D.STAGE_GEM) * (G.event().bossGem || 1);
       reward.stone = chapterBoss ? 10 : 2;
       S.maxStage = S.stage + 1;
     }
@@ -458,7 +458,7 @@
     }
     if (m) {
       fx({ k: 'pillar', x: m.x, y: m.y, life: 0.28, thin: true });
-      hurtMob(m, heroDamage(0.6), { color: '#fff3a0', style: 'ally', quiet: true });
+      hurtMob(m, heroDamage(0.6 * (G.event().bless || 1)), { color: '#fff3a0', style: 'ally', quiet: true });
     } else {
       stars(wx, wy, 3, '#fff3a0');
     }
