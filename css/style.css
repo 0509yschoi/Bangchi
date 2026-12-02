@@ -594,18 +594,22 @@ html, body, #app { background: #0b0a0c; }
 .title-start { --bd: #6d3b08; background: #e9962e; border-color: #6d3b08; color: #2a1404; text-shadow: 0 1px 0 rgba(255, 255, 255, .3); box-shadow: inset 0 2px 0 #ffc66b, inset 0 -4px 0 #b86a14; }
 
 /* 더 촘촘하게 */
-.profile { height: 32px; } .avatar { width: 24px; height: 24px; } .avatar .spr { top: -18px; }
-.cur { height: 24px; min-width: 64px; } .menubtn { width: 24px; height: 24px; }
+.profile { height: 32px; } .avatar { width: 24px; height: 24px; } .avatar .spr { top: -6px; margin-left: -9px; }
+.cur { height: 26px; min-width: 64px; }
+.cur .cico { height: 22px; } .menubtn { width: 24px; height: 24px; }
 #stagebox { top: calc(var(--safe-t) + 40px); width: min(46%, 176px); padding: 3px 6px 5px; }
 #sidel, #sider { top: calc(var(--safe-t) + 40px); gap: 4px; }
-.sqbtn { width: 36px; height: 46px; padding-bottom: 3px; } .sqbtn > span { height: 30px; }
-.sslot, .togglebtn { width: 36px; height: 36px; }
+.sqbtn { width: 42px; height: 46px; padding-bottom: 3px; } .sqbtn > span { height: 30px; }
+.sslot { width: 36px; height: 36px; }
+.togglebtn { width: 42px; height: 36px; padding: 0 0 2px; gap: 1px; }
 #questbar { height: 30px; } .qreward { height: 20px; }
 .tabs { height: 30px; margin-bottom: 5px; }
 .row { gap: 7px; padding: 3px 6px 5px; margin-bottom: 4px; }
 .slot { width: 34px; height: 34px; }
 .rval { margin-top: 2px; } .rsub { margin-top: 2px; }
 .btn { min-width: 70px; height: 34px; gap: 1px; }
+.btn small, .btn .cost { line-height: 12px; }
+.btn .cost b { line-height: 12px; }
 .eqcard .btn, .acard .btn { min-width: 62px; height: 25px; }
 .dcard .btns .btn { min-width: 58px; height: 25px; }
 .cell.lg { width: 46px; height: 46px; }
@@ -616,7 +620,7 @@ html, body, #app { background: #0b0a0c; }
 #toast-root { bottom: calc(58px + var(--safe-b)); }
 
 @media (max-width: 359px) {
-  .cur { min-width: 60px; padding-right: 6px; } .sslot, .togglebtn { width: 34px; height: 34px; } .btn { min-width: 68px; }
+  .cur { min-width: 60px; padding-right: 6px; } .sslot { width: 34px; height: 34px; } .togglebtn { width: 40px; height: 34px; } .btn { min-width: 68px; }
   .grid { grid-template-columns: repeat(4, 1fr); } .chip { min-width: 30px; } #title h1 { font-size: 36px; } .title-sub { top: calc(var(--safe-t) + 13% + 60px); }
 }
 @media (max-height: 620px) { .title-letter { display: none; } }

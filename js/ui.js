@@ -345,7 +345,7 @@
     let h = '';
     D.SUMMON_ORDER.forEach((k) => {
       const def = D.SUMMON[k], unlocked = G.unlocked(def.unlock), p = G.summonProgress(k);
-      h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48, def.icon.indexOf('weapon_') === 0 ? 1 : 0) + '</div>' +
+      h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48, def.icon.indexOf('weapon_') === 0 ? 2 : 0) + '</div>' +
         '<div class="rinfo"><div class="dname">' + def.name + '<small>' + (unlocked ? '소환 Lv.' + p.lv : '잠김') + '</small></div>' +
         '<p>' + (unlocked ? def.sub : lockText(def.unlock)) + '</p>' +
         '<div class="sumlv">' + prog(p.cur, p.need, p.max ? 'MAX' : p.cur + ' / ' + p.need) + '<button class="linkbtn" data-act="rates" data-arg="' + k + '">확률표</button></div></div></div>';
@@ -944,7 +944,7 @@
   // ------------------------------------------------------------ 초기화
   UI.init = function () {
     document.querySelectorAll('[data-ico]').forEach((el) => { el.innerHTML = ibox(el.getAttribute('data-ico'), +el.getAttribute('data-size') || 32); });
-    $('avatar-spr').outerHTML = spr('knight_m_idle_f0', 2);
+    $('avatar-spr').outerHTML = spr('knight_m_idle_f0', 1);
     let pips = '';
     for (let i = 0; i < D.KILLS_PER_STAGE; i++) pips += '<i></i>';
     $('pips').innerHTML = pips + '<em>BOSS</em>';
