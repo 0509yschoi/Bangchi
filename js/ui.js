@@ -590,7 +590,7 @@
     let h = '';
     for (let i = 0; i < 4 && i <= open; i++) {      // 잠긴 칸은 다음에 열릴 한 칸만 보여 준다
       const key = s.skills.slots[i];
-      if (i >= open) h += '<div class="sslot locked" data-act="slot" data-arg="' + i + '">' + lockMark(D.SKILL_SLOT_UNLOCK[i], 2) + '</div>';
+      if (i >= open) h += '<div class="sslot locked" data-act="slot" data-arg="' + i + '">' + lockMark(D.SKILL_SLOT_UNLOCK[i], 1) + '</div>';
       else if (!key) h += '<div class="sslot empty" data-act="slot" data-arg="' + i + '"></div>';
       else h += '<div class="sslot" id="ss-' + i + '" data-act="slot" data-arg="' + i + '">' + ibox('ic_sk_' + key, 34) + '<i class="cd"></i><i class="cdt"></i></div>';
     }
