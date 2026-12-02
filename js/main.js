@@ -1,7 +1,7 @@
 /* 부트스트랩 · 메인 루프 · 방치 보상 */
 (function (G) {
   'use strict';
-  const D = G.D, U = G.U, B = G.B, R = G.R, UI = G.UI;
+  const D = G.D, U = G.U, B = G.B, R = G.R, UI = G.UI, A = G.A;
   const $ = (id) => document.getElementById(id);
 
   let running = false, last = 0, saveT = 0, secT = 0, hiddenAt = 0;
@@ -36,6 +36,10 @@
         const a = G.buffOn('atk'), g = G.buffOn('gold');
         if (a !== frame.a || g !== frame.g) { frame.a = a; frame.g = g; G.calc(); }
         if (G.dailyTick()) UI.dirty = true;
+        // 자동 강화 · 자동 합성/장착 (1초마다)
+        const au = G.S.auto;
+        if (au.up && G.unlocked(D.AUTO_UNLOCK.up) && A.autoUpgrade()) { if (UI.tab === 'grow') UI.dirty = true; }
+        if (au.gear && G.unlocked(D.AUTO_UNLOCK.gear) && A.autoGear()) { if (UI.tab === 'gear') UI.dirty = true; }
       }
       if (saveT >= 10) { saveT = 0; G.save(); }
       UI.update(dt);

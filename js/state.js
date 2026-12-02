@@ -20,7 +20,8 @@
       ach: {},
       col: {},
       pets: { lv: {}, eq: null },
-      mail: { list: [], got: {}, notice: 0 },       // 우편함 · 받은 우편 id · 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
+      mail: { list: [], got: {}, notice: 0 },
+      auto: { up: false, gear: false },            // 자동 강화 · 자동 합성/장착       // 우편함 · 받은 우편 id · 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
@@ -447,6 +448,29 @@
     });
     G.gain(sum);
     return sum;
+  };
+  /** 자동 강화: 공격력을 중심으로 체력 · 회복 · 치명타를 고르게. 산 횟수를 돌려준다 */
+  A.autoUpgrade = function () {
+    const S = G.S, has = (k) => S.gold >= G.upCost(k) && S.up[k] < D.UP[k].max;
+    let n = 0;
+    for (let guard = 0; guard < 40; guard++) {
+      let bought = 0;
+      if (has('atk') && A.upgrade('atk')) bought++;
+      if (S.up.hp < S.up.atk * 0.8 && has('hp') && A.upgrade('hp')) bought++;
+      if (S.up.regen < S.up.atk * 0.5 && has('regen') && A.upgrade('regen')) bought++;
+      if (G.upCost('critC') < S.gold * 0.25 && has('critC') && A.upgrade('critC')) bought++;
+      if (G.upCost('critD') < S.gold * 0.25 && has('critD') && A.upgrade('critD')) bought++;
+      if (G.upCost('gold') < S.gold * 0.15 && has('gold') && A.upgrade('gold')) bought++;
+      if (!bought) break;
+      n += bought;
+    }
+    return n;
+  };
+  /** 자동 합성 · 장착 → 무언가 바뀌었는지 */
+  A.autoGear = function () {
+    let changed = false;
+    D.GEAR_TYPES.forEach((t) => { if (A.mergeAll(t).total) changed = true; if (A.equipBest(t)) changed = true; });
+    return changed;
   };
   A.claimCol = function (k) {
     const S = G.S, c = D.COL.find((x) => x.k === k), st = c && G.colState(c);

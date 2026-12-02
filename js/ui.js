@@ -100,6 +100,12 @@
     return U.fmt(v);
   }
   const MULTS = [1, 10, 100, 'max'];
+  /** 자동 기능 스위치 줄 (열리기 전에는 언제 열리는지 보여 준다) */
+  function autoRow(k, label, desc) {
+    const s = S(), u = D.AUTO_UNLOCK[k], open = G.unlocked(u), on = s.auto[k] && open;
+    return '<div class="autorow' + (on ? ' on' : '') + '"><div class="rinfo"><div class="rname">' + label + '</div><div class="rsub">' + (open ? desc : lockText(u)) + '</div></div>' +
+      (open ? '<button class="switch' + (on ? ' on' : '') + '" data-act="autoOpt" data-arg="' + k + '"></button>' : spr('ic_lock', 2)) + '</div>';
+  }
   function renderGrow() {
     const s = S(), mult = s.opt.mult || 1;
     let h = '<div class="tabs"><button class="tab' + (UI.sub.grow === 'up' ? ' on' : '') + '" data-act="sub" data-arg="grow:up">능력치</button>' +
@@ -113,6 +119,7 @@
     }
     h += '</div>';
     if (UI.sub.grow === 'up') {
+      h += autoRow('up', '자동 강화', '골드가 모이면 공격력 위주로 고르게 올립니다');
       D.UP_ORDER.forEach((k) => {
         const d = D.UP[k], L = s.up[k], max = L >= d.max;
         const b = max ? null : G.upBulk(k, mult);
@@ -304,6 +311,7 @@
       h += '<div class="row eqcard"><div class="cell big g0 locked">' + ibox(def.icon(0), 40) + '</div><div class="rinfo"><div class="rname">장착한 ' + def.name + ' 없음</div>' +
         '<div class="rsub">소환으로 ' + U.josa(def.name, '을/를') + ' 얻어 보세요</div><div class="rsub">보유 ' + def.ownLabel + ' <b>+' + U.pct(G.C.own[type]) + '</b></div></div>' + eqBtns + '</div>';
     }
+    h += autoRow('gear', '자동 합성 · 장착', '5개가 모이면 합성하고, 더 좋은 장비를 바로 장착합니다');
     h += '<div class="grid">';
     for (let i = 0; i < 24; i++) h += gearCell(type, i, { act: 'gearSel' });
     h += '</div><p class="note">같은 장비 ' + D.MERGE_NEED + '개를 합성하면 다음 단계 장비 1개가 됩니다.<br>한 번이라도 얻은 장비는 보유 효과가 계속 적용됩니다.</p>';
@@ -1059,6 +1067,12 @@
     },
     journal() { openJournal(); },
     attend() { openAttend(); },
+    autoOpt(k) {
+      const s = S();
+      if (!G.unlocked(D.AUTO_UNLOCK[k])) return fail(lockText(D.AUTO_UNLOCK[k]));
+      s.auto[k] = !s.auto[k]; sfx('click'); UI.dirty = true;
+      UI.toast((k === 'up' ? '자동 강화' : '자동 합성 · 장착') + (s.auto[k] ? ' 켜짐' : ' 꺼짐'));
+    },
     event() { openEvent(); },
     mail() { openMail(S().mail.list.length || !G.noticeNew() ? 'mail' : 'notice'); },
     mailTab(t) { UI.mailTab = t; sfx('tab'); refreshModal(); },
