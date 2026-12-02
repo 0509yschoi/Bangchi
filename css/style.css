@@ -500,6 +500,12 @@ textarea.save { width: 100%; height: 64px; margin-top: 2px; padding: 8px; backgr
 .credits { font-size: 11px; line-height: 1.7; color: var(--sub); margin: 10px 0 0; }
 .credits b { color: var(--ink2); }
 
+/* 음량 슬라이더 */
+.setrow.vol { gap: 10px; }
+.setrow.vol input { flex: 1; min-width: 0; height: 24px; margin: 0 2px; accent-color: #f2b53a; background: transparent; }
+.setrow.vol input:disabled { opacity: .35; }
+.setrow.vol .vnum { width: 26px; text-align: right; font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums; }
+
 /* 편지 · 이름 — 양피지 */
 .letters { display: flex; flex-direction: column; gap: 8px; }
 .letter { position: relative; padding: 10px 13px 11px; color: #3b2a22; border-radius: 6px; border: 1px solid #000;

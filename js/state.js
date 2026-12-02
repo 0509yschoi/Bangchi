@@ -32,7 +32,7 @@
       heroName: '깡통', named: false,
       journal: [], journalN: 0, journalNew: 0,      // 방치 일지 (최근 40통)
       buffs: { atk: 0, gold: 0 },
-      opt: { sfx: true, bgm: true, speed: 1, shake: true, mult: 1 },
+      opt: { sfx: true, bgm: true, sfxVol: 0.8, bgmVol: 0.7, speed: 1, shake: true, mult: 1 },
       seenTitle: false,
     };
     S.gear.weapon.own[0] = 1;

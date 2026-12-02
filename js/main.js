@@ -56,7 +56,7 @@
   function start() {
     if (running) return;
     G.Audio.unlock();
-    G.Audio.music('bgm_main');
+    G.Audio.music(G.Audio.fieldMusic(D.chapterOf(G.S.stage).theme));
     $('title').classList.add('out');
     $('game').classList.remove('titling');
     setTimeout(() => { $('title').style.display = 'none'; }, 500);

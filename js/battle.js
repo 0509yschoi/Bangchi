@@ -210,12 +210,13 @@
       spawnBoss(key, S.stage, D.BOSS_HP, D.BOSS_ATK, '정예 ' + D.MOBS[key].name, 1.9);
     }
     B.intro = B.INTRO_LEN;
-    sfx('boss');
+    sfx('warn');
+    after(0.35, () => sfx('boss'));
     emote(B.hero, 'exclamation', 1.3);
     for (const a of B.allies) emote(a, U.pick(['exclamation', 'alert', 'drops']), 1.2);
     const bossRef = B.boss;
     const taunt = Math.random() < 0.6;          // 매번 떠들면 질리므로 가끔만 도발한다
-    after(1.3, () => { if (B.boss === bossRef) { emote(bossRef, 'anger', 1.5); if (taunt) say('boss', LINES.bossSay); } });
+    after(1.3, () => { if (B.boss === bossRef) { emote(bossRef, 'anger', 1.5); sfx('roar'); if (taunt) say('boss', LINES.bossSay); } });
     after(4.1, () => {
       if (!taunt || B.boss !== bossRef || B.hero.state === 'dead') return;
       // 광신도 성기사가 있으면 여신님 험담에 먼저 발끈한다
@@ -715,7 +716,7 @@
       if (before < m.drop.dur && m.drop.t >= m.drop.dur) {
         // 쿵!
         B.shake = 0.55; B.flash = 0.16; B.hitStop = 0.08;
-        sfx('crit');
+        sfx('land'); sfx('crit');
         const fy = m.y;
         fx({ k: 'ring', x: m.x, y: fy - 1, r0: 6, r1: 46, life: 0.45, color: '#ffd9a0' });
         fx({ k: 'ring', x: m.x, y: fy - 1, r0: 3, r1: 30, life: 0.32, color: '#ffffff' });

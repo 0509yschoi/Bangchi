@@ -557,8 +557,9 @@
     const render = () => {
       const o = S().opt;
       const sw = (k, label) => '<div class="setrow">' + label + '<button class="switch' + (o[k] ? ' on' : '') + '" data-act="opt" data-arg="' + k + '"></button></div>';
+      const vol = (k, sk, label) => '<div class="setrow vol">' + label + '<input type="range" min="0" max="100" step="5" value="' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '" data-vol="' + k + '"' + (o[sk] ? '' : ' disabled') + '><span class="vnum">' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '</span><button class="switch' + (o[sk] ? ' on' : '') + '" data-act="opt" data-arg="' + sk + '"></button></div>';
       return '<div class="setrow">기사 이름 · ' + esc(S().heroName) + '<button class="btn gray sm" data-act="rename">바꾸기</button></div>' +
-        sw('sfx', '효과음') + sw('bgm', '배경 음악') + sw('shake', '화면 흔들림') +
+        vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') +
         '<div class="setrow" style="border:0;padding-bottom:4px">세이브 데이터</div>' +
         '<textarea class="save" id="save-text" placeholder="내보내기를 누르면 세이브 코드가 여기에 표시됩니다. 다른 기기에서는 코드를 붙여넣고 불러오기를 누르세요." spellcheck="false"></textarea>' +
         '<div class="btnrow"><button class="btn gray" data-act="export">내보내기</button><button class="btn gray" data-act="import">불러오기</button><button class="btn red" data-act="reset">초기화</button></div>' +
@@ -632,7 +633,8 @@
     const list = s.journal;
     const body = list.length ? '<div class="letters">' + list.map(letterHtml).join('') + '</div><p class="note">최근 ' + G.JOURNAL_MAX + '통까지 보관합니다.</p>'
       : '<p class="mtext" style="padding:16px 0">아직 받은 편지가 없어요.<br><small>잠시 자리를 비우거나 챕터를 정복하면<br>' + esc(U.josa(s.heroName, '이/가')) + ' 일지를 남깁니다.</small></p>';
-    UI.modal({ key: 'journal', title: '방치 일지 · ' + list.length + '통', body });
+    UI.modal({ key: 'journal', title: '방치 일지 · ' + list.length + '통', body, silent: true });
+    sfx('page');
   }
   function showDungeonResult(e) {
     const def = D.DUNGEONS[e.type];
@@ -937,14 +939,14 @@
     achClaim(k) {
       const a = D.ACH.find((x) => x.k === k), r = A.claimAch(k);
       if (!r) return fail('아직 목표에 닿지 않았어요');
-      sfx('reward'); bump('cur-gem'); UI.toast('업적 달성 · ' + a.name + ' · 다이아 +' + U.comma(r), 'good');
+      sfx('achieve'); bump('cur-gem'); UI.toast('업적 달성 · ' + a.name + ' · 다이아 +' + U.comma(r), 'good');
       refreshModal(); updateDots(); B.react('quest');
     },
     shopBuy(k) {
       const it = D.SHOP.find((x) => x.k === k), p = G.shopPrice(it);
       const r = A.shopBuy(k);
       if (!r) { if (G.shopBought(k) >= it.limit) return fail('오늘은 매진이에요'); return fail(p && p.cur === 'gold' ? '골드가 부족합니다' : '다이아가 부족합니다'); }
-      sfx('reward');
+      sfx('buy');
       const parts = [];
       if (r.gold) { parts.push('골드 +' + U.fmt(r.gold)); bump('cur-gold'); }
       if (r.gem) { parts.push('다이아 +' + U.comma(r.gem)); bump('cur-gem'); }
@@ -957,7 +959,7 @@
     attendClaim() {
       const res = A.attend();
       if (!res) return fail('오늘은 이미 출석했어요');
-      sfx(res.idx === D.ATTEND.length - 1 ? 'jackpot' : 'reward');
+      sfx('stamp'); setTimeout(() => sfx(res.idx === D.ATTEND.length - 1 ? 'jackpot' : 'reward'), 180);
       const k = res.r.gem ? 'gem' : 'stone';
       UI.toast('출석 ' + res.n + '일째 · ' + (k === 'gem' ? '다이아' : '강화석') + ' +' + U.comma(res.r[k]), 'good');
       if (k === 'gem') bump('cur-gem');
@@ -981,7 +983,7 @@
       const s = S(), best = s.rb.best, gain = A.rebirth();
       if (!gain) return fail('지금은 재소환할 수 없어요');
       B.init(); UI.closeModal(true); UI.dirty = true; renderNav();
-      sfx('jackpot'); B.levelFx(); B.confetti(70);
+      sfx('rebirth'); B.levelFx(); B.confetti(70);
       UI.banner('재소환', 'gold', '여신의 축복 +' + U.comma(gain));
       G.addLetter({ kind: 'chapter', title: s.rb.n + '번째 재소환', body: '여신님, 또 불러 주셨네요!\n지난번엔 ' + D.stageLabel(best) + '까지 갔었죠.\n이번엔 축복이 ' + U.comma(s.rb.pts) + '개나 있으니까, 훨씬 빨리 갈게요.', sign: '— ' + s.heroName + ' 올림', meta: '여신의 축복 +' + U.comma(gain) });
       setTimeout(() => G.emit('say', 'hero', U.pick(['다시 처음부터! 근데 몸이 가벼워요!', '축복 받았다! 이번엔 더 멀리!', '여신님이 또 불러 주셨어!'])), 700);
@@ -1041,6 +1043,15 @@
       const fn = ACT[el.getAttribute('data-act')];
       if (fn) fn(el.getAttribute('data-arg'), el, ev);
     });
+    // 설정의 음량 슬라이더: 움직이는 동안 바로 반영하고, 효과음은 놓을 때 한 번 들려준다
+    app.addEventListener('input', (ev) => {
+      const k = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-vol');
+      if (!k) return;
+      S().opt[k] = +ev.target.value / 100;
+      const n = ev.target.parentNode.querySelector('.vnum'); if (n) n.textContent = ev.target.value;
+      if (k === 'bgmVol') G.Audio.refresh();
+    });
+    app.addEventListener('change', (ev) => { const k = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-vol'); if (k === 'sfxVol') sfx('coin'); if (k) G.save(); });
     window.addEventListener('keydown', (ev) => { UI.markInput(); if (ev.key === 'Enter' && ev.target && ev.target.id === 'name-input') { ev.preventDefault(); ACT.nameOk(); } });
     app.addEventListener('pointerdown', (ev) => {
       G.Audio.unlock();
@@ -1097,9 +1108,10 @@
       // 경고 띠 → 보스 이름 카드
       $('banner').innerHTML = '<div class="bossintro' + (chapter ? ' chapter' : '') + '"><div class="warn"><i></i><span>경 고</span><i></i></div>' +
         '<div class="bcard"><small>' + (chapter ? '챕터 보스 · ' + esc(D.chapterOf(S().stage).name) : '스테이지 보스') + '</small><b>' + esc(name) + '</b></div></div>';
+      G.Audio.duck(0.3, 1.6);
       G.Audio.music('bgm_boss');
     });
-    G.on('stage', () => { G.Audio.music('bgm_main'); const sp = $('stagebox'); sp.classList.remove('bump'); void sp.offsetWidth; sp.classList.add('bump'); });
+    G.on('stage', () => { G.Audio.music(G.Audio.fieldMusic(D.chapterOf(S().stage).theme)); const sp = $('stagebox'); sp.classList.remove('bump'); void sp.offsetWidth; sp.classList.add('bump'); });
     // 말풍선
     const timers = {};
     G.on('say', (who, text) => {

@@ -597,6 +597,21 @@ def kfind(pack, name):
     raise FileNotFoundError(f'{pack}/{name}')
 
 
+def kany(name):
+    for root, _, fs in os.walk(K):
+        if name + '.ogg' in fs:
+            return os.path.join(root, name + '.ogg')
+    raise FileNotFoundError(name)
+
+
+def measure(src):
+    """평균 · 최대 음량(dB)"""
+    r = subprocess.run(['ffmpeg', '-v', 'info', '-i', src, '-af', 'volumedetect', '-f', 'null', '-'], capture_output=True, text=True)
+    mean = float(r.stderr.split('mean_volume: ')[1].split(' dB')[0])
+    peak = float(r.stderr.split('max_volume: ')[1].split(' dB')[0])
+    return mean, peak
+
+
 SFX = {
     'slash1': ('RPG Audio', 'knifeSlice', 0.9),
     'slash2': ('RPG Audio', 'knifeSlice2', 0.9),
@@ -632,13 +647,27 @@ SFX = {
     'reward': ('Music Jingles', 'jingles-retro_13', 0.9),
     'jackpot': ('Music Jingles', 'jingles-retro_04', 0.9),
     'welcome': ('Music Jingles', 'jingles-pizzicato_00', 0.9),
+    # 새 기능용
+    'warn': ('*', 'radar1', 1.0),                       # 보스 경고
+    'land': ('*', 'rumble1', 1.0),                      # 보스 착지
+    'roar': ('*', 'creature3', 1.0),                    # 보스 포효
+    'stamp': ('Impact Sounds', 'impactWood_heavy_002', 1.0),   # 출석 도장
+    'buy': ('RPG Audio', 'handleCoins2', 1.0),          # 상점 구매
+    'page': ('RPG Audio', 'bookFlip2', 1.0),            # 편지 · 일지
+    'achieve': ('Music Jingles', 'jingles-pizzicato_05', 0.9),
+    'rebirth': ('Music Jingles', 'jingles-steel_10', 0.9),
 }
 sfx_out = {}
 tmp = os.path.join(OUT, 'assets', 'audio', '_tmp.mp3')
+# 효과음마다 원본 음량이 제각각이라, 평균 음량을 같은 기준(-20dB)으로 맞춘 뒤(최대값은 -1dB 넘지 않게)
+# 게임 안의 VOL 표에서 종류별 크기를 정한다.
+SFX_TARGET = -20.0
 for key, (pack, name, vol) in SFX.items():
-    src = kfind(pack, name)
+    src = kany(name) if pack == '*' else kfind(pack, name)
+    mean, peak = measure(src)
+    gain = min(SFX_TARGET - mean, -1.0 - peak)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-ac', '1', '-ar', '44100',
-                    '-af', f'volume={vol},afade=t=in:d=0.003', '-codec:a', 'libmp3lame', '-q:a', '6', tmp], check=True)
+                    '-af', f'volume={gain:.1f}dB,afade=t=in:d=0.003', '-codec:a', 'libmp3lame', '-q:a', '6', tmp], check=True)
     with open(tmp, 'rb') as fh:
         sfx_out[key] = base64.b64encode(fh.read()).decode()
 os.remove(tmp)
@@ -647,11 +676,15 @@ with open(os.path.join(OUT, 'js', 'sfxdata.js'), 'w') as fh:
     fh.write('window.SFX_DATA=' + json.dumps(sfx_out, separators=(',', ':')) + ';\n')
 print('sfx', len(sfx_out), 'bytes', sum(len(v) for v in sfx_out.values()))
 
-MUSIC = {'bgm_main': ('Music Loops', 'Mishief Stroll'), 'bgm_dungeon': ('Music Loops', 'Retro Mystic'), 'bgm_boss': ('Music Loops', 'Mission Plausible')}
+MUSIC = {'bgm_main': ('Music Loops', 'Mishief Stroll'), 'bgm_dungeon': ('Music Loops', 'Retro Mystic'), 'bgm_boss': ('Music Loops', 'Mission Plausible'),
+         'bgm_night': ('Music Loops', 'Night at the Beach')}
+# 배경음도 곡마다 크기가 달라서 같은 체감 음량(-20 LUFS)으로 맞춘다
 for key, (pack, name) in MUSIC.items():
     src = kfind(pack, name)
-    shutil.copy(src, os.path.join(OUT, 'assets', 'audio', key + '.ogg'))
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-codec:a', 'libmp3lame', '-q:a', '5',
+    norm = 'loudnorm=I=-20:TP=-2:LRA=11:linear=true'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-af', norm, '-ar', '44100', '-codec:a', 'libvorbis', '-q:a', '2',
+                    os.path.join(OUT, 'assets', 'audio', key + '.ogg')], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-af', norm, '-ar', '44100', '-codec:a', 'libmp3lame', '-q:a', '5',
                     os.path.join(OUT, 'assets', 'audio', key + '.mp3')], check=True)
 
 # ---------------------------------------------------------------- fonts
