@@ -362,6 +362,8 @@ SKILL_ICONS = {
     'meteor': 'fire/fire_storm',
     'spear': 'earth/lehudibs_crystal_spear',
     'ray': 'conjuration/searing_ray',
+    'dash': 'air/swiftness',
+    'blink': 'translocation/controlled_blink',
 }
 for k, v in SKILL_ICONS.items():
     sprites[f'ic_sk_{k}'] = dc('gui/spells/' + v)

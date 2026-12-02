@@ -511,6 +511,35 @@
     }
     return best;
   }
+  function updateDash(dt) {
+    const h = B.hero, d = h.dash;
+    d.t += dt;
+    if (d.t <= d.dur) {
+      const p = d.t / d.dur;
+      h.x = U.lerp(d.x0, d.x1, 1 - (1 - p) * (1 - p));
+      B.scroll += 260 * dt;
+      if (B.fxOn) for (let i = 0; i < 3; i++) fx({ k: 'speed', x: h.x + U.rand(-10, 60), y: h.y - U.rand(2, 26), len: U.rand(14, 34), life: U.rand(0.12, 0.22), vx: -420 });
+    } else if (!d.hit) {
+      d.hit = true;
+      // 지나친 적들을 한꺼번에 벤다
+      d.list.forEach((m, i) => {
+        if (m.state === 'dead') return;
+        const c = mobCenter(m);
+        after(i * 0.03, () => {
+          if (m.state === 'dead') return;
+          fx({ k: 'slash', x: c[0], y: c[1], life: 0.2, big: true, color: d.big ? '#bfe8ff' : '#ffffff' });
+          hurtMob(m, heroDamage(d.pct), { color: d.big ? '#bfe8ff' : '#ffffff' });
+        });
+      });
+      B.shake = Math.max(B.shake, d.big ? 0.32 : 0.2); B.hitStop = 0.07; B.flash = Math.max(B.flash, d.big ? 0.12 : 0.05);
+      sfx('crit');
+    } else {
+      const p = Math.min(1, (d.t - d.dur - 0.08) / d.back);
+      if (p > 0) h.x = U.lerp(d.x1, HERO_X, p * p);
+      if (p >= 1) { h.x = HERO_X; h.dash = null; }
+    }
+    if (h.dash || d) { (h.trail = h.trail || []).push({ x: h.x, t: 0 }); }
+  }
   function aliveMobs() { return B.mobs.filter((m) => m.state !== 'dead'); }
   function onScreen(m) { return m.x < B.viewW + 4; }
 
@@ -543,7 +572,15 @@
       if (!hasTarget) return false;
       if (auto && target.x - h.x > 110) return false;
       const tc = mobCenter(target);
-      if (key === 'strike') {
+      if (def.type === 'dash') {
+        // 돌진: 앞의 적들을 꿰뚫고 지나갔다가 제자리로 돌아온다
+        const list = aliveMobs().filter(onScreen).sort((a, b) => a.x - b.x).slice(0, def.reach);
+        const endX = Math.min(B.viewW - 10, list[list.length - 1].x + 16);
+        h.dash = { t: 0, dur: def.reach > 3 ? 0.17 : 0.12, x0: h.x, x1: endX, back: 0.24, hit: false, list, pct: lvPct, big: def.reach > 3 };
+        h.trail = h.trail || [];
+        h.swingT = -1;
+        sfx('slash1'); sfx('wind');
+      } else if (key === 'strike') {
         fx({ k: 'slash', x: target.x - 2, y: tc[1], life: 0.28, big: true, color: '#ffe9a8' });
         hurtMob(target, heroDamage(lvPct), { color: '#ffe9a8' });
         B.shake = Math.max(B.shake, 0.18);
@@ -769,6 +806,8 @@
 
     // ---- 영웅
     const front = frontMob();
+    if (h.dash) updateDash(dt);
+    if (h.trail) { for (const tr of h.trail) tr.t += dt; while (h.trail.length && h.trail[0].t > 0.22) h.trail.shift(); }
     h.animT += dt;
     if (h.hurtT > 0) h.hurtT -= dt;
     if (h.state === 'dead') {
@@ -796,7 +835,7 @@
         }
         if (h.swingT >= h.swingDur) h.swingT = -1;
       }
-      if (engaged && h.atkT <= 0 && h.swingT < 0) {
+      if (engaged && h.atkT <= 0 && h.swingT < 0 && !h.dash) {
         h.swingT = 0; h.hitDone = false; h.swingN++;
         h.swingDur = Math.min(0.2, 0.55 / aspd);
         h.atkT = 1 / aspd;

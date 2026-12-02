@@ -319,6 +319,11 @@
     const lunge = swingP >= 0 ? Math.sin(swingP * Math.PI) : 0;
     x += lunge * 4;
     shadow(h.x, h.y, 6.5);
+    // 돌진 잔상
+    if (h.trail && h.trail.length) {
+      const nm = 'knight_m_run_f1';
+      for (let i = 0; i < h.trail.length; i += 2) { const tr = h.trail[i]; spr(nm, tr.x, y, 1, false, 0.5 * (1 - tr.t / 0.22), true); }
+    }
     // 승급 오라: 칭호마다 색이 다른 빛이 발밑에서 피어오른다
     const rk = D.RANKS[G.S.rank || 0];
     if (rk && rk.aura && !dead) {
@@ -612,6 +617,13 @@
         }
         break;
       }
+      case 'speed': {
+        ctx.globalAlpha = 0.75 * (1 - p);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(Math.round(f.x), Math.round(f.y), Math.round(f.len * (1 - p * 0.5)), 1);
+        ctx.globalAlpha = 1;
+        break;
+      }
       case 'meteor': {
         const x = U.lerp(f.x, f.tx, p), y = U.lerp(f.y, f.ty, p);
         ctx.save();
@@ -701,8 +713,25 @@
     tileX(st.clouds, B.scroll * 0.07 + B.t * 1.6, HORIZON - 40, 360);
     ctx.globalAlpha = 1;
     tileX(st.far, B.scroll * 0.22, HORIZON - 21, 384);
+    // 먼 산과 숲 사이에 옅은 안개 띠 (깊이감)
+    const fog = ctx.createLinearGradient(0, HORIZON - 22, 0, HORIZON + 2);
+    const fc = sc.moon ? '120,130,200' : '255,240,220';
+    fog.addColorStop(0, 'rgba(' + fc + ',0)'); fog.addColorStop(0.6, 'rgba(' + fc + ',' + (sc.moon ? 0.12 : 0.18) + ')'); fog.addColorStop(1, 'rgba(' + fc + ',0.05)');
+    ctx.fillStyle = fog; ctx.fillRect(-2, HORIZON - 22, B.viewW + 4, 24);
     // 지면
     tileX(st.main, B.scroll, OUT_TOP, st.main.width);
+    // 위에서 비스듬히 내려오는 빛줄기 (천천히 흔들린다)
+    ctx.globalCompositeOperation = 'lighter';
+    const lc = sc.moon ? '150,170,255' : hexRgb(sc.orb[0]);
+    for (let i = 0; i < 4; i++) {
+      const bx = ((i * 71 + 30 - B.scroll * 0.05) % (B.viewW + 80) + B.viewW + 80) % (B.viewW + 80) - 40;
+      const a = (sc.moon ? 0.035 : 0.06) * (0.6 + 0.4 * Math.sin(B.t * 0.7 + i * 1.9));
+      const lg = ctx.createLinearGradient(0, yTop, 0, HORIZON + 30);
+      lg.addColorStop(0, 'rgba(' + lc + ',' + a + ')'); lg.addColorStop(1, 'rgba(' + lc + ',0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.moveTo(bx, yTop); ctx.lineTo(bx + 14 + i * 3, yTop); ctx.lineTo(bx + 44 + i * 3, HORIZON + 30); ctx.lineTo(bx + 24, HORIZON + 30); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
   }
   function mixHex(a, b, t) {
     const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);

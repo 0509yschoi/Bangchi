@@ -368,19 +368,18 @@
       else h += '<div class="eslot empty"></div>';
     }
     h += '</div>';
-    D.SKILL_ORDER.forEach((key) => {
+    // 4열 카드: 빛나는 아이콘 · 장착(+)/해제(−) 표시 · 진행 막대 · 이름. 누르면 상세
+    h += '<div class="cgrid">';
+    const skOrder = D.SKILL_ORDER.slice().sort((a, b) => (!!sk.lv[b] - !!sk.lv[a]) || (D.SKILLS[a].grade - D.SKILLS[b].grade));
+    skOrder.forEach((key) => {
       const d = D.SKILLS[key], lv = sk.lv[key], eqd = sk.slots.indexOf(key) >= 0;
-      const needN = D.skillNeed(Math.max(1, lv));
-      h += '<div class="row acard' + (lv ? '' : ' locked') + '">' + skillCell(key, { act: 'skillSel', cls: 'lg', box: 40 }) +
-        '<div class="rinfo"><div class="rname"><span class="gname g' + d.grade + '">' + d.name + '</span>' + (lv ? '<span class="lv">Lv.' + lv + '</span>' : ' ' + gtag(d.grade)) + '</div>' +
-        '<div class="rsub">' + skillDesc(key) + '</div>' +
-        (lv ? (lv >= D.SKILL_MAX_LV ? prog(1, 1, '최대') : prog(sk.n[key], needN)) : '<div class="rsub">미획득 · 스킬 소환으로 획득</div>') + '</div>';
-      if (lv) {
-        h += '<div class="btns">' + (eqd ? '<button class="btn gray" data-act="skillUnequip" data-arg="' + key + '">해제</button>' : '<button class="btn green" data-act="skillEquip" data-arg="' + key + '">장착</button>') +
-          '<button class="btn gold' + (A.skillCanLevel(key) ? '' : ' cant') + '" data-act="skillUp" data-arg="' + key + '">레벨업</button></div>';
-      }
-      h += '</div>';
+      const need = D.skillNeed(Math.max(1, lv)), full = lv >= D.SKILL_MAX_LV;
+      h += '<div class="ccard g' + d.grade + (lv ? '' : ' locked') + (eqd ? ' eq' : '') + (A.skillCanLevel(key) ? ' up' : '') + '" data-act="skillSel" data-arg="' + key + '">' +
+        '<div class="cicon sk">' + ibox('ic_sk_' + key, 64, 2) + (lv ? '<button class="cbadge" data-act="' + (eqd ? 'skillUnequip' : 'skillEquip') + '" data-arg="' + key + '">' + (eqd ? '−' : '+') + '</button>' : '') + '</div>' +
+        '<div class="cbar' + (full || (lv && sk.n[key] >= need) ? ' full' : '') + '"><i style="width:' + (lv ? (full ? 100 : Math.min(100, sk.n[key] / need * 100)) : 0) + '%"></i><span>' + (lv ? (full ? '최대' : sk.n[key] + ' / ' + need) : '미획득') + '</span></div>' +
+        '<b class="cname gname g' + d.grade + '">' + d.name + '</b><span class="clv">' + (lv ? 'Lv.' + lv : gname(d.grade)) + '</span></div>';
     });
+    h += '</div>';
     h += '<p class="note">스킬은 보유만 해도 공격력이 오릅니다.<br>중복으로 얻은 스킬은 레벨업 재료가 됩니다.</p>';
     return h;
   }
@@ -422,22 +421,35 @@
       else h += '<div class="eslot empty"></div>';
     }
     h += '</div>';
-    D.ALLY_ORDER.forEach((key) => {
-      const d = D.ALLIES[key], lv = al.lv[key], out = al.slots.indexOf(key) >= 0;
-      const ownV = d.own.v * Math.max(1, lv);
-      h += '<div class="row acard' + (lv ? '' : ' locked') + '">' + allyCell(key, { cls: 'lg', box: 44 }) +
-        '<div class="rinfo"><div class="rname"><span class="gname g' + d.grade + '">' + d.name + '</span>' + (lv ? '<span class="lv">Lv.' + lv + (D.allyStars(lv) ? ' · ★' + D.allyStars(lv) : '') + '</span>' : ' ' + gtag(d.grade)) + '<small>' + d.char + '</small></div>' +
-        '<div class="rsub">' + d.title + ' · 피해 ' + U.pct(G.allyPct(key, Math.max(1, lv))) + ' / ' + d.interval + '초' + (lv && D.allyStars(lv) < 5 ? ' · 다음 각성 Lv.' + D.ALLY_STAR_LV[D.allyStars(lv)] : '') + '</div>' +
-        '<div class="rsub">보유 ' + D.ALLY_OWN_LABEL[d.own.k] + ' +' + U.pct(ownV) + '</div>' +
-        (lv ? (lv >= D.ALLY_MAX_LV ? prog(1, 1, '최대') : prog(al.n[key], D.allyNeed(lv))) : '') + '</div>';
-      if (lv) {
-        h += '<div class="btns">' + (out ? '<button class="btn gray" data-act="allyRecall" data-arg="' + key + '">휴식</button>' : '<button class="btn green" data-act="allyDeploy" data-arg="' + key + '">출전</button>') +
-          '<button class="btn gold' + (A.allyCanLevel(key) ? '' : ' cant') + '" data-act="allyUp" data-arg="' + key + '">레벨업</button></div>';
-      }
-      h += '</div>';
+    h += '<div class="cgrid">';
+    D.ALLY_ORDER.slice().sort((a, b) => (!!al.lv[b] - !!al.lv[a]) || (D.ALLIES[b].grade - D.ALLIES[a].grade)).forEach((key) => {
+      const d = D.ALLIES[key], lv = al.lv[key], out = al.slots.indexOf(key) >= 0, st = lv ? D.allyStars(lv) : 0;
+      const need = D.allyNeed(Math.max(1, lv)), full = lv >= D.ALLY_MAX_LV;
+      h += '<div class="ccard g' + d.grade + (lv ? '' : ' locked') + (out ? ' eq' : '') + (A.allyCanLevel(key) ? ' up' : '') + '" data-act="allySel" data-arg="' + key + '">' +
+        '<div class="cicon">' + ibox(key + '_idle_f0', 48) + (st ? starsHtml(st) : '') + (lv ? '<button class="cbadge" data-act="' + (out ? 'allyRecall' : 'allyDeploy') + '" data-arg="' + key + '">' + (out ? '−' : '+') + '</button>' : '') + '</div>' +
+        '<div class="cbar' + (full || (lv && al.n[key] >= need) ? ' full' : '') + '"><i style="width:' + (lv ? (full ? 100 : Math.min(100, al.n[key] / need * 100)) : 0) + '%"></i><span>' + (lv ? (full ? '최대' : al.n[key] + ' / ' + need) : '미획득') + '</span></div>' +
+        '<b class="cname gname g' + d.grade + '">' + d.name + '</b><span class="clv">' + (lv ? 'Lv.' + lv : gname(d.grade)) + '</span></div>';
     });
+    h += '</div>';
     h += '<p class="note">동료는 영웅 공격력의 일정 비율로 함께 공격합니다.<br>출전하지 않아도 보유 효과는 적용됩니다.</p>';
     return h;
+  }
+
+  function openAlly(key) {
+    const render = () => {
+      const d = D.ALLIES[key], al = S().allies, lv = al.lv[key], out = al.slots.indexOf(key) >= 0, st = lv ? D.allyStars(lv) : 0;
+      let body = '<div class="idetail">' + allyCell(key, { cls: 'lg', box: 44, forceOwn: true }) + '<div><h4 class="gname g' + d.grade + '">' + d.name + (lv ? ' Lv.' + lv : '') + '</h4><p>' + gtag(d.grade) + ' ' + d.title + ' · ' + d.char + '</p></div></div>' +
+        '<div class="statbox"><div>피해<b>' + U.pct(G.allyPct(key, Math.max(1, lv))) + ' / ' + d.interval + '초</b></div>' +
+        '<div>보유 ' + D.ALLY_OWN_LABEL[d.own.k] + '<b>+' + U.pct(d.own.v * Math.max(1, lv)) + '</b></div>' +
+        '<div>각성<b>' + (st ? '★' + st : '없음') + (lv && st < 5 ? ' · 다음 Lv.' + D.ALLY_STAR_LV[st] : '') + '</b></div>' +
+        (lv ? '<div>레벨업 재료<b>' + al.n[key] + ' / ' + D.allyNeed(lv) + '</b></div>' : '') + '</div>';
+      const foot = !lv ? '<button class="btn gray" data-act="close">확인</button>'
+        : (out ? '<button class="btn gray" data-act="allyRecall" data-arg="' + key + '">휴식</button>' : '<button class="btn green" data-act="allyDeploy" data-arg="' + key + '">출전</button>') +
+          '<button class="btn gold' + (A.allyCanLevel(key) ? '' : ' cant') + '" data-act="allyUp" data-arg="' + key + '">레벨업</button>';
+      return { body, foot };
+    };
+    const r = render();
+    UI.modal({ key: 'ally', title: '동료 정보', body: r.body, foot: r.foot, render: () => { const x = render(); $('mbody').innerHTML = x.body; $('mfoot').innerHTML = x.foot; } });
   }
 
   // ============================================================ 펫
@@ -858,6 +870,7 @@
     setText('t-lv', 'Lv.' + s.lv);
     setText('t-name', s.heroName);
     setW('t-exp', s.exp / D.expNeed(s.lv));
+    setText('t-exppct', (s.exp / D.expNeed(s.lv) * 100).toFixed(2) + '%');
     setText('t-power', U.fmt(C.power));
 
     const field = $('field');
@@ -975,16 +988,17 @@
     merge(arg) { const p = arg.split(':'); const t = A.merge(p[0], +p[1]); if (t) { sfx('merge'); UI.toast(gearName(p[0], +p[1] + 1) + ' x' + t + ' 획득!', 'good'); UI.dirty = true; refreshModal(); } else fail('같은 장비 ' + D.MERGE_NEED + '개가 필요합니다'); },
     mergeAll() { const r = A.mergeAll(UI.sub.gear); if (r.total) { sfx('merge'); UI.toast('합성 ' + r.total + '회 · 최고 ' + gearName(UI.sub.gear, r.top), 'good'); UI.dirty = true; } else fail('합성할 장비가 없습니다'); },
     skillSel(key) { openSkill(key); },
+    allySel(key) { openAlly(key); },
     skillEquip(key) { if (A.skillEquip(key)) { sfx('equip'); UI.dirty = true; refreshModal(); B.react('skill'); } else fail(G.skillSlotsOpen() ? '빈 슬롯이 없습니다. 먼저 스킬을 해제하세요' : '스킬 슬롯이 아직 열리지 않았습니다'); },
     skillUnequip(key) { if (A.skillUnequip(key)) { sfx('cloth'); UI.dirty = true; refreshModal(); } },
     skillUp(key) { if (A.skillLevelUp(key)) { sfx('confirm'); UI.toast(D.SKILLS[key].name + ' Lv.' + S().skills.lv[key], 'good'); UI.dirty = true; refreshModal(); } else fail('같은 스킬이 더 필요합니다'); },
-    allyDeploy(key) { if (A.allyDeploy(key)) { B.syncAllies(); sfx('equip'); UI.toast(D.ALLIES[key].name + ' 출전!', 'good'); UI.dirty = true; setTimeout(() => G.emit('say', key, D.ALLIES[key].talk.hi), 250); } else fail(G.allySlotsOpen() ? '빈 자리가 없습니다. 먼저 동료를 쉬게 하세요' : lockText(D.ALLY_SLOT_UNLOCK[0])); },
-    allyRecall(key) { if (A.allyRecall(key)) { B.syncAllies(); sfx('cloth'); UI.dirty = true; } },
+    allyDeploy(key) { if (A.allyDeploy(key)) { B.syncAllies(); sfx('equip'); UI.toast(D.ALLIES[key].name + ' 출전!', 'good'); UI.dirty = true; refreshModal(); setTimeout(() => G.emit('say', key, D.ALLIES[key].talk.hi), 250); } else fail(G.allySlotsOpen() ? '빈 자리가 없습니다. 먼저 동료를 쉬게 하세요' : lockText(D.ALLY_SLOT_UNLOCK[0])); },
+    allyRecall(key) { if (A.allyRecall(key)) { B.syncAllies(); sfx('cloth'); UI.dirty = true; refreshModal(); } },
     allyUp(key) {
       const before = D.allyStars(S().allies.lv[key] || 0);
       if (!A.allyLevelUp(key)) return fail('같은 동료가 더 필요합니다');
       const lv = S().allies.lv[key], st = D.allyStars(lv);
-      UI.dirty = true;
+      UI.dirty = true; refreshModal();
       if (st > before) {
         // 각성!
         sfx('jackpot'); UI.banner('★' + st + ' 각성', 'gold', D.ALLIES[key].name + ' · 피해 +10%');

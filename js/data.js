@@ -99,9 +99,11 @@
     haste:    { name: '신속', grade: 3, cd: 24, type: 'buff', buff: 'haste', dur: 8, amount: 0.8, desc: '8초 동안 공격 속도가 크게 증가합니다.' },
     meteor:   { name: '유성 낙하', grade: 3, cd: 13, type: 'aoe', pct: 11, radius: 999, desc: '유성이 쏟아져 화면의 모든 적을 강타합니다.' },
     spear:    { name: '수정 창', grade: 4, cd: 9, type: 'single', pct: 30, desc: '거대한 수정 창으로 적 하나를 꿰뚫습니다. 보스에게 특효.' },
+    dash:     { name: '돌진 베기', grade: 1, cd: 6, type: 'dash', pct: 4, reach: 3, desc: '번개처럼 돌진해 앞의 적 셋을 베고 돌아옵니다.' },
+    blink:    { name: '섬광 질주', grade: 3, cd: 10, type: 'dash', pct: 9, reach: 99, desc: '화면 끝까지 질주하며 지나치는 모든 적을 벱니다.' },
     ray:      { name: '심판의 빛', grade: 4, cd: 15, type: 'beam', pct: 18, desc: '심판의 광선이 일직선상의 모든 적을 불태웁니다.' },
   };
-  D.SKILL_ORDER = ['strike', 'fireball', 'icicle', 'poison', 'heal', 'chain', 'berserk', 'tornado', 'haste', 'meteor', 'spear', 'ray'];
+  D.SKILL_ORDER = ['strike', 'fireball', 'icicle', 'poison', 'heal', 'chain', 'berserk', 'tornado', 'haste', 'meteor', 'spear', 'ray', 'dash', 'blink'];
   D.SKILL_LV_STEP = 0.08;                        // 레벨당 피해 +8%
   D.SKILL_OWN = [0.02, 0.04, 0.08, 0.15, 0.3];   // 등급별 보유 효과(공격력) / 레벨
   D.SKILL_MAX_LV = 50;
@@ -164,7 +166,7 @@
       tier: [50, 30, 15, 5],   // 4등급 → 1등급
     },
     skill: {
-      name: '스킬 소환', sub: '액티브 스킬 12종', icon: 'ic_book', unlock: 5,
+      name: '스킬 소환', sub: '액티브 스킬 14종', icon: 'ic_book', unlock: 5,
       // 일반/고급/희귀/영웅/전설
       rates: [
         [72, 24, 4, 0, 0],
