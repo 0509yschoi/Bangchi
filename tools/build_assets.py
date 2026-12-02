@@ -442,6 +442,9 @@ MISC_ICONS = {
     'scroll': 'item/scroll/' + sorted(f for f in os.listdir(os.path.join(A.dcss, 'item/scroll')) if f.endswith('.png') and not f.startswith('i-'))[0][:-4],
     'orb': 'item/misc/misc_crystal',
     'journal': 'item/book/parchment',
+    # 유물
+    'rl_lamp': 'item/misc/misc_lamp', 'rl_horn': 'item/misc/misc_horn', 'rl_fan': 'item/misc/misc_fan', 'rl_phial': 'item/misc/misc_phial',
+    'rl_lantern': 'item/misc/misc_lantern', 'rl_mirror': 'item/misc/misc_phantom_mirror', 'rl_disc': 'item/misc/misc_disc', 'rl_box': 'item/misc/misc_box',
     'potion': 'item/potion/' + sorted(f for f in os.listdir(os.path.join(A.dcss, 'item/potion')) if f.endswith('.png') and not f.startswith('i-'))[3][:-4],
 }
 for k, v in MISC_ICONS.items():

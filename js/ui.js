@@ -293,13 +293,42 @@
     for (let i = 23; i > g.eq; i--) if (g.own[i]) return true;
     return false;
   }
+  // ============================================================ 유물
+  const relicDot = () => D.RELIC_ORDER.some(A.relicCanUp);
+  const relicVal = (k, lv) => '+' + U.pct(D.RELICS[k].per * lv);
+  function renderRelics() {
+    const s = S();
+    let h = '<p class="note" style="margin:0 0 8px">보스를 쓰러뜨리면 가끔 유물 조각이 떨어집니다 · 챕터 첫 정복 5개 · 시련의 탑 2개</p><div class="cgrid">';
+    D.RELIC_ORDER.forEach((k) => {
+      const r = D.RELICS[k], lv = s.relic.lv[k] || 0, n = s.relic.n[k] || 0, need = D.relicNeed(lv), max = lv >= D.RELIC_MAX;
+      h += '<div class="ccard g' + Math.min(5, Math.floor(lv / 6) + 1) + (lv ? '' : ' locked') + (A.relicCanUp(k) ? ' up' : '') + '" data-act="relicSel" data-arg="' + k + '">' +
+        '<div class="cicon">' + ibox('ic_rl_' + k, 64, 2) + '</div>' +
+        '<div class="cbar' + (max || n >= need ? ' full' : '') + '"><i style="width:' + (max ? 100 : Math.min(100, n / need * 100)) + '%"></i><span>' + (max ? '최대' : n + ' / ' + need) + '</span></div>' +
+        '<b class="cname">' + r.name + '</b><span class="clv">' + (lv ? 'Lv.' + lv + ' · ' + r.label + ' ' + relicVal(k, lv) : '조각 ' + need + '개로 획득') + '</span></div>';
+    });
+    return h + '</div>';
+  }
+  function openRelic(k) {
+    const render = () => {
+      const r = D.RELICS[k], s = S(), lv = s.relic.lv[k] || 0, n = s.relic.n[k] || 0, max = lv >= D.RELIC_MAX;
+      const body = '<div class="rays">' + ibox('ic_rl_' + k, 64, 2) + '</div><p class="mtext"><b>' + r.name + '</b>' + (lv ? ' Lv.' + lv : '') + '</p>' +
+        '<div class="statbox"><div>' + r.label + '<b>' + relicVal(k, lv) + (max ? '' : ' <u>▶ ' + relicVal(k, lv + 1) + '</u>') + '</b></div><div>모은 조각<b>' + n + (max ? '' : ' / ' + D.relicNeed(lv)) + '</b></div></div>';
+      const foot = '<button class="btn gray" data-act="close">닫기</button>' + (max ? '<button class="btn max">최대</button>' : '<button class="btn gold' + (A.relicCanUp(k) ? '' : ' cant') + '" data-act="relicUp" data-arg="' + k + '">' + (lv ? '강화' : '획득') + '</button>');
+      return { body, foot };
+    };
+    const x = render();
+    UI.modal({ key: 'relic', title: '유물', body: x.body, foot: x.foot, render: () => { const y = render(); $('mbody').innerHTML = y.body; $('mfoot').innerHTML = y.foot; } });
+  }
+
   function renderGear() {
-    const s = S(), type = UI.sub.gear, def = D.GEAR[type], g = s.gear[type];
+    const s = S(), type = UI.sub.gear, def = D.GEAR[type] || {}, g = s.gear[type];
     let h = '<div class="tabs">';
     D.GEAR_TYPES.forEach((t) => {
       h += '<button class="tab' + (t === type ? ' on' : '') + '" data-act="sub" data-arg="gear:' + t + '">' + D.GEAR[t].name + '<i class="dot' + (gearDot(t) ? ' on' : '') + '"></i></button>';
     });
+    h += '<button class="tab' + (type === 'relic' ? ' on' : '') + '" data-act="sub" data-arg="gear:relic">유물<i class="dot' + (relicDot() ? ' on' : '') + '"></i></button>';
     h += '</div>';
+    if (type === 'relic') return h + renderRelics();
     const eqBtns = '<div class="btns"><button class="btn' + (A.anyMerge(type) ? ' gold' : ' gray cant') + '" data-act="mergeAll">일괄 합성</button>' +
       '<button class="btn gray" data-act="equipBest">최고 장착</button></div>';
     if (g.eq >= 0) {
@@ -836,7 +865,7 @@
     if (!G.unlocked(D.NAV.find((n) => n.key === key).unlock)) return false;
     switch (key) {
       case 'grow': return s.tp > 0 || rebirthReady() || G.rankReady();
-      case 'gear': return D.GEAR_TYPES.some(gearDot);
+      case 'gear': return D.GEAR_TYPES.some(gearDot) || relicDot();
       case 'skill': {
         const open = G.skillSlotsOpen(), used = s.skills.slots.filter(Boolean).length;
         const owned = D.SKILL_ORDER.filter((k) => s.skills.lv[k] > 0);
@@ -1114,6 +1143,14 @@
     },
     journal() { openJournal(); },
     attend() { openAttend(); },
+    relicSel(k) { openRelic(k); },
+    relicUp(k) {
+      const first = !(S().relic.lv[k]);
+      if (!A.relicUp(k)) return fail('유물 조각이 부족합니다');
+      sfx(first ? 'jackpot' : 'enhance'); UI.toast(D.RELICS[k].name + (first ? ' 획득!' : ' Lv.' + S().relic.lv[k]), 'good');
+      if (first) B.levelFx();
+      refreshModal(); UI.dirty = true; updateDots();
+    },
     records() { openRecords(); },
     skin(k) {
       const sk = D.SKINS.find((x) => x.k === k);
@@ -1453,6 +1490,7 @@
     G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
     G.on('dungeonEnd', (e) => { showDungeonResult(e); UI.dirty = true; });
     G.on('newmob', (key) => { if (B.mode === 'stage') UI.toast('새 몬스터 등장 · ' + D.MOBS[key].name); });
+    G.on('relicdrop', (list) => { UI.toast('유물 조각 · ' + list.map((x) => D.RELICS[x.k].name + ' +' + x.n).join(', '), 'good'); UI.dirty = true; });
     G.on('cutin', (key) => {
       const d = D.SKILLS[key], el = $('cutin');
       el.innerHTML = '<div class="cut g' + d.grade + '"><i class="cutimg">' + ibox('ic_sk_' + key, 64, 2) + '</i><b>' + d.name + '</b><small>' + gname(d.grade) + ' 스킬</small></div>';

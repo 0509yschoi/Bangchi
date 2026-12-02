@@ -238,6 +238,9 @@
       S.maxStage = S.stage + 1;
     }
     G.gain(reward);
+    // 유물 조각: 챕터 첫 정복 5개 · 보스 25% 확률로 1개
+    const drops = first && chapterBoss ? 5 : Math.random() < 0.25 ? 1 : 0;
+    if (drops) G.emit('relicdrop', G.dropRelic(drops));
     G.count('boss');
     const prevTheme = D.chapterOf(S.stage).theme;
     S.stage++;
@@ -314,6 +317,7 @@
       if (def.keys) S.dg[dg.type].keys--;
       S.dg[dg.type].lv = Math.max(S.dg[dg.type].lv, dg.lv);
       if (dg.type === 'trial') { S.rank = Math.max(S.rank, dg.lv); G.calc(); }
+      if (dg.type === 'tower') G.emit('relicdrop', G.dropRelic(2));
       reward = grantDungeon(dg.type, dg.lv);
       G.count(dg.type === 'tower' ? 'tower' : 'dg_' + dg.type);
       sfx('clear');
@@ -355,6 +359,7 @@
   function hurtMob(m, d, opt) {
     if (m.state === 'dead') return;
     opt = opt || {};
+    if (m.boss && G.C.relic.boss) d.dmg *= 1 + G.C.relic.boss;
     m.hp -= d.dmg;
     m.hitT = 0.12;
     B.combo = (B.comboT > 0 ? B.combo : 0) + 1; B.comboT = 1.6;
@@ -554,7 +559,7 @@
     if (!def || !G.S.skills.lv[key] || B.cd[key] > 0 || h.state === 'dead') return false;
     const target = frontMob();
     const hasTarget = target && onScreen(target);
-    const lvPct = G.skillPct(key);
+    const lvPct = G.skillPct(key) * (1 + G.C.relic.skill);
     const hx = h.x + 6, hy = h.y - 12;
 
     if (def.type === 'heal') {

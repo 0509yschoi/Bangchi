@@ -324,6 +324,20 @@
   D.COL_STEPS = [0.25, 0.5, 0.75, 1];
   D.COL_GEM = [100, 200, 300, 600];
   D.COL_BONUS = 0.1;
+  // 유물: 보스에게서 조각을 모아 얻고 강화한다 (조각은 유물마다 따로)
+  D.RELICS = {
+    horn: { name: '전쟁의 뿔피리', bonus: 'atk', label: '공격력', per: 0.06 },
+    phial: { name: '생명의 약병', bonus: 'hp', label: '체력', per: 0.06 },
+    lamp: { name: '지니의 램프', bonus: 'gold', label: '골드 획득', per: 0.05 },
+    fan: { name: '바람의 부채', bonus: 'aspd', label: '공격 속도', per: 0.015 },
+    disc: { name: '폭풍의 원반', bonus: 'boss', label: '보스 피해', per: 0.08 },
+    mirror: { name: '환영 거울', bonus: 'skill', label: '스킬 피해', per: 0.08 },
+    box: { name: '동료의 상자', bonus: 'ally', label: '동료 피해', per: 0.08 },
+    lantern: { name: '길잡이 등불', bonus: 'idle', label: '방치 보상', per: 0.05 },
+  };
+  D.RELIC_ORDER = ['horn', 'phial', 'lamp', 'fan', 'disc', 'mirror', 'box', 'lantern'];
+  D.RELIC_MAX = 30;
+  D.relicNeed = (lv) => (lv === 0 ? 5 : 3 + lv * 2);      // 다음 레벨까지 필요한 조각
   // 기사 외형: gem = 다이아로 구매 / need = 조건 달성 시 무료
   D.SKINS = [
     { k: 'knight_m', name: '기본 기사', desc: '처음부터' },

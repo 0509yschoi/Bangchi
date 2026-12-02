@@ -23,6 +23,7 @@
       mail: { list: [], got: {}, notice: 0 },
       auto: { up: false, gear: false },
       skin: { eq: 'knight_m', own: { knight_m: 1 } },
+      relic: { lv: {}, n: {} },                    // 유물 레벨 · 모은 조각
       rec: { power: 0, combo: 0, hit: 0, gold: 0 },  // 최고 기록 · 누적 골드
       runs: [], runStart: Date.now(),                // 지난 원정(재소환 회차) 기록  // 기사 외형            // 자동 강화 · 자동 합성/장착       // 우편함 · 받은 우편 id · 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
@@ -170,7 +171,7 @@
   };
   G.allyPct = function (key, lv) {
     if (lv === undefined) lv = Math.max(1, G.S.allies.lv[key]);
-    return D.ALLIES[key].pct * (1 + D.ALLY_LV_STEP * (lv - 1)) * (1 + 0.1 * D.allyStars(lv));
+    return D.ALLIES[key].pct * (1 + D.ALLY_LV_STEP * (lv - 1)) * (1 + 0.1 * D.allyStars(lv)) * (1 + ((G.C && G.C.relic && G.C.relic.ally) || 0));
   };
   G.skillSlotsOpen = function () {
     let n = 0;
@@ -210,20 +211,23 @@
     D.COL.forEach((c) => { colB[c.bonus] += (S.col[c.k] || 0) * D.COL_BONUS; });
     C.colB = colB;
     C.rankMul = Math.pow(D.RANK_MUL, S.rank || 0);
+    const rel = { atk: 0, hp: 0, gold: 0, aspd: 0, boss: 0, skill: 0, ally: 0, idle: 0 };
+    D.RELIC_ORDER.forEach((k) => { const lv = S.relic.lv[k] || 0; if (lv) rel[D.RELICS[k].bonus] += D.RELICS[k].per * lv; });
+    C.relic = rel;
     const pet = { gold: 0, hp: 0, idle: 0, exp: 0, atk: 0, critD: 0 };
     if (S.pets.eq && S.pets.lv[S.pets.eq]) pet[D.PETS[S.pets.eq].bonus] = G.petValue(S.pets.eq);
     C.pet = pet;
     const rb = S.rb.pts, RB = D.REBIRTH;
     C.bless = { atk: rb * RB.atk, hp: rb * RB.hp, gold: rb * RB.gold };
     C.baseAtk = G.upValue('atk');
-    C.atk = C.baseAtk * (1 + eq.weapon) * (1 + own.weapon + skillOwn + ao.atk) * (1 + tr.str * D.TRAITS.str.per) * (1 + C.bless.atk) * (1 + colB.atk) * C.rankMul * (1 + pet.atk) * (G.buffOn('atk') ? 2 : 1);
-    C.hp = G.upValue('hp') * hpMul * (1 + C.bless.hp) * (1 + colB.hp) * C.rankMul * (1 + pet.hp);
+    C.atk = C.baseAtk * (1 + eq.weapon) * (1 + own.weapon + skillOwn + ao.atk) * (1 + tr.str * D.TRAITS.str.per) * (1 + C.bless.atk) * (1 + colB.atk) * C.rankMul * (1 + pet.atk) * (1 + rel.atk) * (G.buffOn('atk') ? 2 : 1);
+    C.hp = G.upValue('hp') * hpMul * (1 + C.bless.hp) * (1 + colB.hp) * C.rankMul * (1 + pet.hp) * (1 + rel.hp);
     C.regen = G.upValue('regen') * hpMul;
     C.critC = Math.min(1, G.upValue('critC'));
     C.critD = G.upValue('critD') + ao.critD + pet.critD;
-    C.aspd = 1.7 * (1 + Math.min(tr.agi, D.TRAITS.agi.max) * D.TRAITS.agi.per);
+    C.aspd = 1.7 * (1 + Math.min(tr.agi, D.TRAITS.agi.max) * D.TRAITS.agi.per) * (1 + rel.aspd);
     C.final = 1 + eq.acc + ao.final;
-    C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (1 + colB.gold) * (1 + pet.gold) * (G.event().gold || 1) * (G.buffOn('gold') ? 2 : 1);
+    C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (1 + colB.gold) * (1 + pet.gold) * (1 + rel.gold) * (G.event().gold || 1) * (G.buffOn('gold') ? 2 : 1);
     C.goldMulBase = C.goldMul / (G.buffOn('gold') ? 2 : 1);
     C.expMul = (1 + tr.luk * D.TRAITS.luk.per) * (1 + pet.exp) * (G.event().exp || 1);
     C.eq = eq; C.own = own; C.skillOwn = skillOwn; C.allyOwn = ao;
@@ -482,6 +486,19 @@
     D.GEAR_TYPES.forEach((t) => { if (A.mergeAll(t).total) changed = true; if (A.equipBest(t)) changed = true; });
     return changed;
   };
+  /** 유물 조각 n개를 무작위 유물에 준다 → [{k, n}] */
+  G.dropRelic = function (n) {
+    const S = G.S, got = {};
+    for (let i = 0; i < n; i++) { const k = U.pick(D.RELIC_ORDER); S.relic.n[k] = (S.relic.n[k] || 0) + 1; got[k] = (got[k] || 0) + 1; }
+    return Object.keys(got).map((k) => ({ k, n: got[k] }));
+  };
+  A.relicCanUp = (k) => { const S = G.S, lv = S.relic.lv[k] || 0; return lv < D.RELIC_MAX && (S.relic.n[k] || 0) >= D.relicNeed(lv); };
+  A.relicUp = function (k) {
+    const S = G.S, lv = S.relic.lv[k] || 0;
+    if (!A.relicCanUp(k)) return false;
+    S.relic.n[k] -= D.relicNeed(lv); S.relic.lv[k] = lv + 1; G.calc();
+    return true;
+  };
   A.skinSet = function (k) {
     const S = G.S, sk = D.SKINS.find((x) => x.k === k);
     if (!sk) return false;
@@ -724,8 +741,8 @@
     const kills = (sec / 60) * D.OFFLINE_KILLS_PER_MIN;
     return {
       sec: sec,
-      gold: Math.floor(D.monGold(S.stage) * C.goldMulBase * kills * (1 + C.pet.idle)),
-      exp: Math.floor(D.monExp(S.stage) * C.expMul * kills * (1 + C.pet.idle)),
+      gold: Math.floor(D.monGold(S.stage) * C.goldMulBase * kills * (1 + C.pet.idle + C.relic.idle)),
+      exp: Math.floor(D.monExp(S.stage) * C.expMul * kills * (1 + C.pet.idle + C.relic.idle)),
       stone: Math.floor(sec / 600) * (G.event().stone || 1),
     };
   };
