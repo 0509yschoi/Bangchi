@@ -9,9 +9,9 @@
   // 월드 좌표: 지평선 y=40 · 싸움터(길) y=56~88 · 그 아래 y=88~106은 스킬 슬롯이 얹히는 앞쪽 풀밭.
   // 화면은 아래쪽(WORLD_BOT)에 맞춰 붙이고, 높이가 남는 만큼 하늘이 위로 더 보인다 (HUD는 그 하늘 위에 뜬다).
   const TILE = 16, STRIP_COLS = 60, HORIZON = 40;
-  const WORLD_BOT = 122;                 // 캔버스 아래 끝에 오는 월드 y
-  const DESIGN_H = 186;                  // 보이는 높이의 기준값 — 여기에 가장 가까운 정수 배율을 고른다
-  const OUT_TOP = -8, DG_TOP = -88;      // 지면 스트립(야외 · 던전)이 시작하는 월드 y
+  const WORLD_BOT = 138;                 // 캔버스 아래 끝에 오는 월드 y
+  const DESIGN_H = 250;                  // 보이는 높이의 기준값 — 여기에 가장 가까운 정수 배율을 고른다
+  const OUT_TOP = -8, DG_TOP = -168;      // 지면 스트립(야외 · 던전)이 시작하는 월드 y
   const WY = -8, FLOOR_Y = WY + 48;      // 던전 배경용
   let cv, ctx, img, imgW, dpr = 1, cssW = 0, cssH = 0;
   let S = 6, viewH = DESIGN_H, yTop = WORLD_BOT - DESIGN_H;   // S: 아트 1픽셀 = 기기 픽셀 S개 (항상 정수)
@@ -99,6 +99,7 @@
       tile(g, P + (r2 < 0.78 ? 0 : (r2 < 0.92 ? 1 : 2)), x, HORIZON + 48);      // 앞쪽 풀밭
       tile(g, P + 0, x, HORIZON + 64);
       tile(g, P + (rnd2() < 0.85 ? 0 : 1), x, HORIZON + 80);
+      tile(g, P + (rnd2() < 0.85 ? 0 : 2), x, HORIZON + 96);
     }
     const objs = [];
     // 키 큰 나무는 윗동 + 밑동 두 장으로 세운다 (윗동만 놓으면 밑이 뚫린 채로 보인다)
@@ -196,7 +197,7 @@
       const x = col * TILE;
       for (let wy = WY + 32; wy >= DG_TOP; wy -= 16) put('wall_mid', x, wy);      // 높은 벽 — 위쪽은 어둠에 잠긴다
       for (let row = 0; row < 3; row++) put('floor_' + (rnd() < 0.62 ? 1 : 2 + Math.floor(rnd() * 7)), x, FLOOR_Y + row * 16);
-      for (let row = 3; row < 6; row++) put('floor_' + (rnd2() < 0.7 ? 1 : 2 + Math.floor(rnd2() * 7)), x, FLOOR_Y + row * 16);
+      for (let row = 3; row < 7; row++) put('floor_' + (rnd2() < 0.7 ? 1 : 2 + Math.floor(rnd2() * 7)), x, FLOOR_Y + row * 16);
     }
     for (let col = 0; col < STRIP_COLS; col++) {
       const x = col * TILE, m = col % 12;
