@@ -852,3 +852,7 @@ b, strong { font-weight: 700; }
 .titling #story { display: none; }
 
 #game:has(#story.on) #skillbar { visibility: hidden; }
+
+.storyrow.locked { opacity: .5; }
+.storyrow.end { box-shadow: inset 0 0 0 2px var(--gold2); }
+.storyrow.end .rname { color: var(--goldtext); }

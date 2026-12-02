@@ -295,24 +295,28 @@
   }
   // ============================================================ 챕터 스토리
   let story = null;
+  const storyBoss = () => (story && typeof story.ci === 'number' ? D.CHAPTERS[story.ci].boss : D.chapterOf(S().stage).boss);
   function storyFace(who) {
     if (who === 'hero') return spr(G.heroSkin() + '_idle_f0', 3);
     if (who === 'goddess') return '<i class="goddess"></i>';
-    if (who === 'boss') return spr(D.chapterOf(S().stage).boss + '_idle_f0', 2);
+    if (who === 'boss') return spr(storyBoss() + '_idle_f0', 2);
     return spr(who + '_idle_f0', 3);
   }
   function storyName(who) {
     if (who === 'hero') return S().heroName;
-    if (who === 'goddess') return '???';
-    if (who === 'boss') return D.MOBS[D.chapterOf(S().stage).boss].name;
+    if (who === 'goddess') return story && story.ci === 'end' ? '여신님' : '???';
+    if (who === 'boss') return D.MOBS[storyBoss()].name;
     return D.ALLIES[who] ? D.ALLIES[who].name : '';
   }
-  function playStory(ci) {
-    const lines = D.STORY[ci];
-    if (!lines || UI.modalKey || B.mode !== 'stage') return;
+  /** ci: 챕터 번호(0~7) 또는 'end'. replay면 이미 본 것도 다시 */
+  function playStory(ci, replay) {
+    const lines = ci === 'end' ? D.ENDING : D.STORY[ci];
+    if (!lines || (!replay && (UI.modalKey || B.mode !== 'stage'))) return;
     S().story[ci] = 1;
+    if (story) clearTimeout(story.timer);
     story = { lines, i: -1, ci };
-    UI.banner(D.CHAPTERS[ci].name, 'gold', '챕터 ' + (ci + 1));
+    if (ci === 'end') UI.banner('여신 강림', 'gold', '원정대 이야기 · 마지막 장');
+    else UI.banner(D.CHAPTERS[ci].name, 'gold', '챕터 ' + (ci + 1));
     setTimeout(() => storyStep(), 1400);
   }
   function storyStep() {
@@ -866,13 +870,29 @@
     UI.namingFirst = !!first;
     setTimeout(() => { const el = $('name-input'); if (el && !first) { el.focus(); el.select(); } }, 50);
   };
-  function openJournal() {
+  function openJournal(tab) {
     const s = S();
+    if (tab) UI.journalTab = tab;
     s.journalNew = 0;
     updateDots();
     const list = s.journal;
-    const body = list.length ? '<div class="letters">' + list.map(letterHtml).join('') + '</div><p class="note">최근 ' + G.JOURNAL_MAX + '통까지 보관합니다.</p>'
-      : '<p class="mtext" style="padding:16px 0">아직 받은 편지가 없어요.<br><small>잠시 자리를 비우거나 챕터를 정복하면<br>' + esc(U.josa(s.heroName, '이/가')) + ' 일지를 남깁니다.</small></p>';
+    const tabs = '<div class="tabs mtabs"><button class="tab' + (UI.journalTab !== 'story' ? ' on' : '') + '" data-act="journalTab" data-arg="letters">편지</button><button class="tab' + (UI.journalTab === 'story' ? ' on' : '') + '" data-act="journalTab" data-arg="story">이야기</button></div>';
+    if (UI.journalTab === 'story') {
+      // 지나온 지역(최고 스테이지 기준)과 이미 본 이야기는 다시 볼 수 있다
+      const reached = Math.min(7, Math.floor((s.maxStage - 1) / D.STAGES_PER_CHAPTER));
+      let h = tabs;
+      D.STORY.forEach((lines, i) => {
+        const open = i <= reached || s.story[i];
+        h += '<div class="row storyrow' + (open ? '' : ' locked') + '"><div class="rinfo"><div class="rname">' + (i + 1) + '장 · ' + D.CHAPTERS[i].name + '</div><div class="rsub">' + (open ? esc(lines[0][1]) : '아직 도착하지 않은 곳') + '</div></div>' +
+          (open ? '<button class="btn gray sm" data-act="storyReplay" data-arg="' + i + '">보기</button>' : '') + '</div>';
+      });
+      const end = !!s.story.end;
+      h += '<div class="row storyrow' + (end ? ' end' : ' locked') + '"><div class="rinfo"><div class="rname">마지막 장 · 여신 강림</div><div class="rsub">' + (end ? '…다 봤어. 처음부터 끝까지, 전부.' : '황금 사막의 보스를 쓰러뜨리면…') + '</div></div>' + (end ? '<button class="btn gold sm" data-act="storyReplay" data-arg="end">보기</button>' : '') + '</div>';
+      UI.modal({ key: 'journal', title: '방치 일지 · 이야기', body: h, silent: true });
+      return;
+    }
+    const body = tabs + (list.length ? '<div class="letters">' + list.map(letterHtml).join('') + '</div><p class="note">최근 ' + G.JOURNAL_MAX + '통까지 보관합니다.</p>'
+      : '<p class="mtext" style="padding:16px 0">아직 받은 편지가 없어요.<br><small>잠시 자리를 비우거나 챕터를 정복하면<br>' + esc(U.josa(s.heroName, '이/가')) + ' 일지를 남깁니다.</small></p>');
     UI.modal({ key: 'journal', title: '방치 일지 · ' + list.length + '통', body, silent: true });
     sfx('page');
   }
@@ -1223,6 +1243,8 @@
     attend() { openAttend(); },
     relicSel(k) { openRelic(k); },
     storyNext() { storyStep(); },
+    journalTab(t) { openJournal(t); sfx('tab'); },
+    storyReplay(k) { UI.closeModal(true); playStory(k === 'end' ? 'end' : +k, true); },
     runeRoll(type) {
       const r = A.runeRoll(type);
       if (!r) return fail(G.unlocked(D.RUNE_UNLOCK) ? '강화석이 부족합니다' : lockText(D.RUNE_UNLOCK));
@@ -1519,6 +1541,15 @@
     G.on('stage', () => { const ch = D.chapterOf(S().stage); if (ch.loop === 0 && ch.sub === 1 && !S().story[ch.index]) setTimeout(() => playStory(ch.index), 1600); });
     G.on('stageclear', (e) => {
       if (e.chapterBoss) UI.banner('챕터 정복!', 'gold', D.chapterOf(e.stage).name + ' 클리어');
+      if (e.chapterBoss && e.first && D.chapterOf(e.stage).index === 7 && !S().story.end) {
+        // 엔딩: 여신님이 나타난다
+        setTimeout(() => {
+          B.flash = 0.6; B.levelFx(); B.confetti(90); sfx('rebirth');
+          G.gain(D.ENDING_GIFT); bump('cur-gem');
+          G.addLetter({ kind: 'intro', title: '여신님의 편지', body: '나의 용사들에게.\n\n소환해 놓고 오래 비워 둬서 미안해.\n너희가 걸어온 길은 하나도 빠짐없이 보고 있었어.\n\n이제부터 함께 가자.', sign: '— 여신 올림', meta: '다이아 +' + U.comma(D.ENDING_GIFT.gem) + ' · 강화석 +' + D.ENDING_GIFT.stone });
+          playStory('end');
+        }, 2200);
+      }
       if (e.chapterBoss && e.first) {
         const ch = D.chapterOf(e.stage), next = D.chapterOf(e.stage + 1), boss = D.MOBS[ch.boss].name;
         G.addLetter({ kind: 'chapter', title: ch.name + ' 정복',
