@@ -870,6 +870,12 @@
     setText('t-lv', 'Lv.' + s.lv);
     setText('t-name', s.heroName);
     setW('t-exp', s.exp / D.expNeed(s.lv));
+    // 콤보: 5번 이상 연속으로 때리면 보인다
+    const cb = B.comboT > 0 ? B.combo : 0, cel = $('combo');
+    if (cache.combo !== cb) {
+      cache.combo = cb; setCls(cel, 'on', cb >= 5, 'comboOn');
+      if (cb >= 5) { $('t-combo').textContent = U.comma(cb); cel.classList.remove('pop'); void cel.offsetWidth; cel.classList.add('pop'); cel.classList.toggle('hot', cb >= 50); }
+    }
     setText('t-exppct', (s.exp / D.expNeed(s.lv) * 100).toFixed(2) + '%');
     setText('t-power', U.fmt(C.power));
 
@@ -1409,6 +1415,11 @@
     G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, '레벨 업!', 'level'); B.levelFx(); sfx('levelup'); if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
     G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
     G.on('dungeonEnd', (e) => { showDungeonResult(e); UI.dirty = true; });
+    G.on('cutin', (key) => {
+      const d = D.SKILLS[key], el = $('cutin');
+      el.innerHTML = '<div class="cut g' + d.grade + '"><i class="cutimg">' + ibox('ic_sk_' + key, 64, 2) + '</i><b>' + d.name + '</b><small>' + gname(d.grade) + ' 스킬</small></div>';
+      el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    });
     G.on('cast', (key) => { const i = S().skills.slots.indexOf(key), el = $('ss-' + i); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } });
   }
 

@@ -763,3 +763,24 @@ b, strong { font-weight: 700; }
 
 .cicon.sk { width: 68px; height: 68px; padding: 0; }
 .cicon.sk .ibox { width: 64px !important; height: 64px !important; }
+
+/* 필살기 컷인: 비스듬한 띠가 화면을 가로지른다 */
+#cutin { position: absolute; left: 0; right: 0; top: 30%; z-index: 3; pointer-events: none; display: none; overflow: hidden; height: 96px; }
+#cutin.on { display: block; }
+.cut { position: absolute; left: -10%; right: -10%; top: 14px; height: 68px; display: flex; align-items: center; gap: 12px; padding-left: 22%;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(10, 8, 14, .92) 18%, rgba(10, 8, 14, .92) 82%, rgba(0, 0, 0, 0));
+  border-top: 2px solid rgb(var(--gr)); border-bottom: 2px solid rgb(var(--gr)); transform: skewY(-6deg); animation: cutin .9s steps(18) forwards; }
+.cut .cutimg { display: block; transform: skewY(6deg); filter: drop-shadow(0 0 8px rgb(var(--gr))); }
+.cut b { font: 700 24px/1 var(--px11); color: #fff; text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000, 0 0 10px rgb(var(--gr)); transform: skewY(6deg); }
+.cut small { align-self: flex-end; margin-bottom: 14px; font: 10px var(--px9); color: rgb(var(--gr)); transform: skewY(6deg); }
+@keyframes cutin { 0% { transform: skewY(-6deg) translateX(110%); } 22% { transform: skewY(-6deg) translateX(0); } 75% { transform: skewY(-6deg) translateX(-4%); opacity: 1; } 100% { transform: skewY(-6deg) translateX(-110%); opacity: 0; } }
+
+/* 콤보 카운터 */
+#combo { position: absolute; left: 56px; top: calc(var(--safe-t) + 150px); z-index: 3; pointer-events: none; display: none; text-align: left; }
+#combo.on { display: block; }
+#combo b { display: block; font: 700 24px/1 var(--px11); color: #ffe46a; text-shadow: 2px 0 #3a1a00, -2px 0 #3a1a00, 0 2px #3a1a00, 0 -2px #3a1a00, 2px 2px #3a1a00; }
+#combo span { font: 10px var(--px9); color: #fff; text-shadow: 1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000; }
+#combo.pop b { animation: cpop .18s steps(3); }
+#combo.hot b { color: #ff7a5a; }
+@keyframes cpop { 0% { transform: scale(1.5); } }
+.bossmode #combo { top: calc(var(--safe-t) + 120px); }

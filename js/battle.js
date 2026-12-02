@@ -356,6 +356,7 @@
     opt = opt || {};
     m.hp -= d.dmg;
     m.hitT = 0.12;
+    B.combo = (B.comboT > 0 ? B.combo : 0) + 1; B.comboT = 1.6;
     m.sq = 0.16;
     if (!m.boss) m.kb = Math.min(5, m.kb + (d.crit ? 3.5 : 1.8));
     const c = mobCenter(m);
@@ -674,6 +675,7 @@
       }
     }
     B.cd[key] = def.cd;
+    if (def.grade >= 3 && B.fxOn) { G.emit('cutin', key); B.hitStop = Math.max(B.hitStop, 0.1); }
     G.count('skill');
     G.emit('cast', key);
     return true;
@@ -803,6 +805,7 @@
     if (B.buff.haste > 0) B.buff.haste -= dt;
     if (B.shake > 0) B.shake -= dt;
     if (B.flash > 0) B.flash -= dt;
+    if (B.comboT > 0) { B.comboT -= dt; if (B.comboT <= 0) B.combo = 0; }
 
     // ---- 영웅
     const front = frontMob();
