@@ -488,6 +488,24 @@ def pixel_art(rows, pal):
 
 
 sprites['ic_gem_s'] = thin_outline(pp(67), (67, 74, 95))
+
+
+# 펫 (Dungeon Crawl 동물 타일 32px → 캐릭터 크기에 맞춰 축소, 바닥 그림자는 지운다)
+def no_shadow(im):
+    im = im.copy()
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a and (a < 200 or (y > im.height * 0.7 and max(r, g, b) < 70 and max(r, g, b) - min(r, g, b) < 18)):
+                px[x, y] = (0, 0, 0, 0)
+    return im
+
+
+PETS = {'quokka': 'animals/quokka', 'sheep': 'animals/sheep', 'hog': 'animals/hog', 'frog': 'animals/giant_frog',
+        'firebat': 'animals/fire_bat', 'angelpig': 'animals/holy_swine'}
+for k, v in PETS.items():
+    sprites['pet_' + k] = mini(no_shadow(load(os.path.join(A.dcss, 'mon', v + '.png'))), 18)
 sprites['ic_coin_s'] = thin_outline(pp(151), (111, 62, 67))
 sprites['ic_stone_s'] = mini(sprites['ic_stone'], 12)
 sprites['ic_lock'] = outline(pixel_art([

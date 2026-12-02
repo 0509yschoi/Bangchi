@@ -286,6 +286,17 @@
   D.COL_STEPS = [0.25, 0.5, 0.75, 1];
   D.COL_GEM = [100, 200, 300, 600];
   D.COL_BONUS = 0.1;
+  // 펫: 하나를 데리고 다니며 보너스를 받는다. 레벨업은 골드로 (남는 골드를 쓸 곳)
+  D.PETS = {
+    quokka: { name: '복실이', kind: '쿼카', bonus: 'gold', label: '골드 획득', base: 0.2, per: 0.04, gem: 0, unlock: 10, talk: '복실복실!' },
+    sheep: { name: '뭉게', kind: '양', bonus: 'hp', label: '체력', base: 0.2, per: 0.04, gem: 800, unlock: 20, talk: '메에~' },
+    hog: { name: '꿀꿀이', kind: '아기돼지', bonus: 'idle', label: '방치 보상', base: 0.2, per: 0.04, gem: 1500, unlock: 30, talk: '꿀꿀!' },
+    frog: { name: '퐁당', kind: '개구리', bonus: 'exp', label: '경험치', base: 0.2, per: 0.04, gem: 2500, unlock: 40, talk: '개굴개굴' },
+    firebat: { name: '불씨', kind: '불박쥐', bonus: 'atk', label: '공격력', base: 0.2, per: 0.04, gem: 4000, unlock: 60, fly: true, talk: '파닥파닥!' },
+    angelpig: { name: '천사꿀', kind: '천사 돼지', bonus: 'critD', label: '치명타 피해', base: 0.3, per: 0.06, gem: 6000, unlock: 80, talk: '꿀~ (후광 반짝)' },
+  };
+  D.PET_ORDER = ['quokka', 'sheep', 'hog', 'frog', 'firebat', 'angelpig'];
+  D.PET_MAX_LV = 50;
   // 업적: 단계마다 목표가 커지고, 단계가 오를수록 다이아 보상도 커진다
   D.ACH = [
     { k: 'kills', name: '몬스터 사냥꾼', unit: '마리 처치', get: (S) => S.cnt.kills, tiers: [100, 1000, 5000, 20000, 100000, 500000, 2000000] },

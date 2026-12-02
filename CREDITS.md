@@ -9,7 +9,7 @@
 | 야외 배경(풀밭 · 길 · 나무 · 집 · 울타리 · 눈밭) | Tiny Town · Tiny Ski | [Kenney](https://kenney.nl) | CC0 1.0 |
 | 먼 배경 실루엣 | Pixel Platformer (backgrounds) | [Kenney](https://kenney.nl) | CC0 1.0 |
 | 이모티콘 말풍선 | Emote Pack (pixel) | [Kenney](https://kenney.nl) | CC0 1.0 |
-| 방어구 · 장신구 · 스킬 아이콘, 재화 · 메뉴 아이콘, 스킬 이펙트 | Dungeon Crawl Stone Soup 32x32 tiles (Nov-2015 릴리스) | [DCSS 기여자들](https://github.com/crawl/tiles) | CC0 1.0 |
+| 방어구 · 장신구 · 스킬 아이콘, 재화 · 메뉴 아이콘, 스킬 이펙트, 펫(동물 타일을 축소) | Dungeon Crawl Stone Soup 32x32 tiles (Nov-2015 릴리스) | [DCSS 기여자들](https://github.com/crawl/tiles) | CC0 1.0 |
 | 효과음 | RPG Audio · Impact Sounds · Interface Sounds · Music Jingles · Retro Sounds 2 | [Kenney](https://kenney.nl) | CC0 1.0 |
 | 배경 음악 | Music Loops — "Retro Mystic", "Mission Plausible" | [Kenney](https://kenney.nl) | CC0 1.0 |
 | 글꼴 | Galmuri (Galmuri11 · Galmuri11 Bold · Galmuri9 · Galmuri14) | [quiple](https://github.com/quiple/galmuri) | SIL Open Font License 1.1 |

@@ -2,7 +2,7 @@
 (function (G) {
   'use strict';
   const D = G.D, U = G.U, B = G.B, A = G.A;
-  const UI = (G.UI = { tab: 'grow', sub: { grow: 'up', gear: 'weapon', summon: 'sum' }, dirty: true, modalKey: null });
+  const UI = (G.UI = { tab: 'grow', sub: { grow: 'up', gear: 'weapon', summon: 'sum', ally: 'ally' }, dirty: true, modalKey: null });
   const $ = (id) => document.getElementById(id);
   const S = () => G.S;
   const sfx = (n) => G.Audio.play(n);
@@ -358,7 +358,10 @@
   }
   function renderAlly() {
     const s = S(), al = s.allies, open = G.allySlotsOpen();
-    let h = '<div class="slotrow"><div class="lbl">출전<br>동료</div>';
+    let h = '<div class="tabs"><button class="tab' + (UI.sub.ally !== 'pet' ? ' on' : '') + '" data-act="sub" data-arg="ally:ally">동료</button>' +
+      '<button class="tab' + (UI.sub.ally === 'pet' ? ' on' : '') + '" data-act="sub" data-arg="ally:pet">펫<i class="dot' + (petDot() ? ' on' : '') + '"></i></button></div>';
+    if (UI.sub.ally === 'pet') return h + renderPets();
+    h += '<div class="slotrow"><div class="lbl">출전<br>동료</div>';
     for (let i = 0; i < 3; i++) {
       if (i >= open) h += '<div class="eslot locked">' + lockMark(D.ALLY_SLOT_UNLOCK[i]) + '</div>';
       else if (al.slots[i]) h += '<div class="eslot">' + ibox(al.slots[i] + '_idle_f0', 40) + '</div>';
@@ -380,6 +383,32 @@
       h += '</div>';
     });
     h += '<p class="note">동료는 영웅 공격력의 일정 비율로 함께 공격합니다.<br>출전하지 않아도 보유 효과는 적용됩니다.</p>';
+    return h;
+  }
+
+  // ============================================================ 펫
+  const petDot = () => D.PET_ORDER.some((k) => !S().pets.lv[k] && G.unlocked(D.PETS[k].unlock) && S().gem >= D.PETS[k].gem);
+  function petBonus(k, lv) { return D.PETS[k].label + ' +' + U.pct(G.petValue(k, lv)); }
+  function renderPets() {
+    const s = S(), eq = s.pets.eq;
+    let h = '';
+    if (eq) {
+      const p = D.PETS[eq];
+      h += '<div class="rbhero pethero"><div class="rbglow">' + spr('pet_' + eq, 3) + '</div><div class="rbtitle">' + p.name + ' <b>Lv.' + s.pets.lv[eq] + '</b></div><p>함께 다니는 중 · ' + petBonus(eq) + '</p></div>';
+    } else h += '<p class="note" style="margin:2px 0 8px">펫을 데려오면 기사 옆을 따라다니며 보너스를 줍니다.</p>';
+    D.PET_ORDER.forEach((k) => {
+      const p = D.PETS[k], lv = s.pets.lv[k], locked = !G.unlocked(p.unlock), max = lv >= D.PET_MAX_LV;
+      h += '<div class="row acard' + (lv ? '' : ' locked') + '"><div class="slot t-' + ({ gold: 'yellow', hp: 'green', idle: 'orange', exp: 'blue', atk: 'red', critD: 'purple' }[p.bonus]) + '">' + ibox('pet_' + k, 40) + '</div>' +
+        '<div class="rinfo"><div class="rname">' + p.name + (lv ? '<span class="lv">Lv.' + lv + '</span>' : '') + '<small>' + p.kind + '</small></div>' +
+        '<div class="rsub">' + (lv ? petBonus(k) + (max ? '' : ' <u>▶ +' + U.pct(G.petValue(k, lv + 1)) + '</u>') : locked ? lockText(p.unlock) : petBonus(k, 1) + ' (레벨마다 +' + U.pct(p.per) + ')') + '</div></div>';
+      if (!lv) h += '<button class="btn' + (locked ? ' max' : cant('gem', p.gem)) + '" data-act="petAdopt" data-arg="' + k + '"' + (p.gem ? need('gem', p.gem) : '') + '>' + (locked ? '잠김' : p.gem ? '<small>데려오기</small>' + cost('ic_gem', p.gem) : '<small>데려오기</small>무료') + '</button>';
+      else {
+        h += '<div class="btns">' + (eq === k ? '<button class="btn max">함께하는 중</button>' : '<button class="btn gray" data-act="petEquip" data-arg="' + k + '">데리고 가기</button>') +
+          (max ? '<button class="btn max">최대</button>' : '<button class="btn green' + cant('gold', G.petCost(k)) + '" data-act="petUp" data-arg="' + k + '" data-hold="1"' + need('gold', G.petCost(k)) + '>' + cost('ic_gold', G.petCost(k)) + '</button>') + '</div>';
+      }
+      h += '</div>';
+    });
+    h += '<p class="note">펫은 한 마리만 데리고 다닐 수 있습니다. 레벨업 비용은 지금 스테이지에 맞춰 달라집니다.</p>';
     return h;
   }
 
@@ -721,6 +750,7 @@
         return (used < open && owned.length > used) || owned.some(A.skillCanLevel);
       }
       case 'ally': {
+        if (petDot()) return true;
         const open = G.allySlotsOpen(), used = s.allies.slots.filter(Boolean).length;
         const owned = D.ALLY_ORDER.filter((k) => s.allies.lv[k] > 0);
         return (used < open && owned.length > used) || owned.some(A.allyCanLevel);
@@ -967,6 +997,15 @@
     },
     journal() { openJournal(); },
     attend() { openAttend(); },
+    petAdopt(k) {
+      const p = D.PETS[k];
+      if (!G.unlocked(p.unlock)) return fail(lockText(p.unlock));
+      if (!A.petAdopt(k)) return fail('다이아가 부족합니다');
+      sfx('jackpot'); UI.toast(p.kind + ' ' + p.name + '을(를) 데려왔어요!', 'good'); UI.dirty = true; updateDots();
+      setTimeout(() => G.emit('say', 'hero', U.pick(['귀여워! 같이 가자, ' + p.name + '!', p.name + ', 잘 부탁해!'])), 300);
+    },
+    petEquip(k) { if (A.petEquip(k)) { sfx('equip'); UI.dirty = true; UI.toast(D.PETS[k].name + ' · ' + D.PETS[k].talk, 'good'); } },
+    petUp(k) { if (A.petLevelUp(k)) { sfx('upgrade'); UI.dirty = true; return true; } fail(S().pets.lv[k] >= D.PET_MAX_LV ? '최대 레벨입니다' : '골드가 부족합니다'); return false; },
     colClaim(k) {
       const c = D.COL.find((x) => x.k === k), r = A.claimCol(k);
       if (!r) return fail('아직 더 모아야 해요');

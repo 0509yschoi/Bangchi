@@ -385,6 +385,23 @@
     drawEmote(h.emote, h.x, h.y - 31);
   }
 
+  /** 펫: 기사 뒤를 통통 뛰며 따라온다 (나는 펫은 파닥이며 떠 있다) */
+  function drawPet() {
+    const k = G.S.pets && G.S.pets.eq;
+    if (!k || !G.S.pets.lv[k]) return;
+    const p = D.PETS[k], h = B.hero, run = h.state === 'run' || B.attracting;
+    const px = h.x - 13 + Math.sin(B.t * 1.3) * 1.5, py = h.y + 6;
+    if (p.fly) {
+      const fy = py - 12 + Math.sin(B.t * 4) * 2;
+      shadow(px, py, 4, 0.18);
+      spr('pet_' + k, px, fy, 1, true, 1, false, 0, 1, 1 + Math.sin(B.t * 18) * 0.08);
+    } else {
+      const hop = run ? Math.abs(Math.sin(B.t * 9)) * 2.5 : Math.abs(Math.sin(B.t * 2.5)) * 0.8;
+      shadow(px, py, 5, 0.24);
+      spr('pet_' + k, px, py - hop, 1, true, 1, false, 0, 1 + (hop < 0.3 ? 0.06 : 0), 1 - (hop < 0.3 ? 0.06 : 0));
+    }
+  }
+
   function drawAlly(a) {
     const run = B.hero.state === 'run' || a.leaving;
     const fi = Math.floor(a.animT * (run ? 11 : 6)) % 4;
@@ -735,6 +752,7 @@
 
     ents.length = 0;
     ents.push({ y: B.hero.y, f: drawHero });
+    ents.push({ y: B.hero.y + 6, f: drawPet });
     for (const a of B.allies) ents.push({ y: a.y, f: drawAlly, o: a });
     for (const m of B.mobs) ents.push({ y: m.y + (m.boss ? 0.5 : 0), f: drawMob, o: m });
     ents.sort((a, b) => a.y - b.y);

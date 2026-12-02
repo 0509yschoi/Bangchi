@@ -18,7 +18,8 @@
       rb: { n: 0, pts: 0, best: 1 },
       att: { n: 0, last: '' },
       ach: {},
-      col: {},                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
+      col: {},
+      pets: { lv: {}, eq: null },                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
@@ -203,19 +204,22 @@
     D.COL.forEach((c) => { colB[c.bonus] += (S.col[c.k] || 0) * D.COL_BONUS; });
     C.colB = colB;
     C.rankMul = Math.pow(D.RANK_MUL, S.rank || 0);
+    const pet = { gold: 0, hp: 0, idle: 0, exp: 0, atk: 0, critD: 0 };
+    if (S.pets.eq && S.pets.lv[S.pets.eq]) pet[D.PETS[S.pets.eq].bonus] = G.petValue(S.pets.eq);
+    C.pet = pet;
     const rb = S.rb.pts, RB = D.REBIRTH;
     C.bless = { atk: rb * RB.atk, hp: rb * RB.hp, gold: rb * RB.gold };
     C.baseAtk = G.upValue('atk');
-    C.atk = C.baseAtk * (1 + eq.weapon) * (1 + own.weapon + skillOwn + ao.atk) * (1 + tr.str * D.TRAITS.str.per) * (1 + C.bless.atk) * (1 + colB.atk) * C.rankMul * (G.buffOn('atk') ? 2 : 1);
-    C.hp = G.upValue('hp') * hpMul * (1 + C.bless.hp) * (1 + colB.hp) * C.rankMul;
+    C.atk = C.baseAtk * (1 + eq.weapon) * (1 + own.weapon + skillOwn + ao.atk) * (1 + tr.str * D.TRAITS.str.per) * (1 + C.bless.atk) * (1 + colB.atk) * C.rankMul * (1 + pet.atk) * (G.buffOn('atk') ? 2 : 1);
+    C.hp = G.upValue('hp') * hpMul * (1 + C.bless.hp) * (1 + colB.hp) * C.rankMul * (1 + pet.hp);
     C.regen = G.upValue('regen') * hpMul;
     C.critC = Math.min(1, G.upValue('critC'));
-    C.critD = G.upValue('critD') + ao.critD;
+    C.critD = G.upValue('critD') + ao.critD + pet.critD;
     C.aspd = 1.7 * (1 + Math.min(tr.agi, D.TRAITS.agi.max) * D.TRAITS.agi.per);
     C.final = 1 + eq.acc + ao.final;
-    C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (1 + colB.gold) * (G.buffOn('gold') ? 2 : 1);
+    C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (1 + colB.gold) * (1 + pet.gold) * (G.buffOn('gold') ? 2 : 1);
     C.goldMulBase = C.goldMul / (G.buffOn('gold') ? 2 : 1);
-    C.expMul = 1 + tr.luk * D.TRAITS.luk.per;
+    C.expMul = (1 + tr.luk * D.TRAITS.luk.per) * (1 + pet.exp);
     C.eq = eq; C.own = own; C.skillOwn = skillOwn; C.allyOwn = ao;
     C.power = C.atk * C.final * (1 + C.critC * (C.critD - 1)) * C.aspd + C.hp * 0.25;
     G.C = C;
@@ -301,6 +305,8 @@
     return { c, have, total, got, goals, ready: got < goals.length && have >= goals[got] };
   };
   G.colClaimable = () => D.COL.some((c) => G.colState(c).ready);
+  G.petValue = (k, lv) => { const p = D.PETS[k]; return p.base + p.per * ((lv === undefined ? G.S.pets.lv[k] : lv) - 1); };
+  G.petCost = (k) => Math.ceil(G.goldMinutes(4) * Math.pow(1.12, (G.S.pets.lv[k] || 1) - 1));
   /** 다음 승급: 없으면 null */
   G.nextRank = () => (G.S.rank + 1 < D.RANKS.length ? D.RANKS[G.S.rank + 1] : null);
   G.rankReady = () => { const n = G.nextRank(); return !!n && G.S.lv >= n.lv; };
@@ -383,6 +389,28 @@
     return gain;
   };
   /** 출석 도장: 오늘 처음이면 이번 주 다음 칸 보상을 받는다 */
+  A.petAdopt = function (k) {
+    const S = G.S, p = D.PETS[k];
+    if (!p || S.pets.lv[k] || !G.unlocked(p.unlock) || S.gem < p.gem) return false;
+    S.gem -= p.gem; S.pets.lv[k] = 1;
+    if (!S.pets.eq) S.pets.eq = k;
+    G.calc();
+    return true;
+  };
+  A.petEquip = function (k) {
+    const S = G.S;
+    if (!S.pets.lv[k] || S.pets.eq === k) return false;
+    S.pets.eq = k; G.calc();
+    return true;
+  };
+  A.petLevelUp = function (k) {
+    const S = G.S, lv = S.pets.lv[k];
+    if (!lv || lv >= D.PET_MAX_LV) return false;
+    const c = G.petCost(k);
+    if (S.gold < c) return false;
+    S.gold -= c; S.pets.lv[k]++; G.calc();
+    return true;
+  };
   A.claimCol = function (k) {
     const S = G.S, c = D.COL.find((x) => x.k === k), st = c && G.colState(c);
     if (!st || !st.ready) return 0;
@@ -618,8 +646,8 @@
     const kills = (sec / 60) * D.OFFLINE_KILLS_PER_MIN;
     return {
       sec: sec,
-      gold: Math.floor(D.monGold(S.stage) * C.goldMulBase * kills),
-      exp: Math.floor(D.monExp(S.stage) * C.expMul * kills),
+      gold: Math.floor(D.monGold(S.stage) * C.goldMulBase * kills * (1 + C.pet.idle)),
+      exp: Math.floor(D.monExp(S.stage) * C.expMul * kills * (1 + C.pet.idle)),
       stone: Math.floor(sec / 600),
     };
   };
