@@ -999,7 +999,12 @@
       lastCleared = now;
       UI.dirty = true;
     });
-    G.on('boss', (name, chapter) => { UI.banner(chapter ? 'CHAPTER BOSS' : 'BOSS', 'red', name); G.Audio.music('bgm_boss'); });
+    G.on('boss', (name, chapter) => {
+      // 경고 띠 → 보스 이름 카드
+      $('banner').innerHTML = '<div class="bossintro' + (chapter ? ' chapter' : '') + '"><div class="warn"><i></i><span>WARNING</span><i></i></div>' +
+        '<div class="bcard"><small>' + (chapter ? 'CHAPTER BOSS · ' + esc(D.chapterOf(S().stage).name) : 'STAGE BOSS') + '</small><b>' + esc(name) + '</b></div></div>';
+      G.Audio.music('bgm_boss');
+    });
     G.on('stage', () => { G.Audio.music('bgm_main'); const sp = $('stagebox'); sp.classList.remove('bump'); void sp.offsetWidth; sp.classList.add('bump'); });
     // 말풍선
     const timers = {};

@@ -164,6 +164,24 @@ button.glass:active { transform: translateY(1px); }
 .bn.blue { --c: 14, 28, 60; }
 @keyframes bn { 0% { opacity: 0; transform: scaleY(.4); } 9% { opacity: 1; transform: scaleY(1.06); } 15% { transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
 
+/* 보스 등장 */
+.bossintro { position: relative; animation: bifade 1.9s linear forwards; }
+@keyframes bifade { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+.bossintro .warn { display: flex; align-items: center; gap: 8px; height: 24px; margin: 0 -2px; padding: 0 6px; overflow: hidden; color: #ff3b4f; font-size: 15px; font-weight: 800; letter-spacing: 6px;
+  background: rgba(30, 0, 6, .82); border-top: 1px solid #ff3b4f; border-bottom: 1px solid #ff3b4f; animation: warnin .25s var(--ease) both, warnblink .36s steps(2) .25s 3; text-shadow: 0 0 10px rgba(255, 40, 60, .8); }
+.bossintro .warn i { flex: 1; height: 10px; background: repeating-linear-gradient(-45deg, #ff3b4f 0 6px, transparent 6px 12px); opacity: .9; }
+@keyframes warnin { from { transform: scaleY(0); } }
+@keyframes warnblink { 50% { color: #fff; } }
+.bossintro .bcard { margin: 6px auto 0; width: max-content; max-width: 90%; padding: 6px 22px 8px; text-align: center; border: 2px solid transparent; border-radius: 8px;
+  background: linear-gradient(180deg, #3a0f18, #170409) padding-box, linear-gradient(180deg, #ffb0b8, #c42e45 50%, #ff6070) border-box; box-shadow: 0 0 0 1px #000, 0 0 24px rgba(255, 40, 60, .55);
+  animation: bcardin .42s var(--spring) .12s both, bcardout .22s ease-in .78s forwards; }
+@keyframes bcardout { to { transform: translateY(-10px) scale(.92); opacity: 0; } }
+.bossintro .bcard small { display: block; font-size: 10px; font-weight: 800; letter-spacing: 2px; color: #ff9aa4; }
+.bossintro .bcard b { display: block; margin-top: 2px; font-size: 20px; color: #fff; text-shadow: var(--stroke); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bossintro.chapter .bcard { background: linear-gradient(180deg, #3a2a0f, #170e04) padding-box, var(--goldframe) border-box; box-shadow: 0 0 0 1px #000, 0 0 28px rgba(255, 190, 60, .55); }
+.bossintro.chapter .bcard small { color: var(--goldtext); }
+@keyframes bcardin { 0% { transform: scale(1.8); opacity: 0; } 60% { opacity: 1; } }
+
 /* 말풍선 */
 .bubble { position: absolute; z-index: 2; width: max-content; max-width: 170px; padding: 6px 10px 7px; font-size: 12px; line-height: 1.4; color: #2b2026; pointer-events: none; display: none;
   background: linear-gradient(180deg, #fffdf8, #efe6dc); border: 1px solid #000; border-radius: 8px; box-shadow: 0 3px 8px rgba(0, 0, 0, .4); transform-origin: 20% 100%; }
@@ -515,6 +533,8 @@ textarea.save { width: 100%; height: 64px; margin-top: 2px; padding: 8px; backgr
   .cur { min-width: 60px; padding-right: 7px; } .sslot { width: 36px; height: 36px; } .togglebtn { width: 40px; height: 36px; } .btn { min-width: 66px; }
   .chip { min-width: 30px; } #title h1 { font-size: 36px; } .title-sub { top: calc(var(--safe-t) + 15% + 50px); }
 }
+@media (max-width: 330px) { .grid { grid-template-columns: repeat(5, 1fr); } }
+@media (max-width: 290px) { .grid { grid-template-columns: repeat(4, 1fr); } }
 @media (max-height: 620px) { .title-letter { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .bossbtn, .title-start, .rays::before, .chestbox::before, .rays > *, #title h1, #questbar.done .qreward, .gres .cell.hi::after { animation: none !important; }

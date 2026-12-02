@@ -159,6 +159,10 @@
 
   function spawnBoss(key, stage, hpMul, atkMul, name, scale) {
     const m = makeMob(key, stage, { x: B.viewW + 26, y: HERO_Y + 1, boss: true, hpMul, atkMul, name, scale, goldMul: 0 });
+    // 등장 연출: 싸울 자리 바로 위 하늘에서 떨어진다
+    m.x = B.hero.x + 15 + m.w * scale * 0.32 + 8;
+    m.drop = { t: -B.INTRO_DROP_AT, dur: 0.36 };
+    m.state = 'fight';
     B.boss = m;
     return m;
   }
@@ -205,13 +209,14 @@
       const key = ch.mobs[(ch.sub - 1) % ch.mobs.length];
       spawnBoss(key, S.stage, D.BOSS_HP, D.BOSS_ATK, '정예 ' + D.MOBS[key].name, 1.9);
     }
-    B.shake = 0.35;
+    B.intro = B.INTRO_LEN;
     sfx('boss');
     emote(B.hero, 'exclamation', 1.3);
+    for (const a of B.allies) emote(a, U.pick(['exclamation', 'alert', 'drops']), 1.2);
     const bossRef = B.boss;
     const taunt = Math.random() < 0.6;          // 매번 떠들면 질리므로 가끔만 도발한다
-    after(0.9, () => { if (B.boss === bossRef) { emote(bossRef, 'anger', 1.5); if (taunt) say('boss', LINES.bossSay); } });
-    after(3.7, () => {
+    after(1.3, () => { if (B.boss === bossRef) { emote(bossRef, 'anger', 1.5); if (taunt) say('boss', LINES.bossSay); } });
+    after(4.1, () => {
       if (!taunt || B.boss !== bossRef || B.hero.state === 'dead') return;
       // 광신도 성기사가 있으면 여신님 험담에 먼저 발끈한다
       if (B.allies.some((a) => a.key === 'knight_f') && Math.random() < 0.7) say('knight_f', ['여신님을 모욕하다니, 용서 못 한다!', '감히 여신님을! 각오해라!']);
@@ -694,6 +699,38 @@
     tickFx(dt, true);
   };
 
+  // ------------------------------------------------------------ 보스 등장 연출 (이 동안은 싸움 · 제한 시간이 멈춘다)
+  B.INTRO_LEN = 1.9; B.INTRO_DROP_AT = 0.7; B.intro = 0;
+  function updateIntro(dt) {
+    const h = B.hero, m = B.boss;
+    B.intro -= dt;
+    h.animT += dt;
+    if (h.swingT >= 0) { h.swingT += dt; if (h.swingT >= h.swingDur) h.swingT = -1; }
+    if (h.emote) { h.emote.t += dt; if (h.emote.t >= h.emote.life) h.emote = null; }
+    for (const a of B.allies) { a.animT += dt; if (a.emote) { a.emote.t += dt; if (a.emote.t >= a.emote.life) a.emote = null; } }
+    if (m && m.drop) {
+      const before = m.drop.t;
+      m.drop.t += dt;
+      m.animT += dt;
+      if (before < m.drop.dur && m.drop.t >= m.drop.dur) {
+        // 쿵!
+        B.shake = 0.55; B.flash = 0.16; B.hitStop = 0.08;
+        sfx('crit');
+        const fy = m.y;
+        fx({ k: 'ring', x: m.x, y: fy - 1, r0: 6, r1: 46, life: 0.45, color: '#ffd9a0' });
+        fx({ k: 'ring', x: m.x, y: fy - 1, r0: 3, r1: 30, life: 0.32, color: '#ffffff' });
+        for (let i = 0; i < 10; i++) fx({ k: 'puff', x: m.x + U.rand(-22, 22), y: fy - U.rand(0, 4), r: U.rand(4, 7), life: U.rand(0.35, 0.6), seed: Math.random() * 6, vx: U.rand(-40, 40) });
+        particles(m.x, fy - 2, 16, '#c9a27a', 90, 0.6);
+        emote(h, 'drops', 1.1);
+      }
+      if (m.drop.t >= m.drop.dur + 0.2) { m.emote = m.emote || null; }
+    }
+    if (m && m.emote) { m.emote.t += dt; if (m.emote.t >= m.emote.life) m.emote = null; }
+    tickFx(dt, false);
+    for (let i = B.texts.length - 1; i >= 0; i--) { const t = B.texts[i]; t.t += dt; if (t.t >= t.life) B.texts.splice(i, 1); }
+    if (B.intro <= 0) { B.intro = 0; if (m) { m.drop = null; m.state = 'walk'; } }
+  }
+
   B.endAttract = function () {
     B.attracting = false;
     for (const a of B.allies) if (a.show) { a.leaving = true; emote(a, U.pick(['music', 'laugh', 'exclamation']), 1.2); }
@@ -711,6 +748,10 @@
       tm.t -= dt;
       if (tm.t <= 0) { B.timers.splice(i, 1); tm.fn(); }
     }
+
+    if (B.shake > 0) B.shake -= dt * (B.intro > 0 ? 1 : 0);
+    if (B.flash > 0 && B.intro > 0) B.flash -= dt;
+    if (B.intro > 0) { updateIntro(dt); return; }
 
     // 쿨다운 / 버프
     for (const k in B.cd) if (B.cd[k] > 0) B.cd[k] -= dt;

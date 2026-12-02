@@ -387,6 +387,18 @@
     const fi = Math.floor(m.animT * (walk ? 9 : 5)) % frames;
     const sc = m.scale;
     let x = m.x + m.kb, y = m.y;
+    if (m.drop) {
+      // 하늘에서 떨어지는 중: 그림자가 먼저 커지고, 몸은 위에서 내려온다
+      const p = U.clamp(m.drop.t / m.drop.dur, 0, 1);
+      if (m.drop.t > -0.35) shadow(m.x, m.y, m.w * sc * 0.34 * (0.3 + 0.7 * Math.max(0, (m.drop.t + 0.35) / (m.drop.dur + 0.35))), 0.4);
+      if (m.drop.t < 0) return;
+      const fall = (1 - p * p) * 140, land = m.drop.t > m.drop.dur ? Math.max(0, 1 - (m.drop.t - m.drop.dur) / 0.25) : 0;
+      ctx.globalCompositeOperation = 'lighter';
+      glow(x, y - m.h * sc * 0.45 - fall, m.h * sc * 0.8, '255,70,50', 0.25);
+      ctx.globalCompositeOperation = 'source-over';
+      spr(base + '0', x, y - fall, sc, true, 1, false, 0, p < 1 ? 0.9 : 1 + land * 0.25, p < 1 ? 1.15 : 1 - land * 0.28);
+      return;
+    }
     if (m.state === 'dead') {
       // 맞고 날아가며 빙글 돌다가 펑
       const t = m.deadT, life = m.boss ? 0.9 : 0.5;
@@ -749,6 +761,13 @@
     }
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // 보스 등장: 어둡게 + 위아래 검은 띠(레터박스)
+    if (B.intro > 0) {
+      const el = B.INTRO_LEN - B.intro, k = Math.min(1, el / 0.25, B.intro / 0.3);
+      ctx.fillStyle = 'rgba(40,0,10,' + 0.35 * k + ')'; ctx.fillRect(0, 0, cv.width, cv.height);
+      const bh = Math.round(cv.height * 0.13 * k);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, bh); ctx.fillRect(0, cv.height - bh, cv.width, bh);
+    }
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     for (const t of B.texts) drawText(t, s, tx, ty);
 
