@@ -3,7 +3,7 @@
    던전 콘텐츠는 벽과 바닥으로 된 실내 배경을 그린다. */
 (function (G) {
   'use strict';
-  const U = G.U, B = G.B;
+  const U = G.U, B = G.B, D = G.D;
   const R = (G.R = {});
 
   // 월드 좌표: 지평선 y=40 · 싸움터(길) y=56~88 · 그 아래 y=88~106은 스킬 슬롯이 얹히는 앞쪽 풀밭.
@@ -319,6 +319,20 @@
     const lunge = swingP >= 0 ? Math.sin(swingP * Math.PI) : 0;
     x += lunge * 4;
     shadow(h.x, h.y, 6.5);
+    // 승급 오라: 칭호마다 색이 다른 빛이 발밑에서 피어오른다
+    const rk = D.RANKS[G.S.rank || 0];
+    if (rk && rk.aura && !dead) {
+      ctx.globalCompositeOperation = 'lighter';
+      glow(x, y - 8, 18 + Math.sin(B.t * 3) * 2, rk.aura, 0.45);
+      ctx.fillStyle = 'rgba(' + rk.aura + ',0.9)';
+      for (let i = 0; i < 4; i++) {
+        const k = (B.t * 0.7 + i / 4) % 1;
+        ctx.globalAlpha = Math.sin(k * Math.PI) * 0.9;
+        ctx.fillRect(Math.round(x - 7 + ((i * 37) % 14)), Math.round(y - 2 - k * 22), 1, 1);
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
     if (B.buff.berserk > 0 || B.buff.haste > 0) {
       ctx.globalCompositeOperation = 'lighter';
       glow(x, y - 9, 20, B.buff.berserk > 0 ? '255,70,50' : '90,190,255', 0.34 + 0.1 * Math.sin(B.t * 12));

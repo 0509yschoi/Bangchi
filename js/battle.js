@@ -284,6 +284,10 @@
     } else if (type === 'stone') {
       B.dg.total = 1;
       spawnBoss('ogre_gold', B.dg.stage, 25, 2, '광산 골렘', 1.45);
+    } else if (type === 'trial') {
+      B.dg.total = 1;
+      const rk = D.RANKS[lv];
+      spawnBoss(rk.boss, B.dg.stage, 22, 2.2, rk.name + ' 시험관', 1.6);
     } else {
       B.dg.total = 1;
       const key = D.TOWER_BOSSES[(lv - 1) % D.TOWER_BOSSES.length];
@@ -308,6 +312,7 @@
       const def = D.DUNGEONS[dg.type];
       if (def.keys) S.dg[dg.type].keys--;
       S.dg[dg.type].lv = Math.max(S.dg[dg.type].lv, dg.lv);
+      if (dg.type === 'trial') { S.rank = Math.max(S.rank, dg.lv); G.calc(); }
       reward = grantDungeon(dg.type, dg.lv);
       G.count(dg.type === 'tower' ? 'tower' : 'dg_' + dg.type);
       sfx('clear');

@@ -238,7 +238,7 @@ button.glass:active { transform: translateY(1px); }
 
 /* 탭 */
 .tabs { position: sticky; top: 0; z-index: 2; display: flex; align-items: stretch; gap: 2px; height: 36px; margin: 0 -7px 7px; padding: 0 8px; background: #141117; border-bottom: 1px solid #000; box-shadow: 0 1px 0 rgba(255, 255, 255, .04); }
-.tab { position: relative; padding: 1px 12px 0; color: var(--sub); white-space: nowrap; font-size: 13px; font-weight: 800; }
+.tab { position: relative; padding: 1px 9px 0; color: var(--sub); white-space: nowrap; font-size: 13px; font-weight: 800; }
 .tab.on { color: var(--goldtext); }
 .tab.on::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; border-radius: 1px; background: linear-gradient(90deg, var(--gold3), var(--gold1), var(--gold3)); box-shadow: 0 0 6px rgba(255, 210, 110, .6); }
 .tab .dot { top: 6px; right: 0; }
@@ -406,6 +406,20 @@ button.glass:active { transform: translateY(1px); }
   transform: rotate(-14deg); background: rgba(255, 60, 80, .1); box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); text-shadow: 0 1px 0 #000; }
 .acell .stamp.new i { animation: stamp .42s var(--spring); }
 @keyframes stamp { 0% { transform: rotate(-14deg) scale(2.4); opacity: 0; } 60% { opacity: 1; } }
+
+/* 승급 */
+.rankhero { background: radial-gradient(ellipse at 50% 30%, rgba(var(--au), .35), #17131a 72%); box-shadow: inset 0 0 0 1px rgba(var(--au), .5); }
+.rankhero .rbglow { filter: drop-shadow(0 0 12px rgba(var(--au), .9)); }
+.rankhero .rbtitle b { color: rgb(var(--au)); text-shadow: 0 0 10px rgba(var(--au), .6); font-size: 18px; }
+.ranks { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin: 0 0 7px; }
+.rk { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 1px 6px; border-radius: 7px; border: 1px solid #000; background: #18151b; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05); color: var(--dim); text-align: center; }
+.rk i { width: 10px; height: 10px; border-radius: 50%; background: rgba(var(--au), .25); }
+.rk b { font-size: 9px; line-height: 1.15; word-break: keep-all; }
+.rk span { font-size: 9px; }
+.rk.done { color: var(--ink2); }
+.rk.done i { background: rgb(var(--au)); }
+.rk.cur { color: #fff; box-shadow: inset 0 0 0 1px rgba(var(--au), .9), 0 0 10px rgba(var(--au), .5); }
+.rk.cur i { background: rgb(var(--au)); box-shadow: 0 0 8px rgb(var(--au)); }
 
 /* 재소환 */
 .rbhero { position: relative; margin: 2px 0 7px; padding: 14px 12px 13px; text-align: center; border-radius: 9px; border: 1px solid #000; overflow: hidden;

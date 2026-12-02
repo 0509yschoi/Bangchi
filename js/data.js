@@ -338,8 +338,23 @@
       stageOf: (lv) => lv * 5 + 15,
     },
   };
+  // 승급 시련: 던전 목록에는 없고 성장 탭의 '승급'에서 들어간다
+  D.DUNGEONS.trial = { name: '승급 시련', icon: 'ic_nav_hero', unlock: 0, keys: 0, time: 40, theme: 6, desc: '', rewardIcon: 'ic_gem', stageOf: (r) => D.RANKS[r].stage };
+  // 승급: 레벨을 채우고 시련을 이기면 칭호가 오르고 공격력 · 체력이 RANK_MUL 배
+  D.RANKS = [
+    { name: '견습 기사' },
+    { name: '기사', lv: 20, stage: 15, boss: 'big_zombie', aura: '230,240,255' },
+    { name: '정예 기사', lv: 45, stage: 40, boss: 'ogre', aura: '120,255,150' },
+    { name: '성기사', lv: 80, stage: 85, boss: 'big_demon', aura: '110,190,255' },
+    { name: '용사', lv: 120, stage: 110, boss: 'ogre_frost', aura: '200,130,255' },
+    { name: '영웅', lv: 170, stage: 140, boss: 'big_demon_void', aura: '255,170,70' },
+    { name: '전설의 용사', lv: 230, stage: 175, boss: 'big_demon_frost', aura: '255,90,90' },
+  ];
+  D.RANK_MUL = 1.3;
+  D.RANK_GEM = 300;
   D.DUNGEON_ORDER = ['gold', 'stone', 'tower'];
   D.dungeonReward = function (type, lv) {
+    if (type === 'trial') return { gem: D.RANK_GEM };
     if (type === 'gold') return { gold: D.monGold(lv * 6 + 12) * 350 };
     if (type === 'stone') return { stone: 30 + lv * 15 };
     return { gem: lv % 5 === 0 ? 400 : 150, stone: 10 + lv * 2 };

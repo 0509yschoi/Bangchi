@@ -23,6 +23,7 @@ let lastFailPower = 0, sumRR = 0, t = 0;
 const marks = [60, 300, 600, 1800, 3600, 7200, 14400, 28800, 43200, 86400, 172800, 259200].filter((m) => m <= HOURS * 3600);
 const stat = { failTime: 0, failDead: 0, retreat: 0 };
 G.on('bossfail', (why) => { lastFailPower = G.C.power; if (why === 'time') stat.failTime++; else stat.failDead++; });
+G.on('dungeonEnd', (e) => { if (e.type !== 'trial') return; if (e.win) console.log(`  승급 → ${G.D.RANKS[e.lv].name} @${(t / 60).toFixed(0)}분 Lv.${S.lv} 최고 ${S.maxStage}`); else { S._rankFail = G.C.power; stat.rankFail = (stat.rankFail || 0) + 1; } });
 G.on('retreat', () => { lastFailPower = G.C.power; stat.retreat++; });
 
 function bot() {
@@ -71,6 +72,11 @@ function bot() {
     const g = G.rebirthGain();
     if (g > 0 && g >= Math.max(5, S.rb.pts * 0.5) && A.rebirth()) { B.init(); console.log(`  재소환 ${S.rb.n}회 @${(t / 60).toFixed(0)}분 · 축복 ${S.rb.pts}`); return; }
   }
+  // 승급 시련: 레벨이 되면 도전, 실패하면 전투력이 25% 오른 뒤 다시
+  if (B.mode === 'stage' && B.hero.state !== 'dead' && G.rankReady() && G.C.power > (S._rankFail || 0) * 1.25) {
+    const r0 = S.rank;
+    if (B.enterDungeon('trial', S.rank + 1)) { S._rankTry = r0; return; }
+  }
   // 보스 재도전
   if (!S.autoBoss && G.C.power > lastFailPower * 1.25) S.autoBoss = true;
   // 던전
@@ -105,5 +111,5 @@ while (t < HOURS * 3600) {
   }
 }
 console.log('10스테이지 단위 도달 시각: ' + Object.keys(reach).map((k) => k + ':' + (reach[k] < 3600 ? (reach[k] / 60).toFixed(1) + 'm' : (reach[k] / 3600).toFixed(1) + 'h')).join('  '));
-console.log('보스 실패(시간/사망) ' + stat.failTime + '/' + stat.failDead + ' 후퇴 ' + stat.retreat + ' | 퀘스트 ' + S.quest.idx + ' | 소환 ' + JSON.stringify(S.summon) + ' | 던전 ' + S.dg.gold.lv + '/' + S.dg.stone.lv + '/' + S.dg.tower.lv);
+console.log('승급 실패 ' + (stat.rankFail || 0) + ' | 보스 실패(시간/사망) ' + stat.failTime + '/' + stat.failDead + ' 후퇴 ' + stat.retreat + ' | 퀘스트 ' + S.quest.idx + ' | 소환 ' + JSON.stringify(S.summon) + ' | 던전 ' + S.dg.gold.lv + '/' + S.dg.stone.lv + '/' + S.dg.tower.lv);
 console.log('sim wall time', ((Date.now() - wall) / 1000).toFixed(1) + 's');

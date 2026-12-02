@@ -104,6 +104,7 @@
     const s = S(), mult = s.opt.mult || 1;
     let h = '<div class="tabs"><button class="tab' + (UI.sub.grow === 'up' ? ' on' : '') + '" data-act="sub" data-arg="grow:up">능력치</button>' +
       '<button class="tab' + (UI.sub.grow === 'trait' ? ' on' : '') + '" data-act="sub" data-arg="grow:trait">특성<i class="dot' + (s.tp > 0 ? ' on' : '') + '"></i></button>' +
+      '<button class="tab' + (UI.sub.grow === 'rank' ? ' on' : '') + '" data-act="sub" data-arg="grow:rank">승급<i class="dot' + (G.rankReady() ? ' on' : '') + '"></i></button>' +
       '<button class="tab' + (UI.sub.grow === 'rb' ? ' on' : '') + '" data-act="sub" data-arg="grow:rb">재소환<i class="dot' + (rebirthReady() ? ' on' : '') + '"></i></button>';
     if (UI.sub.grow === 'up') {
       h += '<span class="gap"></span><div class="chips">';
@@ -125,6 +126,8 @@
       h += '<p class="note">버튼을 길게 누르면 연속으로 강화합니다.</p>';
     } else if (UI.sub.grow === 'rb') {
       h += renderRebirth();
+    } else if (UI.sub.grow === 'rank') {
+      h += renderRank();
     } else {
       const used = s.traits.str + s.traits.vit + s.traits.agi + s.traits.luk;
       h += '<div class="head"><p>남은 포인트 <b>' + s.tp + '</b> · 레벨업마다 +1</p>' +
@@ -168,6 +171,27 @@
     const now = new Date(), m = new Date(now); m.setHours(24, 0, 0, 0);
     const min = Math.ceil((m - now) / 60000);
     return min >= 60 ? Math.floor(min / 60) + '시간 ' + (min % 60) + '분' : min + '분';
+  }
+
+  // ============================================================ 승급
+  function renderRank() {
+    const s = S(), cur = D.RANKS[s.rank], next = G.nextRank();
+    const aura = cur.aura || '200,200,210';
+    let h = '<div class="rbhero rankhero" style="--au:' + aura + '"><div class="rbglow">' + spr('knight_m_idle_f0', 3) + '</div>' +
+      '<div class="rbtitle">' + esc(s.heroName) + ' · <b>' + cur.name + '</b></div>' +
+      '<p>공격력 · 체력 ×' + G.C.rankMul.toFixed(2).replace(/\.?0+$/, '') + ' (승급마다 ×' + D.RANK_MUL + ')</p></div>';
+    h += '<div class="ranks">';
+    D.RANKS.forEach((r, i) => {
+      h += '<div class="rk' + (i < s.rank ? ' done' : i === s.rank ? ' cur' : '') + '" style="--au:' + (r.aura || '200,200,210') + '"><i></i><b>' + r.name + '</b><span>' + (i === 0 ? '시작' : 'Lv.' + r.lv) + '</span></div>';
+    });
+    h += '</div>';
+    if (!next) return h + '<p class="note">가장 높은 칭호에 올랐습니다. 여신님도 자랑스러워하실 거예요.</p>';
+    const can = s.lv >= next.lv;
+    h += '<div class="row"><div class="rinfo"><div class="rname">다음 칭호 · ' + next.name + '</div>' +
+      '<div class="rsub">레벨 ' + next.lv + ' 이상 · 시험관을 40초 안에 쓰러뜨리기</div>' + prog(Math.min(s.lv, next.lv), next.lv, 'Lv.' + s.lv + ' / ' + next.lv) + '</div>' +
+      '<button class="btn red' + (can ? '' : ' cant') + '" data-act="rankTry"><small>승급 시련</small>도전</button></div>';
+    h += '<p class="note">시련에 실패해도 잃는 것은 없습니다. 더 강해져서 다시 도전하세요.<br>승급하면 다이아 ' + D.RANK_GEM + '과 함께 새 오라를 얻습니다.</p>';
+    return h;
   }
 
   // ============================================================ 재소환
@@ -542,7 +566,7 @@
   function openProfile() {
     const s = S(), C = G.C;
     const rows = [
-      ['이름', esc(s.heroName)],
+      ['이름', esc(s.heroName)], ['칭호', D.RANKS[s.rank].name],
       ['레벨', 'Lv.' + s.lv + ' (' + U.fmt(s.exp) + ' / ' + U.fmt(D.expNeed(s.lv)) + ')'],
       ['전투력', U.fmt(C.power)], ['공격력', U.fmt(C.atk)], ['체력', U.fmt(C.hp)], ['체력 회복', U.fmt1(C.regen) + '/초'],
       ['치명타 확률', U.pct(C.critC)], ['치명타 피해', U.pct(C.critD)], ['공격 속도', C.aspd.toFixed(2) + '회/초'],
@@ -638,6 +662,20 @@
   }
   function showDungeonResult(e) {
     const def = D.DUNGEONS[e.type];
+    if (e.type === 'trial') {
+      if (e.win) {
+        const rk = D.RANKS[e.lv];
+        UI.modal({ key: 'dgres', title: '승급 성공!', silent: true, body: '<div class="rays">' + spr('knight_m_idle_f0', 3) + '</div><p class="mtext">' + esc(S().heroName) + ', 이제부터 <b>' + rk.name + '</b>입니다.<br>공격력 · 체력 ×' + D.RANK_MUL + ' · 다이아 +' + D.RANK_GEM + '</p>',
+          foot: '<button class="btn gold" data-act="close">여신님 감사합니다!</button>' });
+        sfx('rebirth'); B.levelFx(); B.confetti(60);
+        UI.banner('승급!', 'gold', rk.name);
+        G.addLetter({ kind: 'chapter', title: rk.name + ' 승급', body: '여신님! 시험관을 쓰러뜨리고 ' + U.josa(rk.name, '이/가') + ' 되었어요.\n칼이 전보다 훨씬 가벼워요.\n이 칭호, 여신님 덕분이에요.', sign: '— ' + S().heroName + ' 올림', meta: '승급 · ' + rk.name });
+        setTimeout(() => G.emit('say', 'hero', rk.name + '! 저 멋있죠, 여신님?'), 600);
+      } else {
+        UI.modal({ key: 'dgres', title: '승급 실패', silent: true, body: '<p class="mtext" style="padding:10px 0">시험관이 아직은 강하네요.<br>능력치와 장비를 강화한 뒤 다시 도전하세요.<br><small>실패해도 잃는 것은 없습니다.</small></p>', foot: '<button class="btn gray" data-act="close">확인</button>' });
+      }
+      return;
+    }
     if (e.win) {
       const r = e.reward;
       let rw = '';
@@ -675,7 +713,7 @@
     const s = S();
     if (!G.unlocked(D.NAV.find((n) => n.key === key).unlock)) return false;
     switch (key) {
-      case 'grow': return s.tp > 0 || rebirthReady();
+      case 'grow': return s.tp > 0 || rebirthReady() || G.rankReady();
       case 'gear': return D.GEAR_TYPES.some(gearDot);
       case 'skill': {
         const open = G.skillSlotsOpen(), used = s.skills.slots.filter(Boolean).length;
@@ -969,6 +1007,13 @@
       $('mfoot').innerHTML = '<button class="btn gray" data-act="close">확인</button>';
       B.emote(B.hero, 'hearts', 1.6);
       setTimeout(() => G.emit('say', 'hero', res.idx === D.ATTEND.length - 1 ? '일주일 개근! 여신님 최고예요!' : U.pick(['오늘도 와 주셨네요!', '여신님 출석 확인했습니다!', '헤헤, 도장 꾹!'])), 400);
+    },
+    rankTry() {
+      const next = G.nextRank();
+      if (!next) return;
+      if (S().lv < next.lv) return fail('레벨 ' + next.lv + '부터 도전할 수 있어요');
+      if (B.mode !== 'stage') return fail('지금은 도전할 수 없습니다');
+      if (B.enterDungeon('trial', S().rank + 1)) { UI.dirty = true; } else fail('지금은 도전할 수 없습니다');
     },
     rebirth() {
       const gain = G.rebirthGain();

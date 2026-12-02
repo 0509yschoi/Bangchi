@@ -23,7 +23,8 @@
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
       summon: { gear: 0, skill: 0, ally: 0 },
-      dg: { gold: { lv: 0, keys: 2 }, stone: { lv: 0, keys: 2 }, tower: { lv: 0, keys: 0 } },
+      dg: { gold: { lv: 0, keys: 2 }, stone: { lv: 0, keys: 2 }, tower: { lv: 0, keys: 0 }, trial: { lv: 0, keys: 0 } },
+      rank: 0,                                      // 승급 단계 (칭호)
       quest: { idx: 0 },
       daily: { date: U.today(), c: {}, claimed: {}, bonus: false },
       cnt: { kills: 0, boss: 0, equip: 0, skillEquip: 0, allyDeploy: 0, trait: 0, merge: 0, enhance: 0, dg_gold: 0, dg_stone: 0, tower: 0, upgrade: 0, skill: 0, bless: 0 },
@@ -201,11 +202,12 @@
     const colB = { atk: 0, hp: 0, gold: 0 };
     D.COL.forEach((c) => { colB[c.bonus] += (S.col[c.k] || 0) * D.COL_BONUS; });
     C.colB = colB;
+    C.rankMul = Math.pow(D.RANK_MUL, S.rank || 0);
     const rb = S.rb.pts, RB = D.REBIRTH;
     C.bless = { atk: rb * RB.atk, hp: rb * RB.hp, gold: rb * RB.gold };
     C.baseAtk = G.upValue('atk');
-    C.atk = C.baseAtk * (1 + eq.weapon) * (1 + own.weapon + skillOwn + ao.atk) * (1 + tr.str * D.TRAITS.str.per) * (1 + C.bless.atk) * (1 + colB.atk) * (G.buffOn('atk') ? 2 : 1);
-    C.hp = G.upValue('hp') * hpMul * (1 + C.bless.hp) * (1 + colB.hp);
+    C.atk = C.baseAtk * (1 + eq.weapon) * (1 + own.weapon + skillOwn + ao.atk) * (1 + tr.str * D.TRAITS.str.per) * (1 + C.bless.atk) * (1 + colB.atk) * C.rankMul * (G.buffOn('atk') ? 2 : 1);
+    C.hp = G.upValue('hp') * hpMul * (1 + C.bless.hp) * (1 + colB.hp) * C.rankMul;
     C.regen = G.upValue('regen') * hpMul;
     C.critC = Math.min(1, G.upValue('critC'));
     C.critD = G.upValue('critD') + ao.critD;
@@ -299,6 +301,9 @@
     return { c, have, total, got, goals, ready: got < goals.length && have >= goals[got] };
   };
   G.colClaimable = () => D.COL.some((c) => G.colState(c).ready);
+  /** 다음 승급: 없으면 null */
+  G.nextRank = () => (G.S.rank + 1 < D.RANKS.length ? D.RANKS[G.S.rank + 1] : null);
+  G.rankReady = () => { const n = G.nextRank(); return !!n && G.S.lv >= n.lv; };
   G.dailyClaimable = function () {
     const st = G.dailyState();
     return st.list.some((x) => x.done && !x.claimed) || (st.allClaimed && !st.bonus);
