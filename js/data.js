@@ -324,6 +324,16 @@
   D.COL_STEPS = [0.25, 0.5, 0.75, 1];
   D.COL_GEM = [100, 200, 300, 600];
   D.COL_BONUS = 0.1;
+  // 각인: 무기 · 방어구 · 장신구 칸마다 추가 옵션 2줄. 강화석으로 다시 뽑는다 (등급: 일반 ~ 영웅)
+  D.RUNE_POOL = [
+    { k: 'atk', label: '공격력', base: 0.05 }, { k: 'hp', label: '체력', base: 0.05 }, { k: 'gold', label: '골드 획득', base: 0.05 },
+    { k: 'critD', label: '치명타 피해', base: 0.1 }, { k: 'aspd', label: '공격 속도', base: 0.015 }, { k: 'boss', label: '보스 피해', base: 0.06 },
+    { k: 'skill', label: '스킬 피해', base: 0.06 },
+  ];
+  D.RUNE_GRADE_W = [58, 28, 10, 3.5, 0.5];             // 일반 · 고급 · 희귀 · 영웅 · 전설
+  D.RUNE_GRADE_MUL = [1, 2, 3.5, 5.5, 8];
+  D.RUNE_COST = 30;
+  D.RUNE_UNLOCK = 20;
   // 유물: 보스에게서 조각을 모아 얻고 강화한다 (조각은 유물마다 따로)
   D.RELICS = {
     horn: { name: '전쟁의 뿔피리', bonus: 'atk', label: '공격력', per: 0.06 },

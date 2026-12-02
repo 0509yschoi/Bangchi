@@ -320,6 +320,17 @@
     UI.modal({ key: 'relic', title: '유물', body: x.body, foot: x.foot, render: () => { const y = render(); $('mbody').innerHTML = y.body; $('mfoot').innerHTML = y.foot; } });
   }
 
+  // ============================================================ 각인
+  function runeRow(type) {
+    const s = S(), open = G.unlocked(D.RUNE_UNLOCK), list = s.rune[type] || [];
+    let lines = '';
+    if (!open) lines = '<span class="rline">' + lockText(D.RUNE_UNLOCK) + '</span>';
+    else if (!list.length) lines = '<span class="rline">아직 각인이 없어요 · 강화석으로 새겨 보세요</span>';
+    else list.forEach((r) => { const p = D.RUNE_POOL.find((x) => x.k === r.k); lines += '<span class="rline g' + r.g + '"><i class="gtag">' + gname(r.g) + '</i> ' + p.label + ' <b>+' + U.pct(G.runeValue(r)) + '</b></span>'; });
+    return '<div class="runerow"><div class="rinfo"><div class="rname">' + D.GEAR[type].name + ' 칸 각인</div>' + lines + '</div>' +
+      (open ? '<button class="btn sm' + cant('stone', D.RUNE_COST) + '" data-act="runeRoll" data-arg="' + type + '"' + need('stone', D.RUNE_COST) + '><small>' + (list.length ? '다시 새기기' : '새기기') + '</small>' + cost('ic_stone', D.RUNE_COST) + '</button>' : '') + '</div>';
+  }
+
   function renderGear() {
     const s = S(), type = UI.sub.gear, def = D.GEAR[type] || {}, g = s.gear[type];
     let h = '<div class="tabs">';
@@ -341,6 +352,7 @@
       h += '<div class="row eqcard"><div class="cell big g0 locked">' + ibox(def.icon(0), 40) + '</div><div class="rinfo"><div class="rname">장착한 ' + def.name + ' 없음</div>' +
         '<div class="rsub">소환으로 ' + U.josa(def.name, '을/를') + ' 얻어 보세요</div><div class="rsub">보유 ' + def.ownLabel + ' <b>+' + U.pct(G.C.own[type]) + '</b></div></div>' + eqBtns + '</div>';
     }
+    h += runeRow(type);
     h += autoRow('gear', '자동 합성 · 장착', '5개가 모이면 합성하고, 더 좋은 장비를 바로 장착합니다');
     h += '<div class="grid">';
     for (let i = 0; i < 24; i++) h += gearCell(type, i, { act: 'gearSel' });
@@ -605,7 +617,7 @@
       st.goals.forEach((g, i) => {
         const done = i < st.got, ready = i === st.got && st.have >= g;
         h += '<button class="colstep' + (done ? ' done' : ready ? ' ready' : '') + '"' + (ready ? ' data-act="colClaim" data-arg="' + c.k + '"' : '') + '>' +
-          '<em>' + Math.round(D.COL_STEPS[i] * 100) + '%</em><b>' + c.label + ' +' + Math.round(D.COL_BONUS * 100) + '%</b><span>' + (done ? '받음' : sico('ic_gem') + D.COL_GEM[i]) + '</span></button>';
+          '<em>' + Math.round(D.COL_STEPS[i] * 100) + '%</em><b>' + c.label.replace(' 획득', '') + ' +' + Math.round(D.COL_BONUS * 100) + '%</b><span>' + (done ? '받음' : sico('ic_gem') + D.COL_GEM[i]) + '</span></button>';
       });
       h += '</div></div>';
     });
@@ -1171,6 +1183,13 @@
     journal() { openJournal(); },
     attend() { openAttend(); },
     relicSel(k) { openRelic(k); },
+    runeRoll(type) {
+      const r = A.runeRoll(type);
+      if (!r) return fail(G.unlocked(D.RUNE_UNLOCK) ? '강화석이 부족합니다' : lockText(D.RUNE_UNLOCK));
+      const top = Math.max.apply(null, r.map((x) => x.g));
+      sfx(top >= 3 ? 'jackpot' : 'enhance'); UI.dirty = true;
+      UI.toast('각인 · ' + r.map((x) => gname(x.g) + ' ' + D.RUNE_POOL.find((p) => p.k === x.k).label).join(' / '), top >= 3 ? 'good' : '');
+    },
     relicUp(k) {
       const first = !(S().relic.lv[k]);
       if (!A.relicUp(k)) return fail('유물 조각이 부족합니다');

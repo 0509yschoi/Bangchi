@@ -23,7 +23,8 @@
       mail: { list: [], got: {}, notice: 0 },
       auto: { up: false, gear: false },
       skin: { eq: 'knight_m', own: { knight_m: 1 } },
-      relic: { lv: {}, n: {} },                    // 유물 레벨 · 모은 조각
+      relic: { lv: {}, n: {} },
+      rune: { weapon: [], armor: [], acc: [] },      // 각인: 칸마다 [{k, g}, {k, g}]                    // 유물 레벨 · 모은 조각
       rec: { power: 0, combo: 0, hit: 0, gold: 0 },  // 최고 기록 · 누적 골드
       runs: [], runStart: Date.now(),                // 지난 원정(재소환 회차) 기록  // 기사 외형            // 자동 강화 · 자동 합성/장착       // 우편함 · 받은 우편 id · 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
@@ -214,6 +215,8 @@
     C.rankMul = Math.pow(D.RANK_MUL, S.rank || 0);
     const rel = { atk: 0, hp: 0, gold: 0, aspd: 0, boss: 0, skill: 0, ally: 0, idle: 0 };
     D.RELIC_ORDER.forEach((k) => { const lv = S.relic.lv[k] || 0; if (lv) rel[D.RELICS[k].bonus] += D.RELICS[k].per * lv; });
+    let runeCritD = 0;
+    D.GEAR_TYPES.forEach((t) => (S.rune[t] || []).forEach((r) => { const v = G.runeValue(r); if (r.k === 'critD') runeCritD += v; else rel[r.k] += v; }));
     C.relic = rel;
     const pet = { gold: 0, hp: 0, idle: 0, exp: 0, atk: 0, critD: 0 };
     if (S.pets.eq && S.pets.lv[S.pets.eq]) pet[D.PETS[S.pets.eq].bonus] = G.petValue(S.pets.eq);
@@ -225,7 +228,7 @@
     C.hp = G.upValue('hp') * hpMul * (1 + C.bless.hp) * (1 + colB.hp) * C.rankMul * (1 + pet.hp) * (1 + rel.hp);
     C.regen = G.upValue('regen') * hpMul;
     C.critC = Math.min(1, G.upValue('critC'));
-    C.critD = G.upValue('critD') + ao.critD + pet.critD;
+    C.critD = G.upValue('critD') + ao.critD + pet.critD + runeCritD;
     C.aspd = 1.7 * (1 + Math.min(tr.agi, D.TRAITS.agi.max) * D.TRAITS.agi.per) * (1 + rel.aspd);
     C.final = 1 + eq.acc + ao.final;
     C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (1 + colB.gold) * (1 + pet.gold) * (1 + rel.gold) * (G.event().gold || 1) * (G.buffOn('gold') ? 2 : 1);
@@ -498,6 +501,18 @@
     const S = G.S, got = {};
     for (let i = 0; i < n; i++) { const k = U.pick(D.RELIC_ORDER); S.relic.n[k] = (S.relic.n[k] || 0) + 1; got[k] = (got[k] || 0) + 1; }
     return Object.keys(got).map((k) => ({ k, n: got[k] }));
+  };
+  G.runeValue = (r) => D.RUNE_POOL.find((p) => p.k === r.k).base * D.RUNE_GRADE_MUL[r.g];
+  A.runeRoll = function (type) {
+    const S = G.S;
+    if (!G.unlocked(D.RUNE_UNLOCK) || S.stone < D.RUNE_COST) return null;
+    S.stone -= D.RUNE_COST;
+    const pick2 = U.pick(D.RUNE_POOL.map((p) => p.k));
+    let k2 = U.pick(D.RUNE_POOL.map((p) => p.k)); while (k2 === pick2) k2 = U.pick(D.RUNE_POOL.map((p) => p.k));
+    S.rune[type] = [pick2, k2].map((k) => ({ k, g: U.weighted(D.RUNE_GRADE_W) }));
+    G.count('rune');
+    G.calc();
+    return S.rune[type];
   };
   A.relicCanUp = (k) => { const S = G.S, lv = S.relic.lv[k] || 0; return lv < D.RELIC_MAX && (S.relic.n[k] || 0) >= D.relicNeed(lv); };
   A.relicUp = function (k) {
