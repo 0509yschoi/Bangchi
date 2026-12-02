@@ -17,15 +17,21 @@
     { key: 'g5', name: '신화', color: '#ff4f64' },
   ];
 
+  // ------------------------------------------------------------ 숫자 크기 조절
+  // 스테이지 · 강화 · 장비의 '몇 배씩 커지는' 배율을 모두 같은 지수(SOFT)만큼 줄인다.
+  // 서로의 비율(진행 속도)은 거의 그대로이고, 숫자가 커지는 속도만 느려진다.
+  D.SOFT = 0.35;
+  const soft = (g) => Math.pow(g, D.SOFT);
+
   // ------------------------------------------------------------ 골드 강화
   // value(L) = base + inc * (r^L - 1) / (r - 1)   |  cost(L) = cost * q^L
   D.UP = {
-    atk:   { name: '공격력', icon: 'ic_st_atk', tone: 'red', base: 10, inc: 2, r: 1.035, cost: 6, q: 1.062, max: 99999 },
-    hp:    { name: '체력', icon: 'ui_heart_full', tone: 'green', base: 120, inc: 18, r: 1.035, cost: 5, q: 1.06, max: 99999 },
-    regen: { name: '체력 회복', icon: 'ic_st_regen', tone: 'teal', base: 2, inc: 0.5, r: 1.035, cost: 8, q: 1.062, max: 99999, per: '/초' },
-    critC: { name: '치명타 확률', icon: 'ic_st_crit', tone: 'orange', base: 0.05, add: 0.002, cost: 40, q: 1.07, max: 225, pct: true },
-    critD: { name: '치명타 피해', icon: 'ic_st_critd', tone: 'purple', base: 1.5, add: 0.01, cost: 25, q: 1.04, max: 3000, pct: true },
-    gold:  { name: '골드 획득', icon: 'ic_gold', tone: 'yellow', base: 0, add: 0.01, cost: 60, q: 1.08, max: 1000, pct: true, raw: true },
+    atk:   { name: '공격력', icon: 'ic_st_atk', tone: 'red', base: 10, inc: 2, r: soft(1.035), cost: 6, q: soft(1.062), max: 99999 },
+    hp:    { name: '체력', icon: 'ui_heart_full', tone: 'green', base: 120, inc: 18, r: soft(1.035), cost: 5, q: soft(1.06), max: 99999 },
+    regen: { name: '체력 회복', icon: 'ic_st_regen', tone: 'teal', base: 2, inc: 0.5, r: soft(1.035), cost: 8, q: soft(1.062), max: 99999, per: '/초' },
+    critC: { name: '치명타 확률', icon: 'ic_st_crit', tone: 'orange', base: 0.05, add: 0.002, cost: 40, q: soft(1.07), max: 225, pct: true },
+    critD: { name: '치명타 피해', icon: 'ic_st_critd', tone: 'purple', base: 1.5, add: 0.01, cost: 25, q: soft(1.04), max: 3000, pct: true },
+    gold:  { name: '골드 획득', icon: 'ic_gold', tone: 'yellow', base: 0, add: 0.01, cost: 60, q: soft(1.08), max: 1000, pct: true, raw: true },
   };
   D.UP_ORDER = ['atk', 'hp', 'regen', 'critC', 'critD', 'gold'];
 
@@ -70,8 +76,8 @@
     },
   };
   D.GEAR_TYPES = ['weapon', 'armor', 'acc'];
-  D.GEAR_EQ_GROWTH = 1.62;
-  D.GEAR_OWN_GROWTH = 1.5;
+  D.GEAR_EQ_GROWTH = soft(1.62);
+  D.GEAR_OWN_GROWTH = soft(1.5);
   D.GEAR_ENH_STEP = 0.12;
   D.MERGE_NEED = 5;
   D.gearGrade = (i) => Math.floor(i / 4);
@@ -264,9 +270,9 @@
 
   // ------------------------------------------------------------ 밸런스 곡선
   D.BAL = {
-    hpBase: 22, hpG: 1.3,        // 몬스터 체력 = hpBase × hpG^(stage-1)
-    atkBase: 2, atkG: 1.17,       // 몬스터 공격력
-    goldBase: 4, goldG: 1.14,      // 처치 골드
+    hpBase: 22, hpG: 1.16,               // 몬스터 체력 = hpBase × hpG^(stage-1)
+    atkBase: 2, atkG: 1.0928,            // 몬스터 공격력
+    goldBase: 4, goldG: soft(1.14),      // 처치 골드
     expBase: 6, expG: 1.085,         // 처치 경험치
     needBase: 40, needG: 1.13,     // 레벨업 필요 경험치
   };
@@ -403,7 +409,7 @@
     { name: '영웅', lv: 170, stage: 140, boss: 'big_demon_void', aura: '255,170,70' },
     { name: '전설의 용사', lv: 230, stage: 175, boss: 'big_demon_frost', aura: '255,90,90' },
   ];
-  D.RANK_MUL = 1.3;
+  D.RANK_MUL = 1.3;                              // (고정 배율은 그대로 — 체감이 줄지 않게)
   D.RANK_GEM = 300;
   D.DUNGEON_ORDER = ['gold', 'stone', 'tower'];
   D.dungeonReward = function (type, lv) {

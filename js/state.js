@@ -333,7 +333,7 @@
   G.weekendKey = () => { const d = new Date(); if (d.getDay() === 0) d.setDate(d.getDate() - 1); return 'wk' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   G.noticeNew = () => D.NOTICES[0].id > (G.S.mail.notice || 0);
   G.petValue = (k, lv) => { const p = D.PETS[k]; return p.base + p.per * ((lv === undefined ? G.S.pets.lv[k] : lv) - 1); };
-  G.petCost = (k) => Math.ceil(G.goldMinutes(4) * Math.pow(1.12, (G.S.pets.lv[k] || 1) - 1));
+  G.petCost = (k) => Math.ceil(G.goldMinutes(4) * Math.pow(1.07, (G.S.pets.lv[k] || 1) - 1));
   /** 다음 승급: 없으면 null */
   G.nextRank = () => (G.S.rank + 1 < D.RANKS.length ? D.RANKS[G.S.rank + 1] : null);
   G.rankReady = () => { const n = G.nextRank(); return !!n && G.S.lv >= n.lv; };
