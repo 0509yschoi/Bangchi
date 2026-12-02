@@ -96,7 +96,7 @@
 
     // 캔버스 피해 숫자에 쓰는 픽셀 폰트를 미리 불러 둔다
     if (document.fonts && document.fonts.load) {
-      ['700 24px Galmuri11', '12px Galmuri11', '20px Galmuri9', '15px Galmuri14', '700 12px Galmuri11', '10px Galmuri9'].forEach((f) => { try { document.fonts.load(f, '가0'); } catch (e) { /* ignore */ } });
+      ['800 13px Pretendard', '500 12px Pretendard'].forEach((f) => { try { document.fonts.load(f, '가0'); } catch (e) { /* ignore */ } });
     }
 
     R.init($('cv'), () => {

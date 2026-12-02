@@ -442,7 +442,7 @@
         '<div class="setrow" style="border:0;padding-bottom:4px">세이브 데이터</div>' +
         '<textarea class="save" id="save-text" placeholder="내보내기를 누르면 세이브 코드가 여기에 표시됩니다. 다른 기기에서는 코드를 붙여넣고 불러오기를 누르세요." spellcheck="false"></textarea>' +
         '<div class="btnrow"><button class="btn gray" data-act="export">내보내기</button><button class="btn gray" data-act="import">불러오기</button><button class="btn red" data-act="reset">초기화</button></div>' +
-        '<p class="credits"><b>크레딧</b> — 캐릭터·던전: 0x72 DungeonTileset II · 아이콘·이펙트: Dungeon Crawl Stone Soup tiles · 효과음·음악: Kenney (모두 CC0) · 글꼴: Galmuri (SIL OFL)</p>';
+        '<p class="credits"><b>크레딧</b> — 캐릭터·던전: 0x72 DungeonTileset II · 아이콘·이펙트: Dungeon Crawl Stone Soup tiles · 효과음·음악: Kenney (모두 CC0) · 글꼴: Pretendard · Galmuri (SIL OFL)</p>';
     };
     UI.modal({ key: 'settings', title: '설정', body: render(), render: () => { const t = $('save-text'), v = t ? t.value : ''; $('mbody').innerHTML = render(); if ($('save-text')) $('save-text').value = v; } });
   }

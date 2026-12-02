@@ -570,15 +570,15 @@
 
   // 피해 숫자 — 픽셀 폰트가 뭉개지지 않도록 화면(기기) 픽셀 좌표에서 정수 배율 크기로 그린다
   const TEXT_STYLE = {
-    dmg: { fam: 'Galmuri11', px: 12, bold: true, fill: '#ffffff', stroke: '#3f2631' },
-    crit: { fam: 'Galmuri11', px: 24, bold: true, fill: '#ffe033', stroke: '#b3200a' },
-    ally: { fam: 'Galmuri9', px: 10, fill: '#d6f1ff', stroke: '#3f2631' },
-    poison: { fam: 'Galmuri9', px: 10, fill: '#b6ff7a', stroke: '#1d4a1a' },
-    gold: { fam: 'Galmuri9', px: 10, fill: '#ffe45c', stroke: '#7a4a00' },
-    hurt: { fam: 'Galmuri9', px: 10, fill: '#ff9c9c', stroke: '#7a1420' },
-    heal: { fam: 'Galmuri11', px: 12, bold: true, fill: '#8dffa8', stroke: '#14602a' },
-    item: { fam: 'Galmuri9', px: 10, fill: '#a8f0ff', stroke: '#14506a' },
-    level: { fam: 'Galmuri11', px: 24, bold: true, fill: '#fff06a', stroke: '#b3200a' },
+    dmg: { px: 13, fill: '#ffffff', stroke: '#000000' },
+    crit: { px: 19, fill: '#ffd93d', stroke: '#5a1400' },
+    ally: { px: 11, fill: '#d6efff', stroke: '#000000' },
+    poison: { px: 11, fill: '#b6ff7a', stroke: '#0c2a08' },
+    gold: { px: 11, fill: '#ffe45c', stroke: '#3a2200' },
+    hurt: { px: 11, fill: '#ff9c9c', stroke: '#3a0610' },
+    heal: { px: 13, fill: '#8dffa8', stroke: '#06300f' },
+    item: { px: 11, fill: '#a8f0ff', stroke: '#06283a' },
+    level: { px: 17, fill: '#ffe46a', stroke: '#5a1400' },
   };
   function drawText(t, s, ox, oy) {
     const st = TEXT_STYLE[t.style] || TEXT_STYLE.dmg;
@@ -588,8 +588,8 @@
     const hop = t.t < 0.16 ? Math.sin(t.t / 0.16 * Math.PI) * (t.style === 'crit' ? 9 : 5) : 0;
     const x = Math.round((t.x + t.vx * p) * s + ox), y = Math.round((t.y - 14 * U.easeOut(p)) * s + oy - hop * dpr);
     ctx.globalAlpha = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
-    ctx.font = (st.bold ? '700 ' : '') + px + 'px ' + st.fam + ', monospace';
-    ctx.lineWidth = Math.max(2, Math.round(px / 6)); ctx.strokeStyle = st.stroke; ctx.lineJoin = 'miter'; ctx.miterLimit = 2;
+    ctx.font = '800 ' + px + 'px Pretendard, sans-serif';
+    ctx.lineWidth = Math.max(2, Math.round(px / 5)); ctx.strokeStyle = st.stroke; ctx.lineJoin = 'round';
     ctx.strokeText(t.str, x, y);
     ctx.fillStyle = st.fill;
     ctx.fillText(t.str, x, y);
