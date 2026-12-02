@@ -122,6 +122,8 @@
   // ------------------------------------------------------------ 몬스터 생성
   function makeMob(key, stage, opt) {
     opt = opt || {};
+    const seen = G.S.seenMobs || (G.S.seenMobs = {});
+    if (!seen[key] && B.fxOn) { seen[key] = 1; if (Object.keys(seen).length > 3) G.emit('newmob', key); }
     const def = D.MOBS[key];
     const sz = frameSize(key + '_idle_f0');
     const scale = opt.scale || 1;
@@ -203,7 +205,6 @@
     const chapterBoss = ch.sub === D.STAGES_PER_CHAPTER;
     if (chapterBoss) {
       let key = ch.boss;
-      if (ch.loop > 0 && ch.theme === 4) key = 'big_demon_frost';
       spawnBoss(key, S.stage, D.CHAPTER_BOSS_HP, D.BOSS_ATK * 1.3, D.MOBS[key].name, 1.45);
     } else {
       const key = ch.mobs[(ch.sub - 1) % ch.mobs.length];

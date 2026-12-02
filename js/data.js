@@ -237,18 +237,41 @@
     big_demon_void: { name: '꽃샘 대마왕', big: true },
     ogre_gold: { name: '황금 골렘', big: true },
     big_demon_frost: { name: '빙결의 군주', big: true },
+    goblin_blue: { name: '파랑 고블린', hp: 1, atk: 1, spd: 42 },
+    tiny_zombie_pink: { name: '분홍 꼬마 좀비', hp: 0.9, atk: 0.9, spd: 46 },
+    imp_green: { name: '풀잎 임프', hp: 0.9, atk: 1.1, spd: 46 },
+    wogol_green: { name: '이끼 워골', hp: 1.2, atk: 1, spd: 40 },
+    chort_orange: { name: '단풍 악마', hp: 1.2, atk: 1.2, spd: 44 },
+    masked_orc_red: { name: '붉은 가면 오크', hp: 1.2, atk: 1.2, spd: 40 },
+    swampy_night: { name: '밤 슬라임', hp: 1.2, atk: 0.9, spd: 34 },
+    goblin_dark: { name: '그림자 고블린', hp: 1, atk: 1.2, spd: 46 },
+    muddy_snow: { name: '눈덩이 괴물', hp: 1.4, atk: 0.8, spd: 30 },
+    goblin_frost: { name: '서리 고블린', hp: 1, atk: 1.1, spd: 42 },
+    orc_shaman_red: { name: '불꽃 주술사', hp: 0.8, atk: 1.3, spd: 36, ranged: 'sting' },
+    wogol_red: { name: '노을 워골', hp: 1.1, atk: 1.2, spd: 42 },
+    swampy_pink: { name: '꽃잎 슬라임', hp: 1.1, atk: 0.9, spd: 36 },
+    necro_void: { name: '꽃그늘 마법사', hp: 0.8, atk: 1.3, spd: 34, ranged: 'dart' },
+    muddy_sand: { name: '모래 괴물', hp: 1.4, atk: 0.9, spd: 30 },
+    chort_gold: { name: '황금 악마', hp: 1.2, atk: 1.3, spd: 44 },
+    big_zombie_gold: { name: '황금 거인', big: true },
+    ogre_void: { name: '숲의 망령왕', big: true },
+    big_demon_red: { name: '불꽃 마왕', big: true },
+    big_zombie_ice: { name: '얼음 거인', big: true },
+    ogre_pink: { name: '푸른 오우거', big: true },
+    big_demon_green: { name: '독안개 마왕', big: true },
   };
 
   // theme: 야외 배경 번호 (render.js 의 SCENES)
   D.CHAPTERS = [
-    { name: '햇살 마을', theme: 0, mobs: ['tiny_zombie', 'goblin', 'imp'], boss: 'big_zombie' },
-    { name: '초록 숲', theme: 1, mobs: ['muddy', 'swampy', 'zombie'], boss: 'ogre' },
-    { name: '단풍 고개', theme: 2, mobs: ['masked_orc', 'orc_warrior', 'orc_shaman'], boss: 'ogre_red' },
-    { name: '달빛 언덕', theme: 6, mobs: ['skelet', 'zombie_dark', 'necromancer'], boss: 'big_zombie_dark' },
-    { name: '눈꽃 마을', theme: 4, mobs: ['ice_zombie', 'skelet_ice', 'wogol'], boss: 'ogre_frost' },
-    { name: '노을 평원', theme: 5, mobs: ['imp', 'chort', 'goblin_red'], boss: 'big_demon' },
-    { name: '벚꽃 언덕', theme: 7, mobs: ['imp_void', 'chort_void', 'wogol_void'], boss: 'big_demon_void' },
-    { name: '황금 사막', theme: 3, mobs: ['skelet_gold', 'orc_gold', 'necro_gold'], boss: 'ogre_gold' },
+    // mobs: 앞의 셋은 처음부터, 넷째는 8스테이지, 다섯째는 14스테이지부터 나온다 / boss2: 두 번째 바퀴부터의 챕터 보스
+    { name: '햇살 마을', theme: 0, mobs: ['tiny_zombie', 'goblin', 'imp', 'goblin_blue', 'tiny_zombie_pink'], boss: 'big_zombie', boss2: 'big_zombie_gold' },
+    { name: '초록 숲', theme: 1, mobs: ['muddy', 'swampy', 'zombie', 'imp_green', 'wogol_green'], boss: 'ogre', boss2: 'ogre_void' },
+    { name: '단풍 고개', theme: 2, mobs: ['masked_orc', 'orc_warrior', 'orc_shaman', 'chort_orange', 'masked_orc_red'], boss: 'ogre_red', boss2: 'big_demon_red' },
+    { name: '달빛 언덕', theme: 6, mobs: ['skelet', 'zombie_dark', 'necromancer', 'swampy_night', 'goblin_dark'], boss: 'big_zombie_dark', boss2: 'ogre_void' },
+    { name: '눈꽃 마을', theme: 4, mobs: ['ice_zombie', 'skelet_ice', 'wogol', 'muddy_snow', 'goblin_frost'], boss: 'ogre_frost', boss2: 'big_demon_frost' },
+    { name: '노을 평원', theme: 5, mobs: ['imp', 'chort', 'goblin_red', 'orc_shaman_red', 'wogol_red'], boss: 'big_demon', boss2: 'big_demon_green' },
+    { name: '벚꽃 언덕', theme: 7, mobs: ['imp_void', 'chort_void', 'wogol_void', 'swampy_pink', 'necro_void'], boss: 'big_demon_void', boss2: 'ogre_pink' },
+    { name: '황금 사막', theme: 3, mobs: ['skelet_gold', 'orc_gold', 'necro_gold', 'muddy_sand', 'chort_gold'], boss: 'ogre_gold', boss2: 'big_zombie_ice' },
   ];
   D.STAGES_PER_CHAPTER = 20;
   D.KILLS_PER_STAGE = 10;
@@ -262,7 +285,9 @@
     return {
       index: ci, no: ci + 1, sub: ((stage - 1) % D.STAGES_PER_CHAPTER) + 1,
       name: base.name + (ROMAN[loop] !== undefined ? ROMAN[loop] : ' ' + (loop + 1)),
-      theme: base.theme, mobs: base.mobs, boss: base.boss, loop,
+      theme: base.theme, loop,
+      mobs: base.mobs.slice(0, ((stage - 1) % D.STAGES_PER_CHAPTER) + 1 >= 14 ? 5 : ((stage - 1) % D.STAGES_PER_CHAPTER) + 1 >= 8 ? 4 : 3),
+      boss: loop % 2 === 1 && base.boss2 ? base.boss2 : base.boss,
     };
   };
   D.stageLabel = function (stage) {

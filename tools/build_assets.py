@@ -189,6 +189,30 @@ VARIANTS = {
     'big_zombie_dark': ('big_zombie', hue_shift(150, 1.1, 0.9)),
     'big_demon_void': ('big_demon', hue_shift(-95, 1.05)),
     'big_demon_frost': ('big_demon', hue_shift(190, 0.9, 1.05)),
+    # 챕터마다 늘어난 몬스터
+    'goblin_blue':    ('goblin', hue_shift(110, 1.0)),
+    'tiny_zombie_pink': ('tiny_zombie', hue_shift(-120, 1.1, 1.05)),
+    'imp_green':      ('imp', hue_shift(110, 1.0)),
+    'wogol_green':    ('wogol', hue_shift(-60, 1.1)),
+    'chort_orange':   ('chort', hue_shift(35, 1.2, 1.05)),
+    'masked_orc_red': ('masked_orc', hue_shift(-90, 1.2)),
+    'swampy_night':   ('swampy', hue_shift(150, 0.9, 0.9)),
+    'goblin_dark':    ('goblin', hue_shift(160, 0.6, 0.8)),
+    'muddy_snow':     ('muddy', colorize((200, 225, 255), 0.7, 1.15)),
+    'goblin_frost':   ('goblin', colorize((140, 200, 255), 0.6, 1.08)),
+    'orc_shaman_red': ('orc_shaman', hue_shift(-100, 1.2)),
+    'wogol_red':      ('wogol', hue_shift(150, 1.2)),
+    'swampy_pink':    ('swampy', hue_shift(-130, 1.1, 1.05)),
+    'necro_void':     ('necromancer', hue_shift(-70, 1.1)),
+    'muddy_sand':     ('muddy', colorize((230, 190, 110), 0.65, 1.1)),
+    'chort_gold':     ('chort', set_hue(44, 1.3, 0.4, 1.1)),
+    # 두 번째 바퀴 챕터 보스
+    'big_zombie_gold': ('big_zombie', set_hue(44, 1.3, 0.4, 1.1)),
+    'ogre_void':      ('ogre', hue_shift(-95, 1.1)),
+    'big_demon_red':  ('big_demon', hue_shift(-25, 1.3)),
+    'big_zombie_ice': ('big_zombie', colorize((150, 200, 255), 0.6, 1.1)),
+    'ogre_pink':      ('ogre', hue_shift(-140, 1.1, 1.05)),
+    'big_demon_green': ('big_demon', hue_shift(110, 1.1)),
 }
 for new, (base, fn) in VARIANTS.items():
     for i in range(4):
