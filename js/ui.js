@@ -103,7 +103,8 @@
   function renderGrow() {
     const s = S(), mult = s.opt.mult || 1;
     let h = '<div class="tabs"><button class="tab' + (UI.sub.grow === 'up' ? ' on' : '') + '" data-act="sub" data-arg="grow:up">능력치</button>' +
-      '<button class="tab' + (UI.sub.grow === 'trait' ? ' on' : '') + '" data-act="sub" data-arg="grow:trait">특성<i class="dot' + (s.tp > 0 ? ' on' : '') + '"></i></button>';
+      '<button class="tab' + (UI.sub.grow === 'trait' ? ' on' : '') + '" data-act="sub" data-arg="grow:trait">특성<i class="dot' + (s.tp > 0 ? ' on' : '') + '"></i></button>' +
+      '<button class="tab' + (UI.sub.grow === 'rb' ? ' on' : '') + '" data-act="sub" data-arg="grow:rb">재소환<i class="dot' + (rebirthReady() ? ' on' : '') + '"></i></button>';
     if (UI.sub.grow === 'up') {
       h += '<span class="gap"></span><div class="chips">';
       MULTS.forEach((m) => { h += '<button class="chip' + (mult === m ? ' on' : '') + '" data-act="mult" data-arg="' + m + '">' + (m === 'max' ? 'MAX' : 'x' + m) + '</button>'; });
@@ -122,6 +123,8 @@
           '</div>';
       });
       h += '<p class="note">버튼을 길게 누르면 연속으로 강화합니다.</p>';
+    } else if (UI.sub.grow === 'rb') {
+      h += renderRebirth();
     } else {
       const used = s.traits.str + s.traits.vit + s.traits.agi + s.traits.luk;
       h += '<div class="head"><p>남은 포인트 <b>' + s.tp + '</b> · 레벨업마다 +1</p>' +
@@ -137,6 +140,29 @@
           '</div>';
       });
     }
+    return h;
+  }
+
+  // ============================================================ 재소환
+  /** 지금 재소환하면 손해가 아닌 때(받을 축복이 지금 가진 만큼 이상)에 알림 점을 띄운다 */
+  function rebirthReady() { const g = G.rebirthGain(); return G.rebirthOpen() && g > 0 && g >= Math.max(5, S().rb.pts * 0.5); }
+  function renderRebirth() {
+    const s = S(), RB = D.REBIRTH, pts = s.rb.pts, gain = G.rebirthGain();
+    const pct = (k, p) => '+' + U.pct(p * RB[k]);
+    let h = '<div class="rbhero"><div class="rbglow">' + spr('knight_m_idle_f0', 3) + '</div>' +
+      '<div class="rbtitle">여신의 축복 <b>' + U.comma(pts) + '</b></div>' +
+      '<p>여신님이 원정대를 다시 불러냅니다.<br>처음부터 다시 걷지만, 축복은 사라지지 않아요.</p></div>';
+    if (!G.rebirthOpen()) {
+      return h + '<div class="row"><div class="rinfo"><div class="rname">아직 재소환할 수 없어요</div><div class="rsub">' + lockText(RB.unlock) + '</div></div></div>';
+    }
+    h += '<div class="statbox rbstat"><div>공격력<b>' + pct('atk', pts) + (gain ? ' <u>▶ ' + pct('atk', pts + gain) + '</u>' : '') + '</b></div>' +
+      '<div>체력<b>' + pct('hp', pts) + (gain ? ' <u>▶ ' + pct('hp', pts + gain) + '</u>' : '') + '</b></div>' +
+      '<div>골드 획득<b>' + pct('gold', pts) + (gain ? ' <u>▶ ' + pct('gold', pts + gain) + '</u>' : '') + '</b></div>' +
+      '<div>이번 원정 최고 스테이지<b>' + D.stageLabel(s.rb.best) + '</b></div>' +
+      '<div>재소환 횟수<b>' + s.rb.n + '회</b></div></div>';
+    h += '<button class="btn gold rbbtn' + (gain > 0 ? '' : ' cant') + '" data-act="rebirth"><small>재소환하고 축복 받기</small><span class="cost">✦ +' + U.comma(gain) + '</span></button>';
+    h += '<p class="note">초기화: 스테이지 · 골드 · 능력치 강화<br>유지: 레벨 · 특성 · 장비 · 스킬 · 동료 · 다이아 · 던전 기록<br>' +
+      (gain > 0 ? '더 멀리 갈수록 받는 축복이 늘어납니다.' : D.stageLabel(RB.unlock + 1) + '보다 멀리 가야 축복을 받을 수 있어요.') + '</p>';
     return h;
   }
 
@@ -429,6 +455,7 @@
       ['치명타 확률', U.pct(C.critC)], ['치명타 피해', U.pct(C.critD)], ['공격 속도', C.aspd.toFixed(2) + '회/초'],
       ['최종 피해', '+' + U.pct(C.final - 1)], ['골드 획득', '+' + U.pct(C.goldMul - 1)], ['경험치 획득', '+' + U.pct(C.expMul - 1)],
       ['최고 스테이지', D.stageLabel(s.maxStage)], ['누적 처치', U.comma(s.cnt.kills)],
+      ['재소환', s.rb.n + '회 · 축복 ' + U.comma(s.rb.pts)],
       ['여신의 손길', U.comma(s.cnt.bless || 0) + '회'], ['총 방치 시간', U.time(s.idle.total)], ['최장 방치 기록', U.time(s.idle.longest)],
     ];
     UI.modal({ key: 'profile', title: '원정대 정보', body: '<div class="statbox">' + rows.map((r) => '<div>' + r[0] + '<b>' + r[1] + '</b></div>').join('') + '</div>', foot: '<button class="btn gray" data-act="rename">이름 바꾸기</button><button class="btn gray" data-act="close">확인</button>' });
@@ -553,7 +580,7 @@
     const s = S();
     if (!G.unlocked(D.NAV.find((n) => n.key === key).unlock)) return false;
     switch (key) {
-      case 'grow': return s.tp > 0;
+      case 'grow': return s.tp > 0 || rebirthReady();
       case 'gear': return D.GEAR_TYPES.some(gearDot);
       case 'skill': {
         const open = G.skillSlotsOpen(), used = s.skills.slots.filter(Boolean).length;
@@ -799,6 +826,26 @@
       G.save();
     },
     journal() { openJournal(); },
+    rebirth() {
+      const gain = G.rebirthGain();
+      if (!G.rebirthOpen()) return fail(lockText(D.REBIRTH.unlock));
+      if (gain <= 0) return fail('더 멀리 가야 축복을 받을 수 있어요');
+      if (B.mode !== 'stage') return fail('전투가 끝난 뒤에 재소환할 수 있어요');
+      UI.modal({ key: 'rebirth', title: '재소환', body: '<div class="rays">' + spr('knight_m_idle_f0', 3) + '</div>' +
+        '<p class="mtext">스테이지 · 골드 · 능력치 강화가 처음으로 돌아갑니다.<br>대신 <b>여신의 축복 +' + U.comma(gain) + '</b>을 받아요.</p>' +
+        '<p class="mtext"><small>레벨 · 특성 · 장비 · 스킬 · 동료 · 다이아는 그대로입니다.</small></p>',
+        foot: '<button class="btn gray" data-act="close">조금 더 갈래요</button><button class="btn gold" data-act="rebirthYes">재소환!</button>' });
+    },
+    rebirthYes() {
+      const s = S(), best = s.rb.best, gain = A.rebirth();
+      if (!gain) return fail('지금은 재소환할 수 없어요');
+      B.init(); UI.closeModal(true); UI.dirty = true; renderNav();
+      sfx('jackpot'); B.levelFx(); B.confetti(70);
+      UI.banner('재소환', 'gold', '여신의 축복 +' + U.comma(gain));
+      G.addLetter({ kind: 'chapter', title: s.rb.n + '번째 재소환', body: '여신님, 또 불러 주셨네요!\n지난번엔 ' + D.stageLabel(best) + '까지 갔었죠.\n이번엔 축복이 ' + U.comma(s.rb.pts) + '개나 있으니까, 훨씬 빨리 갈게요.', sign: '— ' + s.heroName + ' 올림', meta: '여신의 축복 +' + U.comma(gain) });
+      setTimeout(() => G.emit('say', 'hero', U.pick(['다시 처음부터! 근데 몸이 가벼워요!', '축복 받았다! 이번엔 더 멀리!', '여신님이 또 불러 주셨어!'])), 700);
+      G.save();
+    },
     close() { UI.closeModal(); },
     backdrop(arg, el, ev) { if (ev.target === el && !/^(offline|intro|naming|summon)$/.test(UI.modalKey)) UI.closeModal(); },
   };

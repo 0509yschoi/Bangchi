@@ -275,6 +275,10 @@
   D.CHAPTER_BOSS_HP = 26;  // 챕터 보스(챕터 마지막 스테이지)
   D.BOSS_ATK = 5;
   D.STAGE_GEM = 20;
+  // 재소환(환생): 스테이지·골드·능력치 강화를 처음으로 되돌리고 '여신의 축복'을 받는다
+  D.REBIRTH = { unlock: 60, atk: 0.25, hp: 0.25, gold: 0.15 };
+  /** 이번 원정에서 도달한 최고 스테이지 → 받는 축복 수 */
+  D.rebirthGain = (best) => (best <= 60 ? 0 : Math.floor(Math.pow(best - 50, 1.3) / 4));
   D.CHAPTER_GEM = 200;
   D.OFFLINE_MAX = 12 * 3600;
   D.OFFLINE_KILLS_PER_MIN = 18;

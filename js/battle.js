@@ -234,6 +234,7 @@
     G.count('boss');
     const prevTheme = D.chapterOf(S.stage).theme;
     S.stage++;
+    if (S.rb.best < S.stage) S.rb.best = S.stage;
     B.kills = 0;
     B.hero.hp = G.C.hp;
     sfx('clear');

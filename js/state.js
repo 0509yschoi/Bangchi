@@ -15,6 +15,7 @@
       lv: 1, exp: 0, tp: 0, traits: { str: 0, vit: 0, agi: 0, luk: 0 },
       up: { atk: 0, hp: 0, regen: 0, critC: 0, critD: 0, gold: 0 },
       stage: 1, maxStage: 1, autoBoss: true,
+      rb: { n: 0, pts: 0, best: 1 },                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
@@ -69,6 +70,7 @@
     } catch (e) { S = null; }
     const fresh = !S || typeof S !== 'object' || !S.up;
     G.S = fresh ? G.newState() : mergeDefaults(S, G.newState());
+    if (G.S.rb.best < G.S.stage) G.S.rb.best = G.S.stage;
     G.dailyTick();
     G.calc();
     return { fresh: fresh };
@@ -141,6 +143,8 @@
     return { lv, cur: n - a, need: b - a, max: false };
   };
   G.cleared = () => G.S.maxStage - 1;
+  G.rebirthGain = () => D.rebirthGain(G.S.rb.best);
+  G.rebirthOpen = () => G.cleared() >= D.REBIRTH.unlock;
   G.unlocked = (n) => G.cleared() >= n;
   G.buffOn = (k) => G.S.buffs[k] > Date.now();
   G.skillPct = function (key, lv) {
@@ -186,15 +190,17 @@
     const tr = S.traits;
     const hpMul = (1 + eq.armor) * (1 + own.armor + ao.hp) * (1 + tr.vit * D.TRAITS.vit.per);
 
+    const rb = S.rb.pts, RB = D.REBIRTH;
+    C.bless = { atk: rb * RB.atk, hp: rb * RB.hp, gold: rb * RB.gold };
     C.baseAtk = G.upValue('atk');
-    C.atk = C.baseAtk * (1 + eq.weapon) * (1 + own.weapon + skillOwn + ao.atk) * (1 + tr.str * D.TRAITS.str.per) * (G.buffOn('atk') ? 2 : 1);
-    C.hp = G.upValue('hp') * hpMul;
+    C.atk = C.baseAtk * (1 + eq.weapon) * (1 + own.weapon + skillOwn + ao.atk) * (1 + tr.str * D.TRAITS.str.per) * (1 + C.bless.atk) * (G.buffOn('atk') ? 2 : 1);
+    C.hp = G.upValue('hp') * hpMul * (1 + C.bless.hp);
     C.regen = G.upValue('regen') * hpMul;
     C.critC = Math.min(1, G.upValue('critC'));
     C.critD = G.upValue('critD') + ao.critD;
     C.aspd = 1.7 * (1 + Math.min(tr.agi, D.TRAITS.agi.max) * D.TRAITS.agi.per);
     C.final = 1 + eq.acc + ao.final;
-    C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (G.buffOn('gold') ? 2 : 1);
+    C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (G.buffOn('gold') ? 2 : 1);
     C.goldMulBase = C.goldMul / (G.buffOn('gold') ? 2 : 1);
     C.expMul = 1 + tr.luk * D.TRAITS.luk.per;
     C.eq = eq; C.own = own; C.skillOwn = skillOwn; C.allyOwn = ao;
@@ -330,6 +336,17 @@
     G.count('upgrade', b.n);
     G.calc();
     return b.n;
+  };
+  /** 재소환: 스테이지 · 골드 · 능력치 강화만 처음으로. 레벨 · 특성 · 장비 · 스킬 · 동료 · 다이아 · 던전은 그대로 */
+  A.rebirth = function () {
+    const S = G.S, gain = G.rebirthGain();
+    if (!G.rebirthOpen() || gain <= 0) return 0;
+    S.rb.pts += gain; S.rb.n++; S.rb.best = 1;
+    S.stage = 1; S.gold = 0;
+    Object.keys(S.up).forEach((k) => { S.up[k] = 0; });
+    G.calc();
+    G.emit('rebirth', gain);
+    return gain;
   };
   A.trait = function (k, n) {
     const S = G.S, d = D.TRAITS[k];

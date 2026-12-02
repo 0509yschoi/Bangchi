@@ -66,6 +66,11 @@ function bot() {
   const aopen = G.allySlotsOpen();
   const aowned = D.ALLY_ORDER.filter((k) => S.allies.lv[k] > 0).sort((a, b) => D.ALLIES[b].grade - D.ALLIES[a].grade).slice(0, aopen);
   if (aowned.join() !== S.allies.slots.filter(Boolean).join()) { S.allies.slots = [null, null, null]; aowned.forEach((k) => A.allyDeploy(k)); B.syncAllies(); }
+  // 재소환: 받을 축복이 가진 축복의 절반 이상이면 (REBIRTH=1 일 때만)
+  if (process.env.REBIRTH && B.mode === 'stage' && G.rebirthOpen()) {
+    const g = G.rebirthGain();
+    if (g > 0 && g >= Math.max(5, S.rb.pts * 0.5) && A.rebirth()) { B.init(); console.log(`  재소환 ${S.rb.n}회 @${(t / 60).toFixed(0)}분 · 축복 ${S.rb.pts}`); return; }
+  }
   // 보스 재도전
   if (!S.autoBoss && G.C.power > lastFailPower * 1.25) S.autoBoss = true;
   // 던전
