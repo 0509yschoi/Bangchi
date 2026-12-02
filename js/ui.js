@@ -293,6 +293,44 @@
     for (let i = 23; i > g.eq; i--) if (g.own[i]) return true;
     return false;
   }
+  // ============================================================ 챕터 스토리
+  let story = null;
+  function storyFace(who) {
+    if (who === 'hero') return spr(G.heroSkin() + '_idle_f0', 3);
+    if (who === 'goddess') return '<i class="goddess"></i>';
+    if (who === 'boss') return spr(D.chapterOf(S().stage).boss + '_idle_f0', 2);
+    return spr(who + '_idle_f0', 3);
+  }
+  function storyName(who) {
+    if (who === 'hero') return S().heroName;
+    if (who === 'goddess') return '???';
+    if (who === 'boss') return D.MOBS[D.chapterOf(S().stage).boss].name;
+    return D.ALLIES[who] ? D.ALLIES[who].name : '';
+  }
+  function playStory(ci) {
+    const lines = D.STORY[ci];
+    if (!lines || UI.modalKey || B.mode !== 'stage') return;
+    S().story[ci] = 1;
+    story = { lines, i: -1, ci };
+    UI.banner(D.CHAPTERS[ci].name, 'gold', '챕터 ' + (ci + 1));
+    setTimeout(() => storyStep(), 1400);
+  }
+  function storyStep() {
+    if (!story) return;
+    clearTimeout(story.timer);
+    story.i++;
+    const el = $('story');
+    if (story.i >= story.lines.length) { el.classList.remove('on'); story = null; return; }
+    const [who, text] = story.lines[story.i];
+    el.className = 'on' + (who === 'boss' ? ' boss' : who === 'goddess' ? ' goddess' : '');
+    el.querySelector('.sface').innerHTML = storyFace(who);
+    el.querySelector('b').textContent = storyName(who);
+    el.querySelector('p').textContent = text;
+    sfx('page');
+    story.timer = setTimeout(storyStep, 3600);
+  }
+  UI.playStory = playStory;
+
   // ============================================================ 유물
   const relicDot = () => D.RELIC_ORDER.some(A.relicCanUp);
   const relicVal = (k, lv) => '+' + U.pct(D.RELICS[k].per * lv);
@@ -1178,11 +1216,13 @@
       UI.closeModal(true); sfx('confirm'); UI.dirty = true;
       B.emote(B.hero, 'hearts', 1.8);
       G.emit('say', 'hero', first ? name + '! 마음에 들어요, 여신님!' : '오늘부터 저는 ' + name + '! 잘 부탁해요!');
+      if (first && !s.story[0]) setTimeout(() => UI.playStory(0), 2600);
       G.save();
     },
     journal() { openJournal(); },
     attend() { openAttend(); },
     relicSel(k) { openRelic(k); },
+    storyNext() { storyStep(); },
     runeRoll(type) {
       const r = A.runeRoll(type);
       if (!r) return fail(G.unlocked(D.RUNE_UNLOCK) ? '강화석이 부족합니다' : lockText(D.RUNE_UNLOCK));
@@ -1476,6 +1516,7 @@
   // ------------------------------------------------------------ 게임 이벤트
   function bindEvents() {
     let lastCleared = G.cleared();
+    G.on('stage', () => { const ch = D.chapterOf(S().stage); if (ch.loop === 0 && ch.sub === 1 && !S().story[ch.index]) setTimeout(() => playStory(ch.index), 1600); });
     G.on('stageclear', (e) => {
       if (e.chapterBoss) UI.banner('챕터 정복!', 'gold', D.chapterOf(e.stage).name + ' 클리어');
       if (e.chapterBoss && e.first) {

@@ -24,7 +24,8 @@
       auto: { up: false, gear: false },
       skin: { eq: 'knight_m', own: { knight_m: 1 } },
       relic: { lv: {}, n: {} },
-      rune: { weapon: [], armor: [], acc: [] },      // 각인: 칸마다 [{k, g}, {k, g}]                    // 유물 레벨 · 모은 조각
+      rune: { weapon: [], armor: [], acc: [] },
+      story: {},                                     // 본 챕터 스토리      // 각인: 칸마다 [{k, g}, {k, g}]                    // 유물 레벨 · 모은 조각
       rec: { power: 0, combo: 0, hit: 0, gold: 0 },  // 최고 기록 · 누적 골드
       runs: [], runStart: Date.now(),                // 지난 원정(재소환 회차) 기록  // 기사 외형            // 자동 강화 · 자동 합성/장착       // 우편함 · 받은 우편 id · 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
