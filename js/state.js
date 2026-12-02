@@ -29,7 +29,7 @@
       rec: { power: 0, combo: 0, hit: 0, gold: 0 },  // 최고 기록 · 누적 골드
       runs: [], runStart: Date.now(),                // 지난 원정(재소환 회차) 기록  // 기사 외형            // 자동 강화 · 자동 합성/장착       // 우편함 · 받은 우편 id · 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
-      skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true },
+      skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true, preset: 0, presets: [null, null, null] },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
       summon: { gear: 0, skill: 0, ally: 0 },
       dg: { gold: { lv: 0, keys: 2 }, stone: { lv: 0, keys: 2 }, tower: { lv: 0, keys: 0 }, trial: { lv: 0, keys: 0 }, raid: { lv: 0, keys: 3 } },
@@ -514,6 +514,16 @@
     G.count('rune');
     G.calc();
     return S.rune[type];
+  };
+  /** 스킬 프리셋: 바꾸기 전 조합을 지금 칸에 저장하고, 고른 칸의 조합을 불러온다 */
+  A.skillPreset = function (i) {
+    const sk = G.S.skills;
+    if (i === sk.preset) return false;
+    sk.presets[sk.preset] = sk.slots.slice();
+    const next = sk.presets[i];
+    sk.preset = i;
+    if (next) sk.slots = next.map((k) => (k && sk.lv[k] ? k : null));
+    return true;
   };
   A.relicCanUp = (k) => { const S = G.S, lv = S.relic.lv[k] || 0; return lv < D.RELIC_MAX && (S.relic.n[k] || 0) >= D.relicNeed(lv); };
   A.relicUp = function (k) {

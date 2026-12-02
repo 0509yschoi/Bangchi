@@ -445,7 +445,9 @@
   }
   function renderSkill() {
     const s = S(), sk = s.skills, open = G.skillSlotsOpen();
-    let h = '<div class="slotrow"><div class="lbl">장착<br>스킬</div>';
+    let h = '<div class="presets"><span>스킬 조합</span>' + [0, 1, 2].map((i) => '<button class="pset' + (sk.preset === i ? ' on' : '') + '" data-act="preset" data-arg="' + i + '">' + (i + 1) + '</button>').join('') +
+      '<em>번호를 누르면 조합이 바뀌고, 지금 조합은 저절로 저장돼요</em></div>';
+    h += '<div class="slotrow"><div class="lbl">장착<br>스킬</div>';
     for (let i = 0; i < 4; i++) {
       if (i >= open) h += '<div class="eslot locked">' + lockMark(D.SKILL_SLOT_UNLOCK[i]) + '</div>';
       else if (sk.slots[i]) h += '<div class="eslot sk" data-act="skillSel" data-arg="' + sk.slots[i] + '">' + ibox('ic_sk_' + sk.slots[i], 34) + '</div>';
@@ -803,6 +805,7 @@
       const sw = (k, label) => '<div class="setrow">' + label + '<button class="switch' + (o[k] ? ' on' : '') + '" data-act="opt" data-arg="' + k + '"></button></div>';
       const vol = (k, sk, label) => '<div class="setrow vol">' + label + '<input type="range" min="0" max="100" step="5" value="' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '" data-vol="' + k + '"' + (o[sk] ? '' : ' disabled') + '><span class="vnum">' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '</span><button class="switch' + (o[sk] ? ' on' : '') + '" data-act="opt" data-arg="' + sk + '"></button></div>';
       return '<div class="setrow">기사 이름 · ' + esc(S().heroName) + '<button class="btn gray sm" data-act="rename">바꾸기</button></div>' +
+        '<div class="setrow">홈 화면에 추가 (앱처럼 하기)<button class="btn gray sm" data-act="install">방법</button></div>' +
         vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') + sw('guide', '초보 안내 (버튼 짚어 주기)') +
         '<div class="setrow" style="border:0;padding-bottom:4px">세이브 데이터</div>' +
         '<textarea class="save" id="save-text" placeholder="내보내기를 누르면 세이브 코드가 여기에 표시됩니다. 다른 기기에서는 코드를 붙여넣고 불러오기를 누르세요." spellcheck="false"></textarea>' +
@@ -1243,6 +1246,10 @@
     attend() { openAttend(); },
     relicSel(k) { openRelic(k); },
     storyNext() { storyStep(); },
+    preset(i) { if (A.skillPreset(+i)) { sfx('equip'); UI.dirty = true; UI.toast('스킬 조합 ' + (+i + 1) + '번'); } },
+    install() {
+      UI.modal({ key: 'install', title: '홈 화면에 추가', body: '<p class="mtext" style="text-align:left">앱처럼 전체 화면으로 하고 싶다면<br><br><b>안드로이드 (크롬)</b><br>오른쪽 위 ⋮ 메뉴 › <b>홈 화면에 추가</b><br><br><b>아이폰 (사파리)</b><br>아래 공유 버튼 › <b>홈 화면에 추가</b><br><br><small>한 번 열고 나면 인터넷이 없어도 실행돼요.</small></p>', foot: '<button class="btn gray" data-act="close">확인</button>' });
+    },
     journalTab(t) { openJournal(t); sfx('tab'); },
     storyReplay(k) { UI.closeModal(true); playStory(k === 'end' ? 'end' : +k, true); },
     runeRoll(type) {
