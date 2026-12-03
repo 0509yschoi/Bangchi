@@ -541,6 +541,9 @@
       else h += '<div class="eslot empty"></div>';
     }
     h += '</div>';
+    const syn = G.C.syn;
+    h += '<button class="synrow' + (syn.length ? ' on' : '') + '" data-act="synergy"><b>시너지 ' + syn.length + '개</b><span>' +
+      (syn.length ? syn.map((y) => y.name + ' <em>' + y.label + ' +' + U.pct(y.v) + '</em>').join(' · ') : '짝이 맞는 동료를 함께 출전시키면 발동') + '</span><i>목록</i></button>';
     h += '<div class="cgrid">';
     D.ALLY_ORDER.slice().sort((a, b) => (!!al.lv[b] - !!al.lv[a]) || (D.ALLIES[b].grade - D.ALLIES[a].grade)).forEach((key) => {
       const d = D.ALLIES[key], lv = al.lv[key], out = al.slots.indexOf(key) >= 0, st = lv ? D.allyStars(lv) : 0;
@@ -555,6 +558,16 @@
     return h;
   }
 
+  function openSynergy() {
+    const al = S().allies, act = G.C.syn;
+    let h = '<p class="attsub">짝이 함께 출전하면 발동합니다 · 지금 <b>' + act.length + '개</b></p>';
+    D.SYNERGY.forEach((y) => {
+      const on = act.indexOf(y) >= 0;
+      h += '<div class="row syn' + (on ? ' on' : '') + '"><div class="synpair">' + y.need.map((k) => '<span class="' + (al.lv[k] ? (al.slots.indexOf(k) >= 0 ? 'out' : '') : 'none') + '">' + ibox(k + '_idle_f0', 32) + '</span>').join('') + '</div>' +
+        '<div class="rinfo"><div class="rname">' + y.name + (on ? '<span class="lv">발동 중</span>' : '') + '</div><div class="rsub">' + y.need.map((k) => D.ALLIES[k].name).join(' + ') + ' · ' + y.label + ' <b>+' + U.pct(y.v) + '</b></div></div></div>';
+    });
+    UI.modal({ key: 'synergy', title: '동료 시너지', body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' });
+  }
   function openAlly(key) {
     const render = () => {
       const d = D.ALLIES[key], al = S().allies, lv = al.lv[key], out = al.slots.indexOf(key) >= 0, st = lv ? D.allyStars(lv) : 0;
@@ -794,7 +807,7 @@
         const list = D.ACH.map(G.achState).sort((x, y) => (y.ready - x.ready) || (x.done - y.done));
         list.forEach((x) => {
           h += '<div class="row mission' + (x.done ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">' + x.a.name + '<span class="lv">' + Math.min(x.got + 1, x.a.tiers.length) + '단계 / ' + x.a.tiers.length + '</span></div>' +
-            '<div class="rsub">' + U.comma(x.goal) + x.a.unit + '</div>' + prog(Math.min(x.cur, x.goal), x.goal, U.fmt(Math.min(x.cur, x.goal)) + '/' + U.fmt(x.goal)) + '</div>' +
+            '<div class="rsub">' + U.comma(x.goal) + x.a.unit + (x.got < D.NICK_TIER ? ' · ' + D.NICK_TIER + '단계에서 별명' : ' · 별명 ‘' + D.NICK[x.a.k].name + '’') + '</div>' + prog(Math.min(x.cur, x.goal), x.goal, U.fmt(Math.min(x.cur, x.goal)) + '/' + U.fmt(x.goal)) + '</div>' +
             (x.done ? '<button class="btn max">완료</button>' : '<button class="btn' + (x.ready ? ' gold' : ' gray cant') + '" data-act="achClaim" data-arg="' + x.a.k + '">' + cost('ic_gem', x.reward) + '</button>') + '</div>';
         });
         return h;
@@ -812,7 +825,7 @@
   function openProfile() {
     const s = S(), C = G.C;
     const rows = [
-      ['이름', esc(s.heroName)], ['칭호', D.RANKS[s.rank].name],
+      ['이름', esc(s.heroName)], ['별명', G.nickOwned(s.nick) ? D.NICK[s.nick].name : '없음'], ['칭호', D.RANKS[s.rank].name],
       ['레벨', 'Lv.' + s.lv + ' (' + U.fmt(s.exp) + ' / ' + U.fmt(D.expNeed(s.lv)) + ')'],
       ['전투력', U.fmt(C.power)], ['공격력', U.fmt(C.atk)], ['체력', U.fmt(C.hp)], ['체력 회복', U.fmt1(C.regen) + '/초'],
       ['치명타 확률', U.pct(C.critC)], ['치명타 피해', U.pct(C.critD)], ['공격 속도', C.aspd.toFixed(2) + '회/초'],
@@ -827,7 +840,13 @@
       skins += '<button class="skin' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="skin" data-arg="' + sk.k + '">' + ibox(sk.k + '_idle_f0', 40) + '<b>' + sk.name + '</b><span>' + (on ? '착용 중' : own ? '착용하기' : sk.desc) + '</span></button>';
     });
     skins += '</div>';
-    UI.modal({ key: 'profile', title: '원정대 정보', render: () => openProfile(), body: '<p class="attsub">기사 외형</p>' + skins + '<div class="statbox">' + rows.map((r) => '<div>' + r[0] + '<b>' + r[1] + '</b></div>').join('') + '</div>', foot: '<button class="btn gray" data-act="rename">이름 바꾸기</button><button class="btn gold" data-act="records">명예의 전당</button><button class="btn gray" data-act="close">확인</button>' });
+    let nicks = '<p class="attsub">별명 · 하나만 달 수 있어요</p><div class="nicks">';
+    D.ACH.forEach((a) => {
+      const n = D.NICK[a.k], own = G.nickOwned(a.k), on = own && s.nick === a.k;
+      nicks += '<button class="nick' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="nick" data-arg="' + a.k + '"><b>' + n.name + '</b><span>' + (own ? n.label + ' +' + U.pct(n.v) : a.name + ' ' + D.NICK_TIER + '단계') + '</span></button>';
+    });
+    nicks += '</div>';
+    UI.modal({ key: 'profile', title: '원정대 정보', render: () => openProfile(), body: '<p class="attsub">기사 외형</p>' + skins + nicks + '<div class="statbox">' + rows.map((r) => '<div>' + r[0] + '<b>' + r[1] + '</b></div>').join('') + '</div>', foot: '<button class="btn gray" data-act="rename">이름 바꾸기</button><button class="btn gold" data-act="records">명예의 전당</button><button class="btn gray" data-act="close">확인</button>' });
   }
   function openRecords() {
     const s = S(), r = s.rec, now = Date.now();
@@ -890,18 +909,22 @@
   }
   UI.showOffline = function (r, onClaim) {
     if (!(r.gold > 0)) return;
-    UI.offlineClaim = function () { G.gain(r); UI.offlineClaim = null; sfx('reward'); UI.closeModal(true); UI.dirty = true; B.emote(B.hero, 'heart', 1.6); G.emit('say', 'hero', U.pick(B.LINES.back)); if (onClaim) onClaim(); };
+    UI.offlineClaim = function (x2) {
+      if (x2) { if (S().gem < D.OFFLINE_X2) return fail('다이아가 부족합니다'); S().gem -= D.OFFLINE_X2; r = { sec: r.sec, gold: r.gold * 2, exp: r.exp * 2, stone: r.stone * 2 }; UI.toast('방치 보상 2배!', 'good'); }
+      G.gain(r); UI.offlineClaim = null; sfx('reward'); UI.closeModal(true); UI.dirty = true; B.emote(B.hero, 'heart', 1.6); G.emit('say', 'hero', U.pick(B.LINES.back)); if (onClaim) onClaim(); };
     const s = S();
     const meta = '골드 +' + U.fmt(r.gold) + ' · 경험치 +' + U.fmt(r.exp) + (r.stone ? ' · 강화석 +' + r.stone : '');
     const e = G.addLetter({ kind: 'idle', title: U.time(r.sec) + ' 방치', body: idleLetter(r), sign: '— ' + s.heroName + ' 올림', meta });
+    const bonus = G.C.pet.idle + G.C.relic.idle;
     s.journalNew = Math.max(0, s.journalNew - 1);      // 지금 바로 읽으므로 새 편지로 세지 않는다
     UI.modal({ key: 'offline', title: '방치 일지 #' + e.n, noClose: true, silent: true,
       body: '<div class="letters">' + letterHtml({ kind: e.kind, title: e.title, body: e.body, sign: e.sign, t: e.t, n: e.n }) + '</div>' +
         (r.sec >= D.OFFLINE_MAX ? '<p class="mtext"><small>방치 보상은 최대 12시간까지 쌓입니다.</small></p>' : '') +
+        '<p class="offsum">자리 비운 시간 <b>' + U.time(r.sec) + '</b>' + (bonus > 0 ? ' · 방치 보너스 <b>+' + U.pct(bonus) + '</b>' : '') + '</p>' +
         '<div class="rewards"><div class="rw">' + ibox('ic_ingot', 40) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>' +
         '<div class="rw">' + ibox('ic_exp', 42, 2) + '<b>' + U.fmt(r.exp) + '</b><span>경험치</span></div>' +
         (r.stone ? '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>' : '') + '</div>',
-      foot: '<button class="btn gold" data-act="offlineClaim">미안, 고마워! (받기)</button>' });
+      foot: '<button class="btn gray" data-act="offlineClaim">받기</button><button class="btn gold' + (s.gem >= D.OFFLINE_X2 ? '' : ' cant') + '" data-act="offlineX2"><small>2배로 받기</small>' + cost('ic_gem', D.OFFLINE_X2) + '</button>' });
     sfx('welcome');
   };
   const INTRO = '여신님께.\n\n용사로 소환해 놓으시고는\n벌써 사흘째 소식이 없으시네요…\n\n기다리다 지쳐서 저희끼리 먼저 출발합니다.\n가끔이라도 들여다봐 주세요.\n화면을 눌러 주시면 힘이 날 거예요.';
@@ -1228,6 +1251,9 @@
     skillEquip(key) { if (A.skillEquip(key)) { sfx('equip'); UI.dirty = true; refreshModal(); B.react('skill'); } else fail(G.skillSlotsOpen() ? '빈 슬롯이 없습니다. 먼저 스킬을 해제하세요' : '스킬 슬롯이 아직 열리지 않았습니다'); },
     skillUnequip(key) { if (A.skillUnequip(key)) { sfx('cloth'); UI.dirty = true; refreshModal(); } },
     skillUp(key) { if (A.skillLevelUp(key)) { sfx('confirm'); UI.toast(D.SKILLS[key].name + ' Lv.' + S().skills.lv[key], 'good'); UI.dirty = true; refreshModal(); } else fail('같은 스킬이 더 필요합니다'); },
+    synergy() { openSynergy(); },
+    nick(k) { if (!G.nickOwned(k)) return fail('업적 ' + D.NICK_TIER + '단계를 받으면 얻어요'); A.nickSet(k); sfx('equip'); UI.dirty = true; refreshModal(); },
+    offlineX2() { if (UI.offlineClaim) UI.offlineClaim(true); },
     allyDeploy(key) { if (A.allyDeploy(key)) { B.syncAllies(); sfx('equip'); UI.toast(D.ALLIES[key].name + ' 출전!', 'good'); UI.dirty = true; refreshModal(); setTimeout(() => G.emit('say', key, D.ALLIES[key].talk.hi), 250); } else fail(G.allySlotsOpen() ? '빈 자리가 없습니다. 먼저 동료를 쉬게 하세요' : lockText(D.ALLY_SLOT_UNLOCK[0])); },
     allyRecall(key) { if (A.allyRecall(key)) { B.syncAllies(); sfx('cloth'); UI.dirty = true; refreshModal(); } },
     allyUp(key) {
@@ -1387,6 +1413,7 @@
       const a = D.ACH.find((x) => x.k === k), r = A.claimAch(k);
       if (!r) return fail('아직 목표에 닿지 않았어요');
       sfx('achieve'); bump('cur-gem'); UI.toast('업적 달성 · ' + a.name + ' · 다이아 +' + U.comma(r), 'good');
+      if (S().ach[k] === D.NICK_TIER) { UI.toast('별명 획득 · ' + D.NICK[k].name + ', 'good'); if (!S().nick) A.nickSet(k); }
       refreshModal(); updateDots(); B.react('quest');
     },
     shopBuy(k) {

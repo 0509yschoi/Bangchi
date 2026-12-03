@@ -197,3 +197,25 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
 .gpip.none { border-color: #3a4250; } .gpip.none small { color: #737b88; }
 .gpip.low { box-shadow: 0 0 0 1px #ffd76a88; }
 @media (max-width: 350px) { .gsetinfo i { display: none; } .gpip { width: 38px; } }
+
+/* ------------------------------------------------------------ 동료 시너지 · 별명 · 방치 보상 */
+.synrow { display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 8px; padding: 8px 10px; text-align: left; border: 1px solid #434b59; border-radius: 4px; background: linear-gradient(110deg, #232934, #171c25); color: #aeb6c3; }
+.synrow.on { border-color: #6c8f72; box-shadow: inset 3px 0 0 #7fd08a; }
+.synrow b { flex: none; font: 800 13px/18px var(--font); color: #f2f1ed; }
+.synrow span { flex: 1; min-width: 0; font: 500 12px/17px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.synrow em { font-style: normal; font-weight: 800; color: #9ae093; }
+.synrow i { flex: none; font: 800 12px/22px var(--font); font-style: normal; padding: 0 8px; border: 1px solid #667389; border-radius: 4px; color: #dfe4ed; }
+.row.syn { min-height: 56px; }
+.row.syn.on { border-color: #6c8f72; }
+.synpair { display: flex; gap: 2px; flex: none; }
+.synpair span { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid #4c5665; border-radius: 4px; background: #0f141c; }
+.synpair span.out { border-color: #7fd08a; }
+.synpair span.none { opacity: .35; filter: grayscale(1); }
+.nicks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.nick { min-width: 0; padding: 6px 4px; border: 1px solid #434b59; border-radius: 4px; background: #171c25; text-align: center; }
+.nick b { display: block; font: 800 12px/16px var(--font); color: #f2f1ed; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nick span { display: block; font: 500 10px/14px var(--font); color: #9ae093; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nick.on { border-color: #d6bd83; background: linear-gradient(#5d5137, #302b22); }
+.nick.locked b { color: #737b88; } .nick.locked span { color: #737b88; }
+.offsum { margin: 8px 0 2px; text-align: center; font: 500 12px/18px var(--font); color: #aeb6c3; }
+.offsum b { color: #ffe09a; }

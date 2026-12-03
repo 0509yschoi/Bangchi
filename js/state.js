@@ -17,6 +17,7 @@
       stage: 1, maxStage: 1, autoBoss: true,
       rb: { n: 0, pts: 0, best: 1 },
       hq: {},
+      nick: '',
       att: { n: 0, last: '' },
       ach: {},
       col: {},
@@ -222,6 +223,11 @@
     D.HQ_ORDER.forEach((k) => { hq[D.HQ[k].bonus] = D.HQ[k].per * (S.hq[k] || 0); });
     C.hq = hq;
     rel.atk += hq.atk; rel.hp += hq.hp; rel.boss += hq.boss; rel.skill += hq.skill; rel.idle += hq.idle;
+    C.syn = G.synActive();
+    C.syn.forEach((y) => { rel[y.bonus] += y.v; });
+    let nickExp = 0;
+    const nk = G.nickOwned(S.nick) ? D.NICK[S.nick] : null;
+    if (nk) { if (nk.bonus === 'exp') nickExp = nk.v; else rel[nk.bonus] += nk.v; }
     const sg = G.setGrade();
     C.set = { grade: sg, bonus: sg >= 0 ? D.SET_BONUS[sg] : 0 };
     rel.atk += C.set.bonus; rel.hp += C.set.bonus;
@@ -245,7 +251,7 @@
     C.final = 1 + eq.acc + ao.final;
     C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (1 + colB.gold) * (1 + pet.gold) * (1 + rel.gold) * (G.event().gold || 1) * (G.buffOn('gold') ? 2 : 1);
     C.goldMulBase = C.goldMul / (G.buffOn('gold') ? 2 : 1);
-    C.expMul = (1 + tr.luk * D.TRAITS.luk.per) * (1 + pet.exp) * (1 + hq.exp) * (G.event().exp || 1);
+    C.expMul = (1 + tr.luk * D.TRAITS.luk.per) * (1 + pet.exp) * (1 + hq.exp + nickExp) * (G.event().exp || 1);
     C.eq = eq; C.own = own; C.skillOwn = skillOwn; C.allyOwn = ao;
     C.power = C.atk * C.final * (1 + C.critC * (C.critD - 1)) * C.aspd + C.hp * 0.25;
     if (S.rec && C.power > S.rec.power) S.rec.power = C.power;
@@ -443,6 +449,16 @@
   /** 원정대 본부 시설 강화 */
   /** 세트 등급: 장착한 세 부위 중 가장 낮은 등급 (하나라도 비면 -1) */
   G.setGrade = () => D.GEAR_TYPES.reduce((m, t) => { const e = G.S.gear[t].eq; return Math.min(m, e >= 0 ? D.gearGrade(e) : -1); }, 9);
+  /** 지금 발동 중인 동료 시너지 목록 */
+  G.synActive = () => { const sl = G.S.allies.slots; return D.SYNERGY.filter((y) => y.need.every((k) => sl.indexOf(k) >= 0)); };
+  G.nickOwned = (k) => !!D.NICK[k] && (G.S.ach[k] || 0) >= D.NICK_TIER;
+  A.nickSet = function (k) {
+    const S = G.S;
+    if (k && !G.nickOwned(k)) return false;
+    S.nick = S.nick === k ? '' : k;
+    G.calc();
+    return true;
+  };
   G.hqOpen = () => G.unlocked(D.HQ_UNLOCK);
   G.hqLevel = () => D.HQ_ORDER.reduce((a, k) => a + (G.S.hq[k] || 0), 0);
   A.hqUp = function (k) {
@@ -754,6 +770,7 @@
       if (!al.slots[i]) {
         al.slots[i] = key;
         G.count('allyDeploy');
+        G.calc();
         return true;
       }
     }
@@ -763,6 +780,7 @@
     const al = G.S.allies, cur = al.slots.indexOf(key);
     if (cur < 0) return false;
     al.slots[cur] = null;
+    G.calc();
     return true;
   };
 

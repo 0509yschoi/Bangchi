@@ -139,6 +139,16 @@
       talk: { hi: '아리아, 여신님의 부름에 응했습니다!!', up: '여신님의 은총이… 온몸에…!', idle: ['여신님의 뜻대로!', '여신님이 보고 계신다… 흐흐흐.', '오늘의 승리도 여신님께!', '여신님 험담하는 자, 용서 못 한다!'] } },
   };
   D.ALLY_ORDER = ['elf_f', 'lizard_m', 'wizzard_m', 'elf_m', 'wizzard_f', 'lizard_f', 'knight_f'];
+  // 동료 시너지: 짝이 함께 출전하면 발동
+  D.SYNERGY = [
+    { k: 'elves', name: '엘프 남매', need: ['elf_f', 'elf_m'], bonus: 'aspd', label: '공격 속도', v: 0.05 },
+    { k: 'lizards', name: '도마뱀 일족', need: ['lizard_m', 'lizard_f'], bonus: 'hp', label: '체력', v: 0.12 },
+    { k: 'mages', name: '마법 학회', need: ['wizzard_m', 'wizzard_f'], bonus: 'skill', label: '스킬 피해', v: 0.15 },
+    { k: 'light', name: '빛과 그림자', need: ['knight_f', 'elf_m'], bonus: 'boss', label: '보스 피해', v: 0.15 },
+    { k: 'family', name: '막내와 할아버지', need: ['elf_f', 'wizzard_m'], bonus: 'gold', label: '골드 획득', v: 0.1 },
+    { k: 'venom', name: '독과 얼음', need: ['lizard_f', 'wizzard_f'], bonus: 'ally', label: '동료 피해', v: 0.15 },
+    { k: 'shield', name: '여신의 방패', need: ['knight_f', 'lizard_m'], bonus: 'atk', label: '공격력', v: 0.1 },
+  ];
   D.ALLY_LV_STEP = 0.1;
   D.ALLY_MAX_LV = 50;
   // 동료 필살기: ★1(Lv.5)부터, cd초마다 자동. pct = 동료 피해 배율에 곱한다
@@ -439,6 +449,7 @@
   D.HQ_UNLOCK = 30; D.HQ_MAX = 50; D.HQ_Q = 1.45;
   D.hqCost = (k, lv) => Math.ceil(D.HQ[k].cost * Math.pow(D.HQ_Q, lv) / 1000) * 1000;
   D.NOTICES = [
+    { id: 13, title: '별명 · 동료 시너지 · 방치 보상 2배', body: '업적을 3단계까지 받으면 별명을 얻습니다. 프로필에서 하나를 달면 작은 보너스!\n짝이 맞는 동료를 함께 출전시키면 시너지가 발동합니다(동료 탭).\n돌아왔을 때 다이아 100으로 방치 보상을 2배로 받을 수 있어요.' },
     { id: 12, title: '장비 세트 효과', body: '무기 · 방어구 · 장신구를 같은 등급 이상으로 맞춰 장착하면 공격력 · 체력이 오릅니다.\n장비 탭에서 지금 세트 등급을 확인하세요.' },
     { id: 11, title: '보스 러시', body: '던전 탭에 주간 도전 보스 러시가 열렸습니다(스테이지 3-10 클리어 후).\n60초 안에 점점 강해지는 보스를 연달아 쓰러뜨리고, 이번 주 최고 기록 단계마다 다이아와 강화석을 받으세요.' },
     { id: 10, title: '원정대 본부', body: '성장 탭 › 본부에서 골드로 훈련장 · 의무실 같은 시설을 키우세요.\n본부는 재소환해도 그대로 남습니다.' },
@@ -464,6 +475,20 @@
     { k: 'att', name: '성실한 여신님', unit: '일 출석', get: (S) => S.att.n, tiers: [3, 7, 14, 30, 60, 100] },
     { k: 'rb', name: '다시 만난 원정대', unit: '번 재소환', get: (S) => S.rb.n, tiers: [1, 3, 5, 10, 20] },
   ];
+  // 별명: 업적을 NICK_TIER 단계까지 받으면 얻는다. 하나만 달 수 있고, 단 별명의 보너스만 적용
+  D.NICK_TIER = 3;
+  D.NICK = {
+    kills: { name: '몬스터 사냥꾼', bonus: 'atk', label: '공격력', v: 0.05 },
+    boss: { name: '보스 킬러', bonus: 'boss', label: '보스 피해', v: 0.1 },
+    stage: { name: '길 위의 기사', bonus: 'gold', label: '골드 획득', v: 0.08 },
+    lv: { name: '단련된 기사', bonus: 'exp', label: '경험치', v: 0.08 },
+    summon: { name: '소환 중독', bonus: 'idle', label: '방치 보상', v: 0.08 },
+    upgrade: { name: '노력파', bonus: 'hp', label: '체력', v: 0.05 },
+    bless: { name: '여신의 총아', bonus: 'skill', label: '스킬 피해', v: 0.1 },
+    att: { name: '개근상', bonus: 'aspd', label: '공격 속도', v: 0.03 },
+    rb: { name: '돌아온 용사', bonus: 'ally', label: '동료 피해', v: 0.1 },
+  };
+  D.OFFLINE_X2 = 100;                              // 방치 보상 2배에 드는 다이아
   D.ACH_REWARD = [50, 100, 150, 200, 300, 400, 500, 700];
   // 상점: 하루 구매 한도는 일일 미션과 함께 자정에 초기화
   //   cost.gem = 다이아 / cost.goldMin = 지금 스테이지 기준 '방치 n분어치' 골드
