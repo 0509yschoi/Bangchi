@@ -601,7 +601,7 @@
   function openAlly(key) {
     const render = () => {
       const d = D.ALLIES[key], al = S().allies, lv = al.lv[key], out = al.slots.indexOf(key) >= 0, st = lv ? D.allyStars(lv) : 0;
-      let body = '<div class="idetail">' + allyCell(key, { cls: 'lg', box: 44, forceOwn: true }) + '<div><h4 class="gname g' + d.grade + '">' + d.name + (lv ? ' Lv.' + lv : '') + '</h4><p>' + gtag(d.grade) + ' ' + d.title + ' ' + d.char + '</p></div></div>' +
+      let body = '<div class="idetail">' + allyCell(key, { cls: 'lg', box: 44, forceOwn: true }) + '<div><h4 class="gname g' + d.grade + '">' + d.name + (lv ? ' Lv.' + lv : '') + '</h4><p>' + gtag(d.grade) + ' ' + d.title + ' ' + d.char + '</p><p class="habit">버릇: ' + D.ALLY_HABIT[key] + '</p></div></div>' +
         '<div class="statbox"><div>피해<b>' + U.pct(G.allyPct(key, Math.max(1, lv))) + ' / ' + d.interval + '초</b></div>' +
         '<div>보유 ' + D.ALLY_OWN_LABEL[d.own.k] + '<b>+' + U.pct(d.own.v * Math.max(1, lv)) + '</b></div>' +
         '<div>필살기: ' + D.ALLY_ULT[key].name + '<b>' + (st ? D.ALLY_ULT[key].cd + '초마다' : '★1(Lv.5)부터') + '</b></div>' +
@@ -641,6 +641,7 @@
       const p = D.PETS[k], lv = s.pets.lv[k], locked = !G.unlocked(p.unlock), max = lv >= D.PET_MAX_LV;
       h += '<div class="row acard' + (lv ? '' : ' locked') + '"><div class="slot t-' + ({ gold: 'yellow', hp: 'green', idle: 'orange', exp: 'blue', atk: 'red', critD: 'purple' }[p.bonus]) + '">' + ibox(G.petSprite(k), 40, 2) + '</div>' +
         '<div class="rinfo"><div class="rname">' + p.name + (lv ? '<span class="lv">Lv.' + lv + '</span>' : '') + '<small>' + p.kind + '</small></div>' +
+        '<div class="rsub habit">' + D.PET_HABIT[k] + '</div>' +
         '<div class="rsub">' + (lv ? petBonus(k) + (max ? '' : ' <u>▶ +' + U.pct(G.petValue(k, lv + 1)) + '</u>') : locked ? lockText(p.unlock) : petBonus(k, 1) + ' (레벨마다 +' + U.pct(p.per) + ')') + '</div></div>';
       if (!lv) h += '<button class="btn' + (locked ? ' max' : cant('gem', p.gem)) + '" data-act="petAdopt" data-arg="' + k + '"' + (p.gem ? need('gem', p.gem) : '') + '>' + (locked ? '잠김' : p.gem ? '<small>데려오기</small>' + cost('ic_gem', p.gem) : '<small>데려오기</small>무료') + '</button>';
       else {

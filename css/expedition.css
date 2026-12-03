@@ -311,3 +311,5 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
 .dcard p .pity { color: #ffd66b; font-weight: 600; }
 .gsum .pity { color: #ffd66b; font-weight: 600; }
 #btn-cheer em { color: #ffb0c0; }
+.habit { color: #9fb2d0; font: 500 11.5px/16px var(--font); }
+.idetail p.habit { margin-top: 2px; }

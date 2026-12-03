@@ -544,7 +544,57 @@
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
     }
-    spr(G.allySkin(a.key) + (run ? '_run_f' : '_idle_f') + fi, a.x - rec * 1.5, a.y, 1, false, 1, false, -rec * 0.1, 1 + rec * 0.08, 1 - rec * 0.06);
+    // 버릇: 동료마다 가끔 하는 짓이 하나씩 있다 (보는 재미만)
+    const hb = a.hb || (a.hb = { cd: 4 + Math.random() * 6, t: -1, lt: B.t });
+    const hdt = Math.max(0, Math.min(0.1, B.t - hb.lt)); hb.lt = B.t;
+    if (hb.t >= 0) { hb.t += hdt; if (hb.t >= 1.4) hb.t = -1; } else if (!a.leaving) { hb.cd -= hdt; if (hb.cd <= 0) { hb.t = 0; hb.cd = 7 + Math.random() * 7; } }
+    const u = hb.t >= 0 && !a.leaving ? hb.t / 1.4 : -1, bell = u >= 0 ? Math.sin(u * 3.14) : 0, k = a.key;
+    let rot = -rec * 0.1, flip = false, alpha = 1, dx = 0;
+    if (u >= 0) {
+      if (k === 'elf_f') { rot += Math.sin(Math.min(1, u * 2.2) * 3.14) * 0.45; dx = Math.sin(Math.min(1, u * 2.2) * 3.14) * 3; }      // 발이 걸려 기우뚱
+      else if (k === 'wizzard_m') rot -= bell * 0.22;                 // 허리를 편다
+      else if (k === 'elf_m') alpha = 1 - bell * 0.85;                // 스르륵 숨었다 나타난다
+      else if (k === 'wizzard_f') flip = u > 0.15 && u < 0.8;         // 여신님 쪽을 힐끗 본다
+      else if (k === 'knight_f') {                                    // 기도: 위에서 빛이 내린다
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = 'rgba(255,240,170,' + (bell * 0.35) + ')'; ctx.fillRect(Math.round(a.x) - 5, Math.round(a.y) - 60, 10, 60);
+        ctx.fillStyle = 'rgba(255,250,210,' + (bell * 0.4) + ')'; ctx.fillRect(Math.round(a.x) - 2, Math.round(a.y) - 60, 4, 60);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    }
+    spr(G.allySkin(a.key) + (run ? '_run_f' : '_idle_f') + fi, a.x - rec * 1.5 + dx, a.y, 1, flip, alpha, false, rot, 1 + rec * 0.08, 1 - rec * 0.06);
+    if (u >= 0) {
+      const ax = Math.round(a.x), ay = Math.round(a.y);
+      ctx.globalAlpha = Math.min(1, bell * 3);
+      if (k === 'lizard_m') {
+        // 고기를 꺼내 우물우물
+        const my = ay - 13 + (Math.floor(u * 12) % 2);
+        ctx.fillStyle = '#2a1408'; ctx.fillRect(ax + 5, my - 1, 7, 6); ctx.fillRect(ax + 11, my + 1, 4, 2);
+        ctx.fillStyle = '#c8552e'; ctx.fillRect(ax + 6, my, 5, 4); ctx.fillStyle = '#e88a52'; ctx.fillRect(ax + 7, my, 2, 1);
+        ctx.fillStyle = '#f4ead8'; ctx.fillRect(ax + 11, my + 1, 3, 1); ctx.fillRect(ax + 13, my, 1, 3);
+      } else if (k === 'lizard_f') {
+        // 보라색 버섯을 한 입, 보글보글
+        const my = ay - 14;
+        ctx.fillStyle = '#1c0f2a'; ctx.fillRect(ax + 5, my - 1, 7, 4); ctx.fillRect(ax + 7, my + 3, 3, 3);
+        ctx.fillStyle = '#a45ae0'; ctx.fillRect(ax + 6, my, 5, 2); ctx.fillStyle = '#e6c8ff'; ctx.fillRect(ax + 7, my, 1, 1); ctx.fillRect(ax + 9, my + 1, 1, 1);
+        ctx.fillStyle = '#f0e6d0'; ctx.fillRect(ax + 8, my + 2, 1, 3);
+        ctx.fillStyle = '#c88cff';
+        for (let i = 0; i < 3; i++) { const v = (u * 2 + i * 0.33) % 1; ctx.fillRect(ax - 2 + i * 3, Math.round(ay - 24 - v * 8), 1 + (i % 2), 1 + (i % 2)); }
+      } else if (k === 'wizzard_m') {
+        // 우두둑
+        ctx.fillStyle = '#fff2a0'; const sx = ax - 8, sy = ay - 10 - Math.round(bell * 3);
+        ctx.fillRect(sx - 2, sy, 5, 1); ctx.fillRect(sx, sy - 2, 1, 5);
+      } else if (k === 'wizzard_f' && flip) {
+        // 볼이 발그레
+        ctx.fillStyle = '#ff8fa8'; ctx.fillRect(ax - 4, ay - 12, 2, 1);
+      } else if (k === 'elf_f' && u < 0.5) {
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(ax - 5, ay - 24 - Math.round(u * 8), 1, 2); ctx.fillRect(ax - 7, ay - 22 - Math.round(u * 8), 1, 2);      // 땀
+      } else if (k === 'knight_f') {
+        ctx.fillStyle = '#fff6c0';
+        for (let i = 0; i < 3; i++) { const v = (u * 1.5 + i * 0.33) % 1; ctx.fillRect(ax - 6 + i * 6, Math.round(ay - 8 - v * 22), 1, 1); }
+      }
+      ctx.globalAlpha = 1;
+    }
     drawEmote(a.emote, a.x, a.y - 29);
   }
 

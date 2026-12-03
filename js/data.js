@@ -474,6 +474,9 @@
     angelpig: { name: '천사꿀', kind: '천사 돼지', bonus: 'critD', label: '치명타 피해', base: 0.3, per: 0.06, gem: 6000, unlock: 80, talk: '꿀~ (후광 반짝)' },
   };
   D.PET_ORDER = ['quokka', 'sheep', 'hog', 'frog', 'firebat', 'angelpig'];
+  // 버릇: 전투 화면에서 가끔 하는 짓 (보는 재미만, 능력치와 무관)
+  D.PET_HABIT = { quokka: '떨어진 골드를 주우러 달려가요', sheep: '신이 나면 높이 뛰어요', hog: '싸움이 길어지면 졸아요', frog: '걷지 않고 폴짝폴짝 뛰어요', firebat: '적에게 불똥을 쏴요', angelpig: '후광이 반짝이며 떠올라요' };
+  D.ALLY_HABIT = { elf_f: '가끔 발이 걸려 넘어질 뻔해요', lizard_m: '틈만 나면 고기를 꺼내 먹어요', wizzard_m: '가끔 허리를 펴요', elf_m: '말없이 숨었다가 나타나요', wizzard_f: '여신님 쪽을 힐끗 봐요', lizard_f: '보라색 버섯을 먹어요', knight_f: '틈틈이 기도해요' };
   D.PET_MAX_LV = 50;
   // 펫 장식: 이 레벨마다 하나씩 더해진다
   D.PET_LOOK_LV = [10, 25, 40];
