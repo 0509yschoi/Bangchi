@@ -139,6 +139,16 @@
   D.ALLY_ORDER = ['elf_f', 'lizard_m', 'wizzard_m', 'elf_m', 'wizzard_f', 'lizard_f', 'knight_f'];
   D.ALLY_LV_STEP = 0.1;
   D.ALLY_MAX_LV = 50;
+  // 동료 필살기: ★1(Lv.5)부터, cd초마다 자동. pct = 동료 피해 배율에 곱한다
+  D.ALLY_ULT = {
+    elf_f: { name: '화살비', cd: 14, pct: 6 },
+    lizard_m: { name: '대지 강타', cd: 16, pct: 9 },
+    wizzard_m: { name: '작은 유성', cd: 18, pct: 8 },
+    elf_m: { name: '그림자 일격', cd: 12, pct: 14 },
+    wizzard_f: { name: '얼음 폭풍', cd: 20, pct: 6 },
+    lizard_f: { name: '맹독 안개', cd: 18, pct: 1.2 },
+    knight_f: { name: '성광', cd: 22, pct: 8 },
+  };
   // 동료 각성: 이 레벨마다 별이 하나씩 (별마다 피해 +10%, 오라 색이 바뀐다)
   D.ALLY_STAR_LV = [5, 10, 20, 30, 40];
   D.ALLY_STAR_AURA = ['120,255,150', '110,190,255', '200,130,255', '255,210,90', '255,90,90'];

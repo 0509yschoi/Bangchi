@@ -717,6 +717,49 @@
     return pts;
   }
 
+  // ------------------------------------------------------------ 동료 필살기
+  function allyUlt(a, ult) {
+    const pct = G.allyPct(a.key) * ult.pct, list = aliveMobs().filter(onScreen), h = B.hero;
+    if (!list.length) return;
+    emote(a, 'exclamations', 1); B.text(a.x, a.y - 30, ult.name + '!', 'item');
+    G.emit('allyult', a.key, ult.name);
+    const hit = (m, mul, col) => { if (m.state !== 'dead') hurtMob(m, heroDamage(pct * (mul || 1)), { style: 'ally', color: col || '#fff' }); };
+    switch (a.key) {
+      case 'elf_f':   // 화살비: 화면의 적들에게 화살이 쏟아진다
+        for (let i = 0; i < 10; i++) after(i * 0.06, () => { const m = U.pick(aliveMobs().filter(onScreen)); if (!m) return; const c = mobCenter(m);
+          B.projs.push({ side: 'hero', frames: ['fx_parrow'], x: c[0] - 30, y: c[1] - 70, target: m, tx: c[0], ty: c[1], speed: 320, scale: 0.7, rotate: true, t: 0, onHit: (x, y, mm) => { if (mm) hit(mm, 0.3, '#c8ff9a'); } }); });
+        sfx('shoot'); break;
+      case 'lizard_m':   // 대지 강타: 충격파 + 잠깐 기절
+        fx({ k: 'ring', x: h.x + 20, y: h.y - 2, r0: 6, r1: 70, life: 0.5, color: '#e0b070' }); B.shake = Math.max(B.shake, 0.3);
+        list.forEach((m) => { hit(m, 1, '#ffd9a0'); if (!m.boss) m.freezeT = Math.max(m.freezeT, 0.8); }); sfx('land'); break;
+      case 'wizzard_m': {   // 작은 유성
+        const m = list[0], tx = m.x, ty = m.y - 2;
+        fx({ k: 'meteor', x: tx - 60, y: ty - 100, tx, ty, life: 0.3 });
+        after(0.3, () => { fx({ k: 'spr', frames: ['fx_fcloud0', 'fx_fcloud1', 'fx_fcloud2'], x: tx, y: ty - 8, scale: 1.4, life: 0.4, fps: 9, add: true }); B.shake = Math.max(B.shake, 0.2);
+          aliveMobs().forEach((o) => { if (Math.abs(o.x - tx) < 36) hit(o, 1, '#ff9a3c'); }); sfx('fire'); });
+        break;
+      }
+      case 'elf_m': {   // 그림자 일격: 가장 강한 적 하나를 크게
+        const m = list.reduce((x, y) => (y.hp > x.hp ? y : x)), c = mobCenter(m);
+        fx({ k: 'slash', x: c[0], y: c[1], life: 0.25, big: true, color: '#c9a0ff' }); fx({ k: 'spr', frames: ['fx_burst_m'], x: c[0], y: c[1], scale: 1.4, life: 0.3, add: true, fade: true });
+        hit(m, 1, '#c9a0ff'); B.hitStop = 0.05; sfx('crit'); break;
+      }
+      case 'wizzard_f':   // 얼음 폭풍: 모두 얼린다
+        list.forEach((m) => { const c = mobCenter(m); fx({ k: 'spr', frames: ['fx_frost0', 'fx_frost1'], x: c[0], y: c[1], scale: 1.2, life: 0.4, fps: 6, add: true }); hit(m, 1, '#bdf1ff'); if (m.state !== 'dead') m.freezeT = Math.max(m.freezeT, m.boss ? 1 : 2.5); });
+        B.flash = Math.max(B.flash, 0.1); sfx('ice'); break;
+      case 'lizard_f': {   // 맹독 안개: 넓은 독구름이 계속 피해
+        const cx = list[0].x + 10;
+        fx({ k: 'cloud', frames: ['fx_pcloud0', 'fx_pcloud1', 'fx_pcloud2'], x: cx, y: HERO_Y - 6, life: 4.2, radius: 50 });
+        for (let i = 0; i < 8; i++) after(0.3 + i * 0.5, () => aliveMobs().forEach((m) => { if (Math.abs(m.x - cx) < 50) hurtMob(m, heroDamage(pct), { style: 'poison', color: '#8cff6a', noSpark: true, quiet: true }); }));
+        sfx('wind'); break;
+      }
+      case 'knight_f':   // 성광: 기사 회복 + 빛줄기
+        fx({ k: 'beam', x: h.x + 6, y: h.y - 12, life: 0.5 }); fx({ k: 'pillar', x: h.x, y: h.y, life: 0.5 });
+        h.hp = Math.min(G.C.hp, h.hp + G.C.hp * 0.25); B.text(h.x, h.y - 30, '+' + U.fmt(G.C.hp * 0.25), 'heal');
+        after(0.1, () => list.forEach((m) => hit(m, 1, '#fff2b0'))); sfx('zap'); break;
+    }
+  }
+
   // ------------------------------------------------------------ 동료 공격
   function allyShoot(a, target) {
     const def = a.def, tc = mobCenter(target);
@@ -905,6 +948,12 @@
       if (a.t <= 0 && h.state !== 'dead' && front && front.x < B.viewW - 2) {
         allyShoot(a, front);
         a.t = a.def.interval;
+      }
+      // 필살기
+      const ult = D.ALLY_ULT[a.key];
+      if (ult && D.allyStars(G.S.allies.lv[a.key] || 0) >= 1 && h.state !== 'dead') {
+        a.ultT = (a.ultT === undefined ? ult.cd * 0.5 : a.ultT) - dt;
+        if (a.ultT <= 0 && front && onScreen(front)) { a.ultT = ult.cd; allyUlt(a, ult); }
       }
     }
 

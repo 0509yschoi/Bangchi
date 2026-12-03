@@ -863,3 +863,9 @@ b, strong { font-weight: 700; }
 .presets em { flex: 1; min-width: 0; margin-left: 6px; font: 10px/12px var(--px9); color: var(--dim); }
 .pset { width: 28px; height: 26px; font: 12px var(--px11); color: var(--sub); border: 2px solid #000; background: #2c2830; clip-path: var(--notch); }
 .pset.on { color: #fff; background: linear-gradient(#ffe09a 0 2px, #e2681c 2px); text-shadow: 1px 0 #6b3305, -1px 0 #6b3305, 0 1px #6b3305; }
+
+/* 출석부: 모든 칸 높이를 같게 */
+.attend { grid-auto-rows: 86px; }
+.acell { height: 86px; justify-content: center; }
+.acell .ibox, .acell > .spr { height: 36px; display: flex; align-items: center; }
+.acell.d7 b { font-size: 12px; font-family: var(--px11); }
