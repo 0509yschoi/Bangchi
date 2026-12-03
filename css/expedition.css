@@ -161,3 +161,8 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
   #nav { height: calc(62px + var(--safe-b)); }
   .row { min-height: 62px; }
 }
+
+/* 점검에서 나온 것: 경험치 막대가 좁은 화면에서 밖으로 밀리지 않게, 토벌 누적 점수는 한 줄로 */
+.topexp { left: 0; right: 0; }
+.dcard.raid .prog { max-width: none; }
+.dcard.raid .prog span { width: 118px; white-space: nowrap; }
