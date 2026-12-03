@@ -193,7 +193,7 @@
     if (r.gem) p.push(sico('ic_gem') + U.comma(r.gem));
     if (r.stone) p.push(sico('ic_stone') + U.comma(r.stone));
     if (r.gold) p.push(sico('ic_gold') + U.fmt(r.gold));
-    if (r.scroll) p.push(sico('ic_scroll') + U.comma(r.scroll));
+    if (r.scroll) p.push(sico('ic_sscroll') + U.comma(r.scroll));
     return p.join(' ');
   }
   function openMail(tab) {
@@ -513,7 +513,7 @@
         (lv ? '<div>레벨업 재료<b>' + sk.n[key] + ' / ' + D.skillNeed(lv) + '</b></div>' : '') + '</div>';
       if (lv && lv < D.SKILL_MAX_LV && G.unlocked(D.DUNGEONS.tome.unlock)) {
         const c = D.scrollCost(key), full = sk.n[key] >= D.skillNeed(lv);
-        body += '<div class="row scrollrow"><div class="slot t-purple">' + ibox('ic_scroll', 30) + '</div><div class="rinfo"><div class="rname">스킬 두루마리<span class="lv">보유 ' + U.comma(S().scroll) + '</span></div><div class="rsub">' + c + '개로 재료 1개를 채웁니다</div></div>' +
+        body += '<div class="row scrollrow"><div class="slot t-purple">' + ibox('ic_sscroll', 30) + '</div><div class="rinfo"><div class="rname">스킬 두루마리<span class="lv">보유 ' + U.comma(S().scroll) + '</span></div><div class="rsub">' + c + '개로 재료 1개를 채웁니다</div></div>' +
           '<button class="btn green sm' + (!full && S().scroll >= c ? '' : ' cant') + '" data-act="skillScroll" data-arg="' + key + '" data-hold="1">재료 +1</button></div>';
       }
       let foot;
@@ -630,7 +630,7 @@
     if (r.gold) h += '<span>' + sico('ic_gold') + U.fmt(r.gold) + '</span>';
     if (r.gem) h += '<span>' + sico('ic_gem') + U.fmt(r.gem) + '</span>';
     if (r.stone) h += '<span>' + sico('ic_stone') + U.fmt(r.stone) + '</span>';
-    if (r.scroll) h += '<span>' + sico('ic_scroll') + U.fmt(r.scroll) + '</span>';
+    if (r.scroll) h += '<span>' + sico('ic_sscroll') + U.fmt(r.scroll) + '</span>';
     return h;
   }
   function raidCard() {
@@ -1076,7 +1076,7 @@
       if (r.gold) rw += '<div class="rw">' + ibox('ic_ingot', 40) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>';
       if (r.gem) rw += '<div class="rw">' + ibox('ic_gem', 32) + '<b>' + U.fmt(r.gem) + '</b><span>다이아</span></div>';
       if (r.stone) rw += '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>';
-      if (r.scroll) rw += '<div class="rw">' + ibox('ic_scroll', 32) + '<b>' + U.fmt(r.scroll) + '</b><span>두루마리</span></div>';
+      if (r.scroll) rw += '<div class="rw">' + ibox('ic_sscroll', 32) + '<b>' + U.fmt(r.scroll) + '</b><span>두루마리</span></div>';
       UI.modal({ key: 'dgres', title: def.name + ' 클리어!', silent: true, body: '<div class="rays">' + ibox(def.icon, 48) + '</div><p class="mtext">' + (e.type === 'tower' ? '<b>' + e.lv + '층</b>을 돌파했습니다.' : '<b>Lv.' + e.lv + '</b> 클리어!') + '</p><div class="rewards">' + rw + '</div>',
         foot: '<button class="btn gray" data-act="close">확인</button>' + ((!def.keys || S().dg[e.type].keys > 0) ? '<button class="btn red" data-act="dgEnter" data-arg="' + e.type + '">다음 단계</button>' : '') });
     } else {

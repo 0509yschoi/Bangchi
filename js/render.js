@@ -33,6 +33,9 @@
     6: { sky: ['#131842', '#262f72', '#4f5ab0'], orb: ['#fdf6d8', 0.76, 20, 6], moon: true, stars: true, cloud: '#5a66b8', far: 'a', farTint: 'rgba(40,50,130,0.62)', g: 'tt', trees: ['tt_16', 'tt_4', 'tt_28', 'tt_16', 'tt_5'], forest: 0.25, houses: 0.14, roof: 'gray', fences: 0.12, props: ['tt_29', 'tt_17', 'tt_83', 'tt_104'], density: 0.55, mote: 'firefly', tint: ['source-atop', 'rgba(34,44,150,0.5)'], shadow: '15,20,60' },
     7: { sky: ['#63bdff', '#b9e6ff', '#ffe1ee'], orb: ['#fff8c8', 0.24, 20, 6], cloud: '#ffffff', far: 'a', g: 'tt', trees: ['tp_16', 'tp_4', 'tp_28', 'tp_16', 'tp_5', 'tt_16'], forest: 0.35, forestTrees: ['tp_16', 'tp_4', 'tp_28'], houses: 0.1, fences: 0.14, props: ['tt_29', 'tt_17', 'tt_83', 'tp_5'], density: 0.6, mote: 'petal', shadow: '60,80,50' },
   };
+  // 엔딩 뒤 지역: 별빛 설원(눈 + 밤하늘) · 여신의 정원(벚꽃 + 새벽빛)
+  SCENES[8] = Object.assign({}, SCENES[4], { sky: ['#0d1238', '#1d2a66', '#4a5aa8'], orb: ['#fdf6d8', 0.3, 21, 6], moon: true, stars: true, cloud: '#55629f', farTint: 'rgba(40,50,130,0.62)', tint: ['source-atop', 'rgba(34,44,150,0.38)'], shadow: '15,20,60' });
+  SCENES[9] = Object.assign({}, SCENES[7], { sky: ['#3a2a78', '#c86aa8', '#ffd9a0'], orb: ['#fff4c0', 0.5, 9, 10], cloud: '#ffc9d8', far: 'b', farTint: 'rgba(110,60,120,0.4)', forest: 0.5, houses: 0, mote: 'firefly', tint: ['source-atop', 'rgba(255,170,120,0.14)'], shadow: '80,50,70' });
   // 어두운 판타지 톤: 배경(하늘 · 지면 · 소품)만 어둡게 눌러 캐릭터와 이펙트가 도드라지게 한다
   const DARK = 'rgba(16,12,26,0.42)', DARK_SKY = '#120e1e', DARK_SKY_K = 0.45;
   function darken(c, w, h, a) {

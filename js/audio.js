@@ -121,7 +121,7 @@
     duckTimer = setTimeout(() => { duckK = 1; if (bgm) fadeTo(bgm, target(), 0.6); }, sec * 1000);
   };
   /** 챕터 분위기에 맞는 곡: 노을 · 달밤 챕터는 차분한 곡 */
-  Au.fieldMusic = function (theme) { return theme === 5 || theme === 6 ? 'bgm_night' : 'bgm_main'; };
+  Au.fieldMusic = function (theme) { return theme === 5 || theme === 6 || theme === 8 ? 'bgm_night' : 'bgm_main'; };
   Au.refresh = function () { if (bgm && G.S.opt.bgm) bgm.volume = target(); Au.music(wantKey); };
   Au.pause = function () { if (bgm) bgm.pause(); if (ctx && ctx.state === 'running' && ctx.suspend) ctx.suspend(); };
   Au.resume = function () { if (ctx && ctx.state === 'suspended') ctx.resume(); Au.music(wantKey); };

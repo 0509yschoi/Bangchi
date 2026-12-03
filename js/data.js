@@ -296,6 +296,9 @@
     { name: '노을 평원', theme: 5, mobs: ['imp', 'chort', 'goblin_red', 'orc_shaman_red', 'wogol_red'], boss: 'big_demon', boss2: 'big_demon_green' },
     { name: '벚꽃 언덕', theme: 7, mobs: ['imp_void', 'chort_void', 'wogol_void', 'swampy_pink', 'necro_void'], boss: 'big_demon_void', boss2: 'ogre_pink' },
     { name: '황금 사막', theme: 3, mobs: ['skelet_gold', 'orc_gold', 'necro_gold', 'muddy_sand', 'chort_gold'], boss: 'ogre_gold', boss2: 'big_zombie_ice' },
+    // 엔딩 뒤의 길
+    { name: '별빛 설원', theme: 8, mobs: ['skelet_ice', 'ice_zombie', 'goblin_frost', 'zombie_dark', 'necro_void'], boss: 'big_zombie_ice', boss2: 'big_demon_frost' },
+    { name: '여신의 정원', theme: 9, mobs: ['imp_void', 'wogol_green', 'chort_gold', 'swampy_pink', 'necro_gold'], boss: 'big_zombie_gold', boss2: 'big_demon_void' },
   ];
   D.STAGES_PER_CHAPTER = 20;
   D.KILLS_PER_STAGE = 10;
@@ -357,6 +360,8 @@
     [['hero', '노을이 붉다. 끝이 가까운 걸까?'], ['knight_f', '여신님의 뜻이라면 끝까지 갑니다!'], ['hero', '아리아는 여신님을 만난 적도 없잖아.'], ['knight_f', '믿음에 만남은 필요 없습니다!']],
     [['hero', '꽃잎이 흩날린다… 여신님도 봄을 좋아하실까?'], ['elf_m', '좋아하실걸.'], ['hero', '카이가 한 문장 넘게 말했어!'], ['boss', '봄은 짧다. 너희 여정처럼.']],
     [['hero', '사막 끝에 여신님 신전이 있대!'], ['goddess', '…용사들아, 정말 미안해. 깜빡했어.'], ['hero', '여, 여신님 목소리다!!'], ['goddess', '조금만 더 와 줘. 이번엔 꼭 지켜볼게.']],
+    [['hero', '신전 너머에도 길이 있었네. 밤하늘에 별이 가득해.'], ['goddess', '보고 있어. 이번엔 진짜로.'], ['wizzard_f', '흥, 눈밭은 내 구역이야. 따라오기나 해.'], ['boss', '여신의 눈길이 닿지 않던 곳에 잘도 왔구나.']],
+    [['hero', '여기가… 여신님의 정원?'], ['goddess', '어서 와. 내가 가꾸다가 깜빡한 정원이야.'], ['lizard_m', '…먹어도 되는 꽃인가.'], ['goddess', '가르, 그건 안 돼! …후후, 끝까지 와 줘서 고마워.']],
   ];
   // 엔딩: 황금 사막 보스를 처음 쓰러뜨렸을 때
   D.ENDING = [
@@ -432,24 +437,25 @@
     { id: 'rb1', title: '첫 재소환 축하', from: '여신 사무소', body: '처음부터 다시 걷는 용사들에게\n여신님 대신 응원을 보냅니다.', reward: { gem: 500 }, when: (S) => S.rb.n >= 1 },
   ];
   // 챕터에 처음 들어설 때마다 축하 우편
-  for (let c = 2; c <= 8; c++) {
+  for (let c = 2; c <= 10; c++) {
     D.MAILS.push({ id: 'ch' + c, title: c + '번째 지역 도착 축하', from: '여신 사무소', body: '원정대가 새 지역에 들어섰어요.\n앞으로도 지켜봐 주세요.', reward: { gem: 200 + c * 50, stone: 20 * c }, when: (S) => S.maxStage > (c - 1) * 20 });
   }
   D.MAIL_KEEP = 30;
   // 공지: 새로 생긴 것들 (위가 최신)
   // 원정대 본부: 골드로 시설을 키운다. 재소환해도 사라지지 않는다
   D.HQ = {
-    train: { name: '훈련장', icon: 'ic_st_atk', tone: 'red', bonus: 'atk', label: '공격력', per: 0.01, cost: 20000 },
-    clinic: { name: '의무실', icon: 'ic_potion', tone: 'green', bonus: 'hp', label: '체력', per: 0.01, cost: 20000 },
-    library: { name: '서고', icon: 'ic_book', tone: 'teal', bonus: 'exp', label: '경험치', per: 0.01, cost: 30000 },
-    forge: { name: '대장간', icon: 'ic_st_fire', tone: 'orange', bonus: 'boss', label: '보스 피해', per: 0.01, cost: 30000 },
-    war: { name: '작전실', icon: 'ic_scroll', tone: 'purple', bonus: 'skill', label: '스킬 피해', per: 0.01, cost: 30000 },
-    camp: { name: '야영지', icon: 'ic_dg_tower', tone: 'yellow', bonus: 'idle', label: '방치 보상', per: 0.01, cost: 30000 },
+    train: { name: '훈련장', icon: 'ic_hq_train', tone: 'red', bonus: 'atk', label: '공격력', per: 0.01, cost: 20000 },
+    clinic: { name: '의무실', icon: 'ic_hq_clinic', tone: 'green', bonus: 'hp', label: '체력', per: 0.01, cost: 20000 },
+    library: { name: '서고', icon: 'ic_hq_library', tone: 'teal', bonus: 'exp', label: '경험치', per: 0.01, cost: 30000 },
+    forge: { name: '대장간', icon: 'ic_hq_forge', tone: 'orange', bonus: 'boss', label: '보스 피해', per: 0.01, cost: 30000 },
+    war: { name: '작전실', icon: 'ic_hq_war', tone: 'purple', bonus: 'skill', label: '스킬 피해', per: 0.01, cost: 30000 },
+    camp: { name: '야영지', icon: 'ic_hq_camp', tone: 'yellow', bonus: 'idle', label: '방치 보상', per: 0.01, cost: 30000 },
   };
   D.HQ_ORDER = ['train', 'clinic', 'library', 'forge', 'war', 'camp'];
   D.HQ_UNLOCK = 30; D.HQ_MAX = 50; D.HQ_Q = 1.45;
   D.hqCost = (k, lv) => Math.ceil(D.HQ[k].cost * Math.pow(D.HQ_Q, lv) / 1000) * 1000;
   D.NOTICES = [
+    { id: 16, title: '새 지역 · 새 아이콘', body: '황금 사막 너머에 별빛 설원(챕터 9)과 여신의 정원(챕터 10)이 열렸습니다.\n스킬 두루마리와 본부 시설 아이콘을 새로 그렸어요.' },
     { id: 15, title: '외형 · 탑 연속 등반', body: '동료가 Lv.10이 되면 다른 색 옷을 입힐 수 있어요(동료 정보).\n프로필에서 가진 무기 중 마음에 드는 모양을 골라 들 수 있습니다.\n시련의 탑에 연속 등반이 생겼습니다. 막힐 때까지 알아서 올라갑니다.' },
     { id: 14, title: '주간 미션 · 마법 서고 · 기능 안내', body: '미션 창에 한 주짜리 주간 미션이 생겼습니다.\n던전 탭의 마법 서고(2-20 클리어 후)에서 스킬 두루마리를 얻어 원하는 스킬을 올리세요.\n설정 › 기능 안내에서 무엇이 언제 어디에 열리는지 볼 수 있어요.' },
     { id: 13, title: '별명 · 동료 시너지 · 방치 보상 2배', body: '업적을 3단계까지 받으면 별명을 얻습니다. 프로필에서 하나를 달면 작은 보너스!\n짝이 맞는 동료를 함께 출전시키면 시너지가 발동합니다(동료 탭).\n돌아왔을 때 다이아 100으로 방치 보상을 2배로 받을 수 있어요.' },
@@ -533,7 +539,7 @@
     },
     tome: {
       name: '마법 서고', icon: 'ic_book', unlock: 40, keys: 2, time: 30, theme: 6,
-      desc: '서고를 지키는 사서를 쓰러뜨리고 스킬 두루마리를 얻으세요. 두루마리는 원하는 스킬의 레벨업 재료가 됩니다.', rewardIcon: 'ic_scroll',
+      desc: '서고를 지키는 사서를 쓰러뜨리고 스킬 두루마리를 얻으세요. 두루마리는 원하는 스킬의 레벨업 재료가 됩니다.', rewardIcon: 'ic_sscroll',
       stageOf: (lv) => lv * 6 + 30,
     },
   };
