@@ -24,6 +24,7 @@ B.fxOn = false;
 B.init();
 const S = G.S;
 let lastFailPower = 0, sumRR = 0, t = 0;
+let botBest = 0, botAdv = 0;
 const marks = [60, 300, 600, 1800, 3600, 7200, 14400, 28800, 43200, 86400, 172800, 259200].filter((m) => m <= HOURS * 3600);
 const econ = {};
 const stat = { failTime: 0, failDead: 0, retreat: 0 };
@@ -96,7 +97,11 @@ function bot() {
   // 재소환: 받을 축복이 가진 축복의 절반 이상이면 (REBIRTH=1 일 때만)
   if (process.env.REBIRTH && B.mode === 'stage' && G.rebirthOpen()) {
     const g = G.rebirthGain();
-    if (g > 0 && g >= Math.max(5, S.rb.pts * (+process.env.RB || 0.5)) && A.rebirth()) { B.init(); console.log(`  재소환 ${S.rb.n}회 @${(t / 60).toFixed(0)}분, 축복 ${S.rb.pts}`); return; }
+    // 기본은 게임이 추천하는 시점을 그대로 따른다: '추천'이거나, '괜찮음'인데 최고 기록이 10분째 그대로일 때. RB=0.5 처럼 주면 그 비율로 고정
+    if (S.rb.best !== botBest) { botBest = S.rb.best; botAdv = t; }
+    const hint = G.rebirthHint().k;
+    const go = process.env.RB ? g >= Math.max(5, S.rb.pts * +process.env.RB) : hint === 'good' || (hint === 'ok' && t - botAdv >= D.REBIRTH_HINT.stuck);
+    if (g > 0 && go && A.rebirth()) { B.init(); console.log(`  재소환 ${S.rb.n}회 @${(t / 60).toFixed(0)}분, 축복 ${S.rb.pts}`); return; }
   }
   // 승급 시련: 레벨이 되면 도전, 실패하면 전투력이 25% 오른 뒤 다시
   if (B.mode === 'stage' && B.hero.state !== 'dead' && G.rankReady() && G.C.power > (S._rankFail || 0) * 1.25) {

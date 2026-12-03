@@ -584,6 +584,8 @@
   /** 축복을 지금의 ratio배만큼 더 받으려면 가야 하는 스테이지 */
   D.rebirthTarget = (pts, ratio) => Math.max(D.REBIRTH.unlock + 1, 50 + Math.ceil(Math.pow(Math.max(5, pts * ratio) * 4, 1 / 1.3)));
   D.REBIRTH_HINT = { good: 0.5, ok: 0.2, stuck: 600 };     // 추천, 괜찮음 기준(가진 축복 대비), 막힘 판단(초)
+  // 축복이 많이 쌓인 뒤로는 한 번에 크게 받으려고 버티는 것보다 자주 돌아가는 편이 훨씬 빠르다 (시뮬레이션으로 확인)
+  D.REBIRTH_HINT_LATE = { pts: 400, good: 0.2, ok: 0.1 };
   D.CHAPTER_GEM = 200;
   // 두 번째 바퀴부터: 챕터를 처음 정복할 때 더 받는 보상
   D.LOOP_BONUS = { gem: 300, scroll: 3 };

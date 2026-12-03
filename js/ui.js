@@ -297,7 +297,7 @@
     const hint = G.rebirthHint(), st = stuck();
     const tip = hint.k === 'good' ? ['지금 재소환 추천', '축복이 한 번에 <b>' + (pts ? U.pct(hint.up) : U.comma(gain) + '개') + '</b> 늘어납니다.']
       : hint.k === 'ok' ? [st ? '막혔다면 지금 재소환' : '재소환해도 괜찮아요', st ? '한동안 새 스테이지를 못 넘었어요. 축복 <b>+' + U.pct(hint.up) + '</b>로 다시 달리면 더 빨라요.' : '축복 <b>+' + U.pct(hint.up) + '</b>. 진행이 느려지면 바로 재소환하세요.']
-      : ['조금 더 가세요', '<b>' + D.stageLabel(hint.target) + '</b>까지 가면 축복이 ' + U.pct(D.REBIRTH_HINT.ok) + ' 이상 늘어납니다.'];
+      : ['조금 더 가세요', '<b>' + D.stageLabel(hint.target) + '</b>까지 가면 축복이 ' + U.pct(hint.okPct) + ' 이상 늘어납니다.'];
     h += '<div class="rbhint ' + (hint.k === 'ok' && st ? 'good' : hint.k) + '"><b>' + tip[0] + '</b><span>' + tip[1] + '</span></div>';
     h += '<button class="btn gold rbbtn' + (gain > 0 ? '' : ' cant') + '" data-act="rebirth"><small>재소환하고 축복 받기</small><span class="cost">✦ +' + U.comma(gain) + '</span></button>';
     h += '<p class="note">초기화: 스테이지, 골드, 능력치 강화<br>유지: 본부, 레벨, 특성, 장비, 스킬, 동료, 다이아, 던전 기록<br>' +
@@ -829,6 +829,7 @@
     });
     if (list.length > 35) h += '</div><div class="gtally">' + gcount.map((n, g) => (n ? '<span class="gname g' + g + '">' + gname(g) + ' ' + n + '</span>' : '')).join('') + '</div><div>';
     h += '</div><p class="gsum">' + (list.length > 35 ? list.length + '회 소환, ' : '') + '최고 등급 <b class="gname g' + hi + '">' + gname(hi) + '</b>' + (news ? ', 신규 <b>' + news + '</b>종' : '') +
+      (list.some((r) => r.pity) ? '<br><span class="pity">영웅 확정으로 나온 장비가 들어 있어요</span>' : '') +
       (res.lvAfter > res.lvBefore ? '<br><b>소환 레벨 상승! Lv.' + res.lvAfter + '</b>' : '') + '</p>';
     const c = D.SUMMON_COST[list.length];
     const foot = '<button class="btn gray" data-act="close">확인</button><button class="btn' + cant('gem', c) + '" data-act="summon" data-arg="' + kind + ':' + list.length + '"' + need('gem', c) + '><small>한 번 더</small>' + cost('ic_gem', c) + '</button>';
@@ -1371,6 +1372,7 @@
     if (tAff > 0.25) { tAff = 0; refreshAfford(); }
     if (tSlow > 0.5) {
       tSlow = 0;
+      { const n = G.cheerStep(); if (cache.cheer !== n) { cache.cheer = n; const el = $('btn-cheer'); el.style.display = n ? '' : 'none'; el.querySelector('em').textContent = '+' + U.pct(n * D.CHEER.per); } }
       ['atk', 'gold'].forEach((k) => {
         const el = $('buff-' + k), on = G.buffOn(k);
         setCls(el, 'on', on, 'buff' + k);
@@ -1556,6 +1558,10 @@
     autoboss() { const s = S(); s.autoBoss = !s.autoBoss; sfx('click'); UI.toast(s.autoBoss ? '보스 자동 도전 켜짐' : '보스 자동 도전 꺼짐'); },
     autoskill() { const s = S(); s.skills.auto = !s.skills.auto; sfx('click'); },
     speed() { const s = S(); s.opt.speed = s.opt.speed === 1 ? 1.5 : (s.opt.speed === 1.5 ? 2 : 1); sfx('click'); },
+    cheerInfo() {
+      const n = G.cheerStep(), c = D.CHEER;
+      UI.modal({ key: 'cheer', title: '여신의 응원', body: '<p class="mtext" style="padding:8px 0">지금 <b>' + n + '단계</b>: 공격력과 체력 +' + U.pct(n * c.per) + '<br><br>이번 원정의 최고 기록 근처에서 오래 막혀 있으면<br>' + (c.step / 60) + '분마다 한 단계씩 올라요. (최대 ' + c.max + '단계)<br>기록을 넘을 때마다 ' + c.clear + '단계씩 줄어들어요.</p>', foot: '<button class="btn gray" data-act="close">확인</button>' });
+    },
     buff(k) { if (A.buff(k)) { sfx('buff'); B.emote(B.hero, 'hearts', 1.4); UI.toast('여신의 가호: ' + (k === 'atk' ? '공격력 2배' : '골드 획득 2배') + ' (' + (D.BUFF_DUR / 60) + '분)', 'good'); } else UI.toast('가호가 이미 적용 중입니다'); },
     bless(arg, el, ev) { const r = el.getBoundingClientRect(), R = G.R; B.bless(R.worldX(ev.clientX - r.left), R.worldY(ev.clientY - r.top)); },
     slot(i) {

@@ -414,7 +414,7 @@
     const k = G.S.pets && G.S.pets.eq;
     if (!k || !G.S.pets.lv[k]) return;
     const p = D.PETS[k], h = B.hero, run = h.state === 'run' || B.attracting;
-    if (PS.k !== k) { PS.k = k; PS.ox = 0; PS.idle = 0; PS.cd = 3; PS.jt = -1; PS.spark = null; PS.tw = -1; }
+    if (PS.k !== k) { PS.k = k; PS.ox = 0; PS.idle = 0; PS.cd = 3; PS.jt = -1; PS.spark = null; PS.tw = -1; PS.carry = 0; }
     const dt = Math.max(0, Math.min(0.1, B.t - PS.lt)); PS.lt = B.t;
     PS.idle = run ? 0 : PS.idle + dt;
     PS.cd -= dt;
@@ -427,9 +427,14 @@
       for (const c of B.coins) if (c.phase < 2 && c.x > bx) { const d = Math.min(46, c.x - bx - 4); if (d > tx) tx = d; }
       const sp = tx > PS.ox ? 110 : 70, moving = Math.abs(tx - PS.ox) > 1;
       PS.ox += Math.max(-sp * dt, Math.min(sp * dt, tx - PS.ox));
-      const px = bx + PS.ox, go = run || moving, hop = go ? Math.abs(Math.sin(B.t * (moving ? 13 : 9))) * 2.5 : Math.abs(Math.sin(B.t * 2.5)) * 0.8;
-      shadow(px, py, 5, 0.24);
-      spr(name + (go && Math.floor(B.t * (moving ? 12 : 8)) % 2 ? '_w' : ''), px, py - hop, 1, !(moving && tx < PS.ox));
+      // 골드에 닿으면 하나를 머리 위에 이고 돌아온다. 나가 있는 동안은 한 줄 앞쪽으로 달려 싸움에 묻히지 않게 한다
+      if (tx > 6 && tx - PS.ox < 2) PS.carry = 1.1;
+      if (PS.carry > 0) PS.carry -= dt;
+      const lane = Math.min(4, PS.ox * 0.4);
+      const px = bx + PS.ox, qy = py + lane, go = run || moving, hop = go ? Math.abs(Math.sin(B.t * (moving ? 13 : 9))) * 2.5 : Math.abs(Math.sin(B.t * 2.5)) * 0.8;
+      shadow(px, qy, 5, 0.24);
+      spr(name + (go && Math.floor(B.t * (moving ? 12 : 8)) % 2 ? '_w' : ''), px, qy - hop, 1, !(moving && tx < PS.ox));
+      if (PS.carry > 0) spr('coin_f' + (Math.floor(B.t * 10) % 4), px, qy - hop - 13 - Math.max(0, PS.carry - 0.9) * 20, 1, false, Math.min(1, PS.carry * 4));
       return;
     }
     if (k === 'firebat') {

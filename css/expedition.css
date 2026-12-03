@@ -309,3 +309,5 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
 .lookbtn { display: block; width: 100%; margin: 8px 0 10px; min-height: 40px; font: 700 13px var(--font); border-radius: 4px; }
 .row.dexkill .rsub { white-space: normal; }
 .dcard p .pity { color: #ffd66b; font-weight: 600; }
+.gsum .pity { color: #ffd66b; font-weight: 600; }
+#btn-cheer em { color: #ffb0c0; }

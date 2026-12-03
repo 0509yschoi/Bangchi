@@ -546,6 +546,7 @@
     S.runStart = Date.now();
     S.rb.pts += gain; S.rb.n++; S.rb.best = 1; S.cheerT = 0;
     S.stage = 1; S.gold = 0;
+    S.autoBoss = true;      // 막혀서 꺼져 있던 보스 자동 도전을 다시 켠다 (새 원정은 처음부터 달려야 한다)
     Object.keys(S.up).forEach((k) => { S.up[k] = 0; });
     G.calc();
     G.emit('rebirth', gain);
@@ -916,11 +917,11 @@
   G.dexClaimable = () => D.CHAPTERS.some((c, i) => G.dexChapter(i).ready) || G.dexSpecial().ready || G.dexKillReady().length > 0;
   /** 재소환 안내: good(추천), ok(괜찮음), wait(더 가기), none */
   G.rebirthHint = function () {
-    const S = G.S, H = D.REBIRTH_HINT, gain = G.rebirthGain(), pts = S.rb.pts;
+    const S = G.S, gain = G.rebirthGain(), pts = S.rb.pts, H = pts >= D.REBIRTH_HINT_LATE.pts ? D.REBIRTH_HINT_LATE : D.REBIRTH_HINT;
     if (!G.rebirthOpen()) return { k: 'none', gain: 0 };
     const need = Math.max(5, pts * H.good), target = D.rebirthTarget(pts, H.ok);
     const k = gain >= need ? 'good' : gain > 0 && gain >= Math.max(5, pts * H.ok) ? 'ok' : 'wait';
-    return { k, gain, target, up: pts ? gain / pts : 0 };
+    return { k, gain, target, up: pts ? gain / pts : 0, okPct: H.ok };
   };
   A.dexClaim = function (ci) {
     const S = G.S;
