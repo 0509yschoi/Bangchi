@@ -283,6 +283,21 @@
     big_zombie_ice: { name: '얼음 거인', big: true },
     ogre_pink: { name: '푸른 오우거', big: true },
     big_demon_green: { name: '독안개 마왕', big: true },
+    // 챕터 9 · 10 전용
+    skelet_star: { name: '별빛 해골', hp: 1.1, atk: 1.2, spd: 40 },
+    wogol_snow: { name: '눈 워골', hp: 1.3, atk: 1, spd: 40 },
+    imp_frost: { name: '서리 임프', hp: 0.9, atk: 1.2, spd: 48 },
+    masked_orc_frost: { name: '설원 가면병', hp: 1.2, atk: 1.2, spd: 40 },
+    orc_shaman_star: { name: '별점 주술사', hp: 0.8, atk: 1.3, spd: 36, ranged: 'sting' },
+    big_zombie_star: { name: '별지기 거인', big: true },
+    ogre_star: { name: '눈보라 오우거', big: true },
+    goblin_bloom: { name: '꽃 고블린', hp: 1, atk: 1.2, spd: 44 },
+    imp_gold: { name: '금빛 임프', hp: 0.9, atk: 1.3, spd: 48 },
+    masked_orc_holy: { name: '정원 문지기', hp: 1.3, atk: 1.2, spd: 40 },
+    swampy_gold: { name: '꿀 슬라임', hp: 1.3, atk: 0.9, spd: 36 },
+    orc_shaman_holy: { name: '정원 사제', hp: 0.9, atk: 1.3, spd: 36, ranged: 'sting' },
+    big_demon_holy: { name: '정원 수호자', big: true },
+    big_zombie_bloom: { name: '꽃잠 거인', big: true },
   };
 
   // theme: 야외 배경 번호 (render.js 의 SCENES)
@@ -297,8 +312,8 @@
     { name: '벚꽃 언덕', theme: 7, mobs: ['imp_void', 'chort_void', 'wogol_void', 'swampy_pink', 'necro_void'], boss: 'big_demon_void', boss2: 'ogre_pink' },
     { name: '황금 사막', theme: 3, mobs: ['skelet_gold', 'orc_gold', 'necro_gold', 'muddy_sand', 'chort_gold'], boss: 'ogre_gold', boss2: 'big_zombie_ice' },
     // 엔딩 뒤의 길
-    { name: '별빛 설원', theme: 8, mobs: ['skelet_ice', 'ice_zombie', 'goblin_frost', 'zombie_dark', 'necro_void'], boss: 'big_zombie_ice', boss2: 'big_demon_frost' },
-    { name: '여신의 정원', theme: 9, mobs: ['imp_void', 'wogol_green', 'chort_gold', 'swampy_pink', 'necro_gold'], boss: 'big_zombie_gold', boss2: 'big_demon_void' },
+    { name: '별빛 설원', theme: 8, mobs: ['skelet_star', 'wogol_snow', 'imp_frost', 'masked_orc_frost', 'orc_shaman_star'], boss: 'big_zombie_star', boss2: 'ogre_star' },
+    { name: '여신의 정원', theme: 9, mobs: ['goblin_bloom', 'imp_gold', 'swampy_gold', 'masked_orc_holy', 'orc_shaman_holy'], boss: 'big_demon_holy', boss2: 'big_zombie_bloom' },
   ];
   D.STAGES_PER_CHAPTER = 20;
   D.KILLS_PER_STAGE = 10;
@@ -610,6 +625,15 @@
     stageQ(30, 250),
     { t: 'summonAll', n: 100, r: 300, text: '누적 소환 100회', go: 'summon' },
     stageQ(40, 400, true),
+    // 새 기능을 한 번씩 써 보게 하는 의뢰
+    { t: 'cnt', k: 'hqUp', n: 3, r: 200, text: '원정대 본부 증축 3회', go: 'grow', sub: 'hq' },
+    { t: 'set', g: 1, n: 1, r: 200, text: '세트 효과: 세 부위 모두 고급 이상 장착', go: 'gear' },
+    { t: 'cnt', k: 'synView', n: 1, r: 100, text: '동료 시너지 목록 살펴보기', go: 'ally' },
+    { t: 'cnt', k: 'dg_tome', n: 1, r: 200, text: '마법 서고 클리어', go: 'dungeon' },
+    { t: 'cnt', k: 'scrollUse', n: 1, r: 150, text: '두루마리로 스킬 재료 채우기', go: 'skill' },
+    { t: 'cnt', k: 'weeklyClaim', n: 1, r: 200, text: '주간 미션 보상 1개 받기', act: 'weekly' },
+    stageQ(50, 300),
+    { t: 'cnt', k: 'rushKill', n: 1, r: 300, text: '보스 러시에서 보스 1마리 처치', go: 'dungeon' },
   ];
   /** 가이드 퀘스트가 끝난 뒤 반복 생성되는 목표 */
   D.guideAt = function (idx) {

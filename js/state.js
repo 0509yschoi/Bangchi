@@ -332,6 +332,7 @@
     else if (q.t === 'summon') cur = S.summon[q.k];
     else if (q.t === 'summonAll') cur = S.summon.gear + S.summon.skill + S.summon.ally;
     else if (q.t === 'cnt') cur = S.cnt[q.k] || 0;
+    else if (q.t === 'set') cur = G.setGrade() >= q.g ? 1 : 0;
     return { q, cur: Math.min(cur, q.n), need: q.n, done: cur >= q.n };
   };
   G.dailyState = function () {
@@ -475,7 +476,7 @@
   A.claimWeekly = function (k) {
     const st = G.weeklyState(), x = st.list.find((y) => y.m.k === k);
     if (!x || !x.done || x.claimed) return null;
-    G.S.weekly.claimed[k] = 1; G.gain(x.m.r);
+    G.S.weekly.claimed[k] = 1; G.gain(x.m.r); G.count('weeklyClaim');
     return x.m.r;
   };
   A.claimWeeklyBonus = function () {
@@ -489,7 +490,7 @@
   A.skillScroll = function (key) {
     const S = G.S, sk = S.skills, lv = sk.lv[key];
     if (!lv || lv >= D.SKILL_MAX_LV || sk.n[key] >= D.skillNeed(lv) || S.scroll < D.scrollCost(key)) return false;
-    S.scroll -= D.scrollCost(key); sk.n[key] = (sk.n[key] || 0) + 1;
+    S.scroll -= D.scrollCost(key); sk.n[key] = (sk.n[key] || 0) + 1; G.count('scrollUse');
     return true;
   };
   /** 원정대 본부 시설 강화 */
@@ -512,7 +513,7 @@
     if (!D.HQ[k] || !G.hqOpen() || lv >= D.HQ_MAX) return false;
     const c = D.hqCost(k, lv);
     if (S.gold < c) return false;
-    S.gold -= c; S.hq[k] = lv + 1;
+    S.gold -= c; S.hq[k] = lv + 1; G.count('hqUp');
     G.calc();
     return true;
   };

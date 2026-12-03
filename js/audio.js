@@ -9,11 +9,11 @@
   let voices = 0;
   const MAX_VOICES = 14;                // 동시에 울리는 효과음 수 제한 (뭉개짐 방지)
   const MAX_SAME = { hit1: 3, hit2: 3, slash1: 2, slash2: 2, die: 3, coin: 2, card: 4, card_hi: 3, fire: 2, zap: 2 };
-  const MIN_GAP = { hit1: 0.06, hit2: 0.06, slash1: 0.08, slash2: 0.08, die: 0.07, coin: 0.12, upgrade: 0.05, crit: 0.08, fire: 0.1, card: 0.04, buy: 0.08 };
+  const MIN_GAP = { hit1: 0.06, hit2: 0.06, slash1: 0.08, slash2: 0.08, die: 0.07, coin: 0.12, upgrade: 0.05, crit: 0.08, fire: 0.1, card: 0.04, buy: 0.08, build: 0.09, scroll: 0.08 };
   // 종류별 크기 — 전투음은 작게, 버튼은 중간, 축하 징글은 크게
   const VOL = {
     slash1: 0.32, slash2: 0.32, hit1: 0.4, hit2: 0.4, crit: 0.55, die: 0.34, coin: 0.28, shoot: 0.3, wind: 0.4, fire: 0.42, ice: 0.42, zap: 0.36, heal: 0.45, buff: 0.5,
-    click: 0.4, tab: 0.38, open: 0.42, close: 0.38, upgrade: 0.42, confirm: 0.5, error: 0.45, equip: 0.5, cloth: 0.45, merge: 0.5, enhance: 0.5, card: 0.42, card_hi: 0.6, buy: 0.5, page: 0.5, stamp: 0.7,
+    click: 0.4, tab: 0.38, open: 0.42, close: 0.38, upgrade: 0.42, confirm: 0.5, error: 0.45, equip: 0.5, cloth: 0.45, merge: 0.5, enhance: 0.5, card: 0.42, card_hi: 0.6, buy: 0.5, page: 0.5, stamp: 0.7, build: 0.55, scroll: 0.5, rushkill: 0.6,
     levelup: 0.6, clear: 0.55, fail: 0.55, reward: 0.55, jackpot: 0.65, welcome: 0.55, achieve: 0.6, rebirth: 0.7,
     boss: 0.6, warn: 0.5, land: 0.85, roar: 0.6,
   };

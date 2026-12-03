@@ -213,6 +213,21 @@ VARIANTS = {
     'big_zombie_ice': ('big_zombie', colorize((150, 200, 255), 0.6, 1.1)),
     'ogre_pink':      ('ogre', hue_shift(-140, 1.1, 1.05)),
     'big_demon_green': ('big_demon', hue_shift(110, 1.1)),
+    # 챕터 9 별빛 설원 · 챕터 10 여신의 정원 전용
+    'skelet_star':    ('skelet', set_hue(265, 1.0, 0.38, 1.05)),
+    'wogol_snow':     ('wogol', colorize((215, 232, 255), 0.72, 1.15)),
+    'imp_frost':      ('imp', hue_shift(190, 0.9, 1.08)),
+    'masked_orc_frost': ('masked_orc', colorize((150, 205, 255), 0.6, 1.08)),
+    'orc_shaman_star': ('orc_shaman', hue_shift(150, 1.0, 1.05)),
+    'big_zombie_star': ('big_zombie', set_hue(262, 1.2, 0.35, 1.1)),
+    'ogre_star':      ('ogre', set_hue(225, 1.1, 0.4, 1.1)),
+    'goblin_bloom':   ('goblin', set_hue(330, 0.95, 0.45, 1.5)),
+    'imp_gold':       ('imp', set_hue(46, 1.2, 0.4, 1.12)),
+    'masked_orc_holy': ('masked_orc', set_hue(150, 0.9, 0.35, 1.2)),
+    'swampy_gold':    ('swampy', set_hue(50, 1.3, 0.4, 1.12)),
+    'orc_shaman_holy': ('orc_shaman', set_hue(48, 0.9, 0.32, 1.25)),
+    'big_demon_holy': ('big_demon', set_hue(48, 0.75, 0.32, 1.22)),
+    'big_zombie_bloom': ('big_zombie', set_hue(325, 1.0, 0.4, 1.12)),
 }
 # 기사 외형(스킨): 갑옷 색만 바꾼다 (맞을 때 그림까지)
 SKIN_FN = {
@@ -916,6 +931,9 @@ SFX = {
     'page': ('RPG Audio', 'bookFlip2', 1.0),            # 편지 · 일지
     'achieve': ('Music Jingles', 'jingles-pizzicato_05', 0.9),
     'rebirth': ('Music Jingles', 'jingles-steel_10', 0.9),
+    'build': ('Impact Sounds', 'impactPlank_medium_000', 1.0),   # 본부 증축
+    'scroll': ('RPG Audio', 'bookOpen', 1.0),                    # 두루마리 사용
+    'rushkill': ('Impact Sounds', 'impactBell_heavy_003', 1.0),  # 러시 보스 처치
 }
 sfx_out = {}
 tmp = os.path.join(OUT, 'assets', 'audio', '_tmp.mp3')

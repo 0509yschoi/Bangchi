@@ -351,6 +351,7 @@
       rush = { n, best: Math.max(r.best, n), isBest: n > r.best, gem: 0, stone: 0 };
       r.best = rush.best; dg.lv = n;
       while (r.got < D.RUSH_TIERS.length && r.best >= D.RUSH_TIERS[r.got]) { const rw = D.RUSH_REWARD[r.got]; rush.gem += rw.gem; rush.stone += rw.stone; r.got++; }
+      if (n > 0) G.count('rushKill', n);
       if (rush.gem) G.gain({ gem: rush.gem, stone: rush.stone });
     }
     if (win) {

@@ -565,6 +565,7 @@
   }
 
   function openSynergy() {
+    G.count('synView');
     const al = S().allies, act = G.C.syn;
     let h = '<p class="attsub">짝이 함께 출전하면 발동합니다 · 지금 <b>' + act.length + '개</b></p>';
     D.SYNERGY.forEach((y) => {
@@ -1299,7 +1300,7 @@
       return false;
     },
     hqUp(k) {
-      if (A.hqUp(k)) { sfx('upgrade'); UI.flashKey = k; UI.dirty = true; B.react('upgrade'); return true; }
+      if (A.hqUp(k)) { sfx('build'); UI.flashKey = k; UI.dirty = true; B.react('upgrade'); return true; }
       if ((S().hq[k] || 0) < D.HQ_MAX) fail('골드가 부족합니다');
       return false;
     },
@@ -1341,7 +1342,7 @@
       const sk = S().skills;
       if (sk.n[key] >= D.skillNeed(sk.lv[key])) { fail('재료가 다 찼어요. 레벨업 하세요'); return false; }
       if (!A.skillScroll(key)) { fail('두루마리가 부족합니다 (던전 › 마법 서고)'); return false; }
-      sfx('upgrade'); UI.dirty = true; refreshModal(); return true;
+      sfx('scroll'); UI.dirty = true; refreshModal(); return true;
     },
     weeklyClaim(k) {
       const r = A.claimWeekly(k);
@@ -1401,7 +1402,8 @@
     rates(k) { openRates(k); },
     quest() {
       const st = G.questState();
-      if (st.done) { const r = A.claimQuest(); sfx('reward'); UI.toast('의뢰 완료! 다이아 +' + r, 'good'); bump('cur-gem'); UI.dirty = true; B.react('quest'); } else if (st.q.go && G.unlocked(D.NAV.find((n) => n.key === st.q.go).unlock)) ACT.nav(st.q.go);
+      if (st.done) { const r = A.claimQuest(); sfx('reward'); UI.toast('의뢰 완료! 다이아 +' + r, 'good'); bump('cur-gem'); UI.dirty = true; B.react('quest'); } else if (st.q.act === 'weekly') openDaily('week');
+      else if (st.q.go && G.unlocked(D.NAV.find((n) => n.key === st.q.go).unlock)) { if (st.q.sub) UI.sub[st.q.go] = st.q.sub; ACT.nav(st.q.go); }
     },
     daily() { openDaily(); },
     dailyClaim(k) { const r = A.claimDaily(k); if (r) { sfx('reward'); bump('cur-gem'); refreshModal(); UI.dirty = true; } else fail('아직 완료하지 않았습니다'); },
@@ -1823,7 +1825,7 @@
     G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, '레벨 업!', 'level'); B.levelFx(); sfx('levelup'); if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
     G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : type === 'raid' ? '45초 동안 최대한 많은 피해를!' : type === 'rush' ? '시간 안에 최대한 많은 보스를!' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
     G.on('setup', (g) => { UI.toast(D.GRADES[g].name + ' 세트 완성 · 공격력 · 체력 +' + U.pct(D.SET_BONUS[g]), 'good'); sfx('jackpot'); UI.dirty = true; });
-    G.on('rushnext', (n) => { UI.toast(n + '번째 보스 · +' + D.RUSH.bonus + '초'); sfx('boss'); });
+    G.on('rushnext', (n) => { UI.toast(n + '번째 보스 · +' + D.RUSH.bonus + '초'); sfx('rushkill'); });
     G.on('dungeonEnd', (e) => { showDungeonResult(e); UI.dirty = true; });
     G.on('newmob', (key) => { if (B.mode === 'stage') UI.toast('새 몬스터 등장 · ' + D.MOBS[key].name); });
     G.on('relicdrop', (list) => { UI.toast('유물 조각 · ' + list.map((x) => D.RELICS[x.k].name + ' +' + x.n).join(', '), 'good'); UI.dirty = true; });
