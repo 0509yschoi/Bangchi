@@ -235,6 +235,7 @@
     if (first) {
       reward.gem = (chapterBoss ? D.CHAPTER_GEM : D.STAGE_GEM) * (G.event().bossGem || 1);
       reward.stone = chapterBoss ? 10 : 2;
+      if (chapterBoss && ch.loop >= 1) { reward.gem += D.LOOP_BONUS.gem; reward.scroll = D.LOOP_BONUS.scroll; reward.loop = true; }
       S.maxStage = S.stage + 1;
     }
     G.gain(reward);
@@ -421,7 +422,7 @@
   function killMob(m) {
     const S = G.S, C = G.C;
     m.state = 'dead'; m.deadT = 0; m.hp = 0;
-    if (D.MOBS[m.key]) { if (!S.dex) S.dex = {}; S.dex[m.key] = (S.dex[m.key] || 0) + 1; }
+    { const dk = B.mode === 'dungeon' && B.dg ? 'dg_' + B.dg.type : D.MOBS[m.key] ? m.key : ''; if (dk) { if (!S.dex) S.dex = {}; S.dex[dk] = (S.dex[dk] || 0) + 1; } }   // 던전 상대는 도감 특별편으로
     m.tvx = m.boss ? 14 : U.rand(34, 70); m.tvy = m.boss ? -40 : -U.rand(70, 120); m.spin = m.boss ? 2 : U.rand(7, 13);
     const c = mobCenter(m);
     stars(c[0], c[1], m.boss ? 14 : 4, '#fff6a8', m.boss);

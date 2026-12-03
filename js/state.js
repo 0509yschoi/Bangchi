@@ -851,10 +851,26 @@
     const full = list.every((x) => x.extra || x.on), got = !!(S.dexGot && S.dexGot[ci]);
     return { list, n: list.filter((x) => x.on).length, full, got, ready: full && !got };
   };
-  G.dexClaimable = () => D.CHAPTERS.some((c, i) => G.dexChapter(i).ready);
+  /** 도감 특별편: 던전 상대. 예전 저장은 던전 기록으로 만난 것을 채운다 */
+  G.dexSpecial = function () {
+    const S = G.S, dex = S.dex || {}, c = S.cnt;
+    const old = { gold: c.dg_gold, stone: c.dg_stone, tome: c.dg_tome, tower: S.dg.tower.lv, trial: S.rank, raid: c.dg_raid, rush: c.rushKill };
+    const list = D.DEX_SPECIAL.map((x) => { const kills = dex['dg_' + x.k] || 0; return { k: x.spr, name: x.name, kills, on: kills > 0 || (old[x.k] || 0) > 0 }; });
+    const full = list.every((x) => x.on), got = !!(S.dexGot && S.dexGot.sp);
+    return { list, n: list.filter((x) => x.on).length, full, got, ready: full && !got };
+  };
+  G.dexClaimable = () => D.CHAPTERS.some((c, i) => G.dexChapter(i).ready) || G.dexSpecial().ready;
+  /** 재소환 안내: good(추천) · ok(괜찮음) · wait(더 가기) · none */
+  G.rebirthHint = function () {
+    const S = G.S, H = D.REBIRTH_HINT, gain = G.rebirthGain(), pts = S.rb.pts;
+    if (!G.rebirthOpen()) return { k: 'none', gain: 0 };
+    const need = Math.max(5, pts * H.good), target = D.rebirthTarget(pts, H.ok);
+    const k = gain >= need ? 'good' : gain > 0 && gain >= Math.max(5, pts * H.ok) ? 'ok' : 'wait';
+    return { k, gain, target, up: pts ? gain / pts : 0 };
+  };
   A.dexClaim = function (ci) {
     const S = G.S;
-    if (!D.CHAPTERS[ci] || !G.dexChapter(ci).ready) return 0;
+    if (ci === 'sp' ? !G.dexSpecial().ready : (!D.CHAPTERS[ci] || !G.dexChapter(ci).ready)) return 0;
     if (!S.dexGot) S.dexGot = {};
     S.dexGot[ci] = 1; G.gain({ gem: D.DEX_REWARD.gem }); G.calc();
     return D.DEX_REWARD.gem;

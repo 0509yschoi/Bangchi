@@ -266,3 +266,11 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
 .dexbtn.gold .cost b { color: #2d230f; }
 /* 칭호가 여덟 단계가 되어 두 줄로 */
 .ranks { grid-template-columns: repeat(4, 1fr); }
+
+/* 재소환 안내 */
+.rbhint { display: flex; flex-direction: column; gap: 2px; margin: 0 0 8px; padding: 8px 10px; border-radius: 4px; border: 1px solid #434b59; background: #1c222c; box-shadow: inset 3px 0 0 #6f7c90; }
+.rbhint b { font: 800 13px/18px var(--font); color: #dfe4ed; }
+.rbhint span { font: 500 12px/17px var(--font); color: #aeb6c3; }
+.rbhint span b { display: inline; font-size: 12px; color: #ffe09a; }
+.rbhint.good { border-color: #6c8f72; box-shadow: inset 3px 0 0 #7fd08a; } .rbhint.good > b { color: #9ae093; }
+.rbhint.ok { box-shadow: inset 3px 0 0 #d6bd83; } .rbhint.ok > b { color: #efd796; }

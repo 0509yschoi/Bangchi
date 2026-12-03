@@ -500,6 +500,7 @@
   D.HQ_UNLOCK = 30; D.HQ_MAX = 50; D.HQ_Q = 1.45;
   D.hqCost = (k, lv) => Math.ceil(D.HQ[k].cost * Math.pow(D.HQ_Q, lv) / 1000) * 1000;
   D.NOTICES = [
+    { id: 19, title: '재소환 안내 · 다음 바퀴 보상 · 도감 특별편', body: '재소환 탭에서 지금 재소환하면 좋은지, 어디까지 가면 좋은지 알려 줍니다.\n두 번째 바퀴부터 챕터를 처음 정복하면 다이아와 두루마리를 더 받습니다.\n도감에 던전에서 만나는 상대를 모은 특별편이 생겼어요.' },
     { id: 18, title: '도감 보상 · 두 번째 엔딩 · 새 칭호', body: '도감에서 챕터 몬스터를 모두 만나면 다이아와 공격력·체력 +1%를 받습니다.\n하늘 끝 마을(12장)의 보스를 쓰러뜨리면 또 하나의 이야기가 기다립니다.\n승급에 일곱 번째 칭호 ‘여신의 기사’가 생겼어요.' },
     { id: 17, title: '새 지역 · 몬스터 도감 · 의뢰 목록', body: '여신의 정원 너머에 유성 사막(챕터 11)과 하늘 끝 마을(챕터 12)이 열렸습니다.\n일지에 만난 몬스터를 모아 보는 도감이 생겼어요.\n미션 창의 의뢰 탭에서 다음 의뢰와 보상을 미리 볼 수 있습니다.' },
     { id: 16, title: '새 지역 · 새 아이콘', body: '황금 사막 너머에 별빛 설원(챕터 9)과 여신의 정원(챕터 10)이 열렸습니다.\n스킬 두루마리와 본부 시설 아이콘을 새로 그렸어요.' },
@@ -562,7 +563,17 @@
   D.REBIRTH = { unlock: 60, atk: 0.25, hp: 0.25, gold: 0.15 };
   /** 이번 원정에서 도달한 최고 스테이지 → 받는 축복 수 */
   D.rebirthGain = (best) => (best <= 60 ? 0 : Math.floor(Math.pow(best - 50, 1.3) / 4));
+  /** 축복을 지금의 ratio배만큼 더 받으려면 가야 하는 스테이지 */
+  D.rebirthTarget = (pts, ratio) => Math.max(D.REBIRTH.unlock + 1, 50 + Math.ceil(Math.pow(Math.max(5, pts * ratio) * 4, 1 / 1.3)));
+  D.REBIRTH_HINT = { good: 0.5, ok: 0.2, stuck: 600 };     // 추천 · 괜찮음 기준(가진 축복 대비) · 막힘 판단(초)
   D.CHAPTER_GEM = 200;
+  // 두 번째 바퀴부터: 챕터를 처음 정복할 때 더 받는 보상
+  D.LOOP_BONUS = { gem: 300, scroll: 3 };
+  // 도감 특별편: 던전에서 만나는 상대 (k = 던전 종류)
+  D.DEX_SPECIAL = [
+    { k: 'gold', spr: 'mimic_f0', name: '황금 미믹' }, { k: 'stone', spr: 'ogre_gold_idle_f0', name: '광산 골렘' }, { k: 'tome', spr: 'big_zombie_dark_idle_f0', name: '서고의 사서' },
+    { k: 'tower', spr: 'big_demon_idle_f0', name: '탑 수호자' }, { k: 'trial', spr: 'big_zombie_idle_f0', name: '승급 시험관' }, { k: 'raid', spr: 'big_demon_frost_idle_f0', name: '토벌 거대 보스' }, { k: 'rush', spr: 'ogre_red_idle_f0', name: '러시 보스' },
+  ];
   D.OFFLINE_MAX = 12 * 3600;
   D.OFFLINE_KILLS_PER_MIN = 18;
   D.BUFF_DUR = 15 * 60;    // 버프 지속(초)

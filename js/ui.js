@@ -269,7 +269,9 @@
 
   // ============================================================ 재소환
   /** 지금 재소환하면 손해가 아닌 때(받을 축복이 지금 가진 만큼 이상)에 알림 점을 띄운다 */
-  function rebirthReady() { const g = G.rebirthGain(); return G.rebirthOpen() && g > 0 && g >= Math.max(5, S().rb.pts * 0.5); }
+  /** 한동안 새 스테이지를 못 넘고 있는가 (이번 접속 기준) */
+  function stuck() { if (!UI.advT) UI.advT = Date.now(); return (Date.now() - UI.advT) / 1000 >= D.REBIRTH_HINT.stuck; }
+  function rebirthReady() { const k = G.rebirthHint().k; return k === 'good' || (k === 'ok' && stuck()); }
   function renderRebirth() {
     const s = S(), RB = D.REBIRTH, pts = s.rb.pts, gain = G.rebirthGain();
     const pct = (k, p) => '+' + U.pct(p * RB[k]);
@@ -284,6 +286,11 @@
       '<div>골드 획득<b>' + pct('gold', pts) + (gain ? ' <u>▶ ' + pct('gold', pts + gain) + '</u>' : '') + '</b></div>' +
       '<div>이번 원정 최고 스테이지<b>' + D.stageLabel(s.rb.best) + '</b></div>' +
       '<div>재소환 횟수<b>' + s.rb.n + '회</b></div></div>';
+    const hint = G.rebirthHint(), st = stuck();
+    const tip = hint.k === 'good' ? ['지금 재소환 추천', '축복이 한 번에 <b>' + (pts ? U.pct(hint.up) : U.comma(gain) + '개') + '</b> 늘어납니다.']
+      : hint.k === 'ok' ? [st ? '막혔다면 지금 재소환' : '재소환해도 괜찮아요', st ? '한동안 새 스테이지를 못 넘었어요. 축복 <b>+' + U.pct(hint.up) + '</b>로 다시 달리면 더 빨라요.' : '축복 <b>+' + U.pct(hint.up) + '</b>. 진행이 느려지면 바로 재소환하세요.']
+      : ['조금 더 가세요', '<b>' + D.stageLabel(hint.target) + '</b>까지 가면 축복이 ' + U.pct(D.REBIRTH_HINT.ok) + ' 이상 늘어납니다.'];
+    h += '<div class="rbhint ' + (hint.k === 'ok' && st ? 'good' : hint.k) + '"><b>' + tip[0] + '</b><span>' + tip[1] + '</span></div>';
     h += '<button class="btn gold rbbtn' + (gain > 0 ? '' : ' cant') + '" data-act="rebirth"><small>재소환하고 축복 받기</small><span class="cost">✦ +' + U.comma(gain) + '</span></button>';
     h += '<p class="note">초기화: 스테이지 · 골드 · 능력치 강화<br>유지: 본부 · 레벨 · 특성 · 장비 · 스킬 · 동료 · 다이아 · 던전 기록<br>' +
       (gain > 0 ? '더 멀리 갈수록 받는 축복이 늘어납니다.' : D.stageLabel(RB.unlock + 1) + '보다 멀리 가야 축복을 받을 수 있어요.') + '</p>';
@@ -1014,6 +1021,14 @@
       h += '<div class="dexhead"><b>' + (ci + 1) + '장 · ' + ch.name + '</b><span>' + d.n + ' / ' + d.list.length + '</span>' +
         (d.got ? '<em class="dexgot">보상 받음</em>' : '<button class="btn sm dexbtn' + (d.ready ? ' gold' : ' gray cant') + '" data-act="dexClaim" data-arg="' + ci + '">' + cost('ic_gem', D.DEX_REWARD.gem) + '</button>') + '</div><div class="dexgrid">' + cells + '</div>';
     });
+    const sp = G.dexSpecial();
+    let sc = '';
+    sp.list.forEach((x) => {
+      total++; if (x.on) found++;
+      sc += '<div class="dexc big' + (x.on ? '' : ' no') + '">' + ibox(x.k, 48) + '<b>' + (x.on ? x.name : '???') + '</b><span>' + (x.on ? (x.kills ? '처치 ' + U.fmt(x.kills) : '만남') : '던전') + '</span></div>';
+    });
+    h += '<div class="dexhead"><b>특별편 · 던전의 상대</b><span>' + sp.n + ' / ' + sp.list.length + '</span>' +
+      (sp.got ? '<em class="dexgot">보상 받음</em>' : '<button class="btn sm dexbtn' + (sp.ready ? ' gold' : ' gray cant') + '" data-act="dexClaim" data-arg="sp">' + cost('ic_gem', D.DEX_REWARD.gem) + '</button>') + '</div><div class="dexgrid">' + sc + '</div>';
     return '<p class="attsub">만난 몬스터 <b>' + found + '</b> / ' + total + ' · 도감 보너스 공격력·체력 <b>+' + G.C.dexN + '%</b></p>' +
       '<p class="note">챕터의 몬스터 다섯과 첫 보스를 모두 만나면 다이아와 공격력·체력 +1%. 두 번째 보스는 다음 바퀴에서 만납니다.</p>' + h;
   }
@@ -1309,6 +1324,7 @@
       const sky = G.R.skyTop();
       if (cache.sky !== sky) { cache.sky = sky; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', sky); }
       if (G.mailTick()) { UI.toast('새 우편이 도착했어요', 'good'); sfx('page'); }
+      if (!UI.stuckTold && G.rebirthHint().k === 'ok' && stuck()) { UI.stuckTold = true; UI.toast('진행이 막혔나요? 재소환하면 축복 +' + U.comma(G.rebirthGain()) + ' (성장 › 재소환)', 'good'); UI.dirty = true; }
       const ev = G.event();
       if (cache.ev !== ev.name) { cache.ev = ev.name; $('t-event').textContent = ev.name + ' · ' + ev.desc.split(' · ')[0]; $('evchip').classList.toggle('weekend', !!ev.weekend); G.calc(); }
       if (navSig !== navSignature()) renderNav(); else updateDots();
@@ -1436,8 +1452,8 @@
     },
     rates(k) { openRates(k); },
     dexClaim(ci) {
-      const r = A.dexClaim(+ci);
-      if (!r) { fail('이 챕터의 몬스터 다섯과 보스를 모두 만나야 합니다'); return; }
+      const r = A.dexClaim(ci === 'sp' ? 'sp' : +ci);
+      if (!r) { fail(ci === 'sp' ? '던전의 상대를 모두 만나야 합니다' : '이 챕터의 몬스터 다섯과 보스를 모두 만나야 합니다'); return; }
       sfx('reward'); bump('cur-gem'); UI.toast('도감 보상 · 다이아 +' + r + ' · 공격력·체력 +1%', 'good'); UI.dirty = true;
       const b = $('mbody'), y = b ? b.scrollTop : 0; openJournal('dex'); if ($('mbody')) $('mbody').scrollTop = y;
     },
@@ -1806,7 +1822,9 @@
     let lastCleared = G.cleared();
     G.on('stage', () => { const ch = D.chapterOf(S().stage); if (ch.loop === 0 && ch.sub === 1 && !S().story[ch.index]) setTimeout(() => playStory(ch.index), 1600); });
     G.on('stageclear', (e) => {
+      if (e.first) { UI.advT = Date.now(); UI.stuckTold = false; }
       if (e.chapterBoss) UI.banner('챕터 정복!', 'gold', D.chapterOf(e.stage).name + ' 클리어');
+      if (e.reward.loop) UI.toast('다음 바퀴 정복 보상 · 다이아 +' + D.LOOP_BONUS.gem + ' · 두루마리 +' + D.LOOP_BONUS.scroll, 'good');
       if (e.chapterBoss && e.first && D.chapterOf(e.stage).index === 7 && !S().story.end) {
         // 엔딩: 여신님이 나타난다
         setTimeout(() => {
