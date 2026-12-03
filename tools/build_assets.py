@@ -505,13 +505,13 @@ def _ring(r):
 ALLY_ART = {
     'elf_f': [
         (3, 0, -3, 7, ".cc....\ncCCc...\ncCwCc..\ncCCCCc.\n.cCCCc.\n..cCCc.\n...ccc.\n..cCc..\n.cCCc..\n.cCc...\n..c...."),          # 요정 날개
-        (1, 0, -3, 15, ".y.y.\n.kyk.\nknnk.\nknNnk\n.knNk\n..knk\n...k."),                       # 화살통
+        (1, 0, -3, 12, "w.w.w.\ny.y.y.\nkykyk.\nnnnnn.\nnNnnn.\nnnNnn.\n.nnNn.\n.nnnNn\n..nnnn"),                       # 화살통
         (2, 1, 3, 11, ".p..w..p..\npypgwygpyp"),                                                 # 꽃 화관
     ],
     'lizard_m': [
         (3, 0, -3, 7, "..ss....\n.ssSs...\nsssSsn..\nssSSsn..\n.ssSsn..\n..ss.n..\n.....n..\n.....n..\n.....n..\n.....n.."),  # 등에 멘 큰 도끼
         (1, 1, 1, 19, ".s..\nsSs.\nSSSs\nkSSk"),                                                # 가시 어깨받이
-        (1, 1, 5, 21, "e.e.e.e"),                                                               # 뼈 목걸이
+        (1, 1, 3, 20, "rrrrrrrrrr\n.w.w.w.w.."),                                                               # 뼈 목걸이
         (2, 1, 3, 7, "e..........e\nee........ee\n.ee......ee.\n..eeeeeeee..\n.eeeeeeeeee.\n.eSeeeeeeSe."),   # 뿔 달린 해골 투구
     ],
     'wizzard_m': [
@@ -534,7 +534,7 @@ ALLY_ART = {
         (2, 1, 16, 8, "C.\ncC\ncb\n.b"),
     ],
     'lizard_f': [
-        (1, 1, 3, 22, ".n.\n.w.\nvlv\nvvv"),                                                    # 독약 병
+        (1, 1, 1, 19, "..n..\n.sws.\n.vlv.\nvlvvv\nvvvlv\n.vvv."),                                                    # 독약 병
         (2, 1, 2, 6, "....vvvvv....\n..vvwvvvvvv..\n.vvvvvvwwvvv.\nvwwvvvvwwvvvv\nvvvvvvvvvvvwv\n.keeeeeeeeek."),  # 버섯 모자
         (3, 1, -3, 12, ".ll.\nl.wl\nl..l\n.ll."),                                               # 독 방울
         (3, 1, 16, 5, ".l.\nl.l\n.l."),
@@ -1186,6 +1186,67 @@ PETS = {'quokka': 'animals/quokka', 'sheep': 'animals/sheep', 'hog': 'animals/ho
         'firebat': 'animals/fire_bat', 'angelpig': 'animals/holy_swine'}
 for k, v in PETS.items():
     sprites['pet_' + k] = mini(no_shadow(load(os.path.join(A.dcss, 'mon', v + '.png'))), 18)
+
+# 펫 장식: 레벨이 오르면 펫마다 다른 장식이 하나씩 더해진다 (단계, 앞/뒤, x, y, 그림)
+PET_ART = {
+    'quokka': [
+        (1, 1, 7, 6, "rr.\nrrr\n.rr\n..r"),                                                      # 붉은 목수건
+        (2, 1, 0, -2, "...nnnn...\n..nyyyyn..\n..yrrrry..\nyyyyyyyyyy"),                        # 밀짚모자
+        (3, 1, 12, 2, "..nn..\n.nyyn.\nnyyoyn\nnyoyyn\nnyyyyn\n.nnnn."),                        # 금화 자루
+    ],
+    'sheep': [
+        (1, 1, 12, 9, "bbb\n.y.\nyyy\n.k."),                                                     # 방울 목걸이
+        (2, 1, 3, 1, ".p..w..p.\npypgwygpy"),                                                    # 꽃 화환
+        (3, 1, 13, -3, "y.y.y\nyryby\nyyyyy"),                                                   # 작은 왕관
+    ],
+    'hog': [
+        (1, 1, 5, 6, "bb.\nbbb\n.bb\n.bb\n..b"),                                                 # 푸른 목도리
+        (2, 1, 1, -1, "......ww\n.....bww\n...bbb..\n..bbcb..\n.bbcbbb.\nwwwwwww."),             # 잠옷 모자
+        (3, 1, 10, 1, ".wwwwww.\nwCCCCCCw\nwCcCCcCw\n.wwwwww."),                                 # 등에 얹은 베개
+    ],
+    'frog': [
+        (1, 1, 6, 9, "r.r\nrrr\nr.r"),                                                           # 나비넥타이
+        (2, 1, 10, 3, ".p.p.\npwypp\n.ppp.\n.gGg."),                                             # 연꽃
+        (3, 1, 0, -1, "..dddd..\ndddddddd\n.dSSSSdy\n.......y"),                                 # 학사모
+    ],
+    'firebat': [
+        (1, 1, 7, 0, "w....w\nww..ww\n.w..w."),                                                 # 흰 뿔
+        (2, 0, 0, -2, "y.....y......y.....y\noy...oy.....yo...yo\n.o...o.......o...o."),         # 날개 끝 불꽃
+        (3, 1, 6, -3, "..y.y...\n.yoyoy..\nyowwoy..\n.yooy..."),                                 # 푸른 심지 불꽃 왕관
+        (3, 1, 8, -1, "cc"),
+    ],
+    'angelpig': [
+        (1, 1, 5, 9, "p.p\nppp\np.p"),                                                           # 분홍 리본
+        (2, 1, 8, -2, "..ww.....\n.wwww.ww.\nwwCwwwwww\n.wwwCwww.\n..wwwww..\n...www..."),       # 큰 날개
+        (3, 1, 16, -4, ".y.\nywy\n.y."),                                                         # 별빛
+        (3, 1, -3, 3, ".y.\nywy\n.y."),
+        (3, 1, 2, -3, ".yyyyyyy.\nyy.....yy\n.yyyyyyy."),                                        # 큰 후광
+    ],
+}
+PET_PAD, PET_TOP = 3, 5
+
+
+def pet_look(im, art, tier):
+    out = Image.new('RGBA', (im.width + PET_PAD * 2, im.height + PET_TOP), (0, 0, 0, 0))
+
+    def draw(front):
+        for t, f, ox_, oy_, a in art:
+            if t > tier or f != front:
+                continue
+            for y, row in enumerate(a.split('\n')):
+                for x, ch in enumerate(row):
+                    X, Y = ox_ + x + PET_PAD, oy_ + y + PET_TOP
+                    if ch != '.' and 0 <= X < out.width and 0 <= Y < out.height:
+                        out.putpixel((X, Y), AP[ch] + (255,))
+    draw(0)
+    out.alpha_composite(im, (PET_PAD, PET_TOP))
+    draw(1)
+    return out
+
+
+for k, art in PET_ART.items():
+    for tier in (1, 2, 3):
+        sprites[f'pet_{k}_s{tier}'] = pet_look(sprites['pet_' + k], art, tier)
 sprites['ic_coin_s'] = thin_outline(pp(151), (111, 62, 67))
 sprites['ic_stone_s'] = mini(sprites['ic_stone'], 12)
 sprites['ic_mail'] = outline(pixel_art([

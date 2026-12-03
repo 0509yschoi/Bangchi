@@ -23,7 +23,7 @@
     const f = globalThis.ATLAS.f[name];
     if (!f) return '<span class="ibox" style="width:' + box + 'px;height:' + box + 'px"></span>';
     const wpn = name.indexOf('weapon_') === 0;
-    const chr = !wpn && f[2] === 18 && f[3] === 30;      // 캐릭터: 아래 정렬 + 머리 위 여백 잘라내기
+    const chr = !wpn && f[2] >= 18 && f[2] <= 24 && f[3] === 30;      // 캐릭터: 아래 정렬 + 머리 위 여백 잘라내기
     let sc;
     if (wpn) sc = box * 1.5 / ((f[2] + f[3]) / 1.414);   // 45도로 눕혔을 때의 폭 기준
     else if (chr) sc = box / 20;
@@ -269,6 +269,7 @@
     h += '<div class="row"><div class="rinfo"><div class="rname">다음 칭호: ' + next.name + '</div>' +
       '<div class="rsub">레벨 ' + next.lv + ' 이상, 시험관 40초 안에 처치</div>' + prog(Math.min(s.lv, next.lv), next.lv, 'Lv.' + s.lv + ' / ' + next.lv) + '</div>' +
       '<button class="btn red' + (can ? '' : ' cant') + '" data-act="rankTry"><small>승급 시련</small>도전</button></div>';
+    h += '<button class="btn gray lookbtn" data-act="looks">모습 모아 보기</button>';
     h += '<p class="note">시련에 실패해도 잃는 것은 없습니다. 더 강해져서 다시 도전하세요.<br>승급하면 다이아 ' + D.RANK_GEM + '을 받고 기사의 모습이 달라집니다.</p>';
     return h;
   }
@@ -627,11 +628,11 @@
     let h = '';
     if (eq) {
       const p = D.PETS[eq];
-      h += '<div class="rbhero pethero"><div class="rbglow">' + spr('pet_' + eq, 3) + '</div><div class="rbtitle">' + p.name + ' <b>Lv.' + s.pets.lv[eq] + '</b></div><p>함께 다니는 중: ' + petBonus(eq) + '</p></div>';
+      h += '<div class="rbhero pethero"><div class="rbglow">' + spr(G.petSprite(eq), 3) + '</div><div class="rbtitle">' + p.name + ' <b>Lv.' + s.pets.lv[eq] + '</b></div><p>함께 다니는 중: ' + petBonus(eq) + '<br>' + (G.petTier(eq) >= 3 ? '장식을 모두 갖췄어요' : 'Lv.' + D.PET_LOOK_LV[G.petTier(eq)] + '에 ' + U.josa(D.PET_LOOK[eq][G.petTier(eq)], '이/가') + ' 생겨요') + '</p></div>';
     } else h += '<p class="note" style="margin:2px 0 8px">펫을 데려오면 기사 옆을 따라다니며 보너스를 줍니다.</p>';
     D.PET_ORDER.forEach((k) => {
       const p = D.PETS[k], lv = s.pets.lv[k], locked = !G.unlocked(p.unlock), max = lv >= D.PET_MAX_LV;
-      h += '<div class="row acard' + (lv ? '' : ' locked') + '"><div class="slot t-' + ({ gold: 'yellow', hp: 'green', idle: 'orange', exp: 'blue', atk: 'red', critD: 'purple' }[p.bonus]) + '">' + ibox('pet_' + k, 40) + '</div>' +
+      h += '<div class="row acard' + (lv ? '' : ' locked') + '"><div class="slot t-' + ({ gold: 'yellow', hp: 'green', idle: 'orange', exp: 'blue', atk: 'red', critD: 'purple' }[p.bonus]) + '">' + ibox(G.petSprite(k), 40) + '</div>' +
         '<div class="rinfo"><div class="rname">' + p.name + (lv ? '<span class="lv">Lv.' + lv + '</span>' : '') + '<small>' + p.kind + '</small></div>' +
         '<div class="rsub">' + (lv ? petBonus(k) + (max ? '' : ' <u>▶ +' + U.pct(G.petValue(k, lv + 1)) + '</u>') : locked ? lockText(p.unlock) : petBonus(k, 1) + ' (레벨마다 +' + U.pct(p.per) + ')') + '</div></div>';
       if (!lv) h += '<button class="btn' + (locked ? ' max' : cant('gem', p.gem)) + '" data-act="petAdopt" data-arg="' + k + '"' + (p.gem ? need('gem', p.gem) : '') + '>' + (locked ? '잠김' : p.gem ? '<small>데려오기</small>' + cost('ic_gem', p.gem) : '<small>데려오기</small>무료') + '</button>';
@@ -898,7 +899,7 @@
       const own = G.skinOwned(sk), on = s.skin.eq === sk.k;
       skins += '<button class="skin' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="skin" data-arg="' + sk.k + '">' + ibox(G.heroSkin(null, sk.k) + '_idle_f0', 40) + '<b>' + sk.name + '</b><span>' + (on ? '착용 중' : own ? '착용하기' : sk.desc) + '</span></button>';
     });
-    skins += '</div>';
+    skins += '</div><button class="btn gray lookbtn" data-act="looks">모습 모아 보기</button>';
     let nicks = '<p class="attsub">별명: 하나만 달 수 있어요</p><div class="nicks">';
     D.ACH.forEach((a) => {
       const n = D.NICK[a.k], own = G.nickOwned(a.k), on = own && s.nick === a.k;
@@ -1030,6 +1031,25 @@
     setTimeout(() => { const el = $('name-input'); if (el && !first) { el.focus(); el.select(); } }, 50);
   };
   /** 몬스터 도감: 챕터별로 만난 몬스터와 처치 수. 예전 저장은 지나온 스테이지로 만난 것을 채운다 */
+  /** 모습 모아 보기: 칭호 갑옷, 동료 장비, 펫 장식. 아직 없는 것은 그림자와 조건으로 보인다 */
+  function openLooks() {
+    const s = S();
+    let got = 0, all = 0;
+    const cell = (on, pic, name, cond) => { all++; if (on) got++; return '<div class="dexc' + (on ? '' : ' no') + '">' + pic + '<b>' + name + '</b><span>' + (on ? '모음' : cond) + '</span></div>'; };
+    const sec = (title, cells, n, m) => '<div class="dexhead"><b>' + title + '</b><span>' + n + ' / ' + m + '</span></div><div class="dexgrid">' + cells + '</div>';
+    let c = '', body = '';
+    D.RANKS.forEach((r, i) => { c += cell(s.rank >= i, ibox(G.heroSkin(i) + '_idle_f0', 48), D.RANK_ARMOR[i], r.name); });
+    body += sec('칭호 갑옷', c, Math.min(s.rank, 7) + 1, D.RANKS.length);
+    c = ''; let n = 0;
+    D.ALLY_ORDER.forEach((k) => { const t = G.allyTier(k); n += t;
+      D.ALLY_LOOK[k].forEach((nm, i) => { c += cell(t > i, ibox(k + '_s' + (i + 1) + '_idle_f0', 48), nm, D.ALLIES[k].name + ' ★' + D.ALLY_LOOK_STARS[i]); }); });
+    body += sec('동료 장비', c, n, D.ALLY_ORDER.length * 3);
+    c = ''; n = 0;
+    D.PET_ORDER.forEach((k) => { const t = G.petTier(k); n += t;
+      D.PET_LOOK[k].forEach((nm, i) => { c += cell(t > i, ibox(G.petSprite(k, i + 1), 48, 2), nm, D.PETS[k].name + ' Lv.' + D.PET_LOOK_LV[i]); }); });
+    body += sec('펫 장식', c, n, D.PET_ORDER.length * 3);
+    UI.modal({ key: 'looks', title: '모습 모아 보기', body: '<p class="note" style="margin:0 0 2px">모은 모습 <b>' + got + '</b> / ' + all + '</p>' + body, foot: '<button class="btn gray" data-act="close">확인</button>' });
+  }
   function dexHtml() {
     let total = 0, found = 0, h = '';
     D.CHAPTERS.forEach((ch, ci) => {
@@ -1508,6 +1528,7 @@
     dailyBonus() { const r = A.claimDailyBonus(); if (r) { sfx('jackpot'); bump('cur-gem'); UI.toast('일일 미션 올클리어! 다이아 +' + r, 'good'); refreshModal(); B.react('daily'); } else fail('모든 미션 보상을 먼저 받으세요'); },
     settings() { openSettings(); },
     profile() { openProfile(); },
+    looks() { openLooks(); },
     opt(k) { const o = S().opt; o[k] = !o[k]; sfx('click'); if (k === 'bgm') G.Audio.refresh(); refreshModal(); },
     export() { $('save-text').value = G.exportSave(); $('save-text').select(); UI.toast('세이브 코드를 복사해 보관하세요'); },
     import() { if (G.importSave($('save-text').value)) { B.init(); UI.closeModal(true); UI.dirty = true; renderNav(); UI.toast('세이브를 불러왔습니다', 'good'); } else fail('올바른 세이브 코드가 아닙니다'); },
@@ -1608,7 +1629,7 @@
       setTimeout(() => G.emit('say', 'hero', U.pick(['귀여워! 같이 가자, ' + p.name + '!', p.name + ', 잘 부탁해!'])), 300);
     },
     petEquip(k) { if (A.petEquip(k)) { sfx('equip'); UI.dirty = true; UI.toast(D.PETS[k].name + ': ' + D.PETS[k].talk, 'good'); } },
-    petUp(k) { if (A.petLevelUp(k)) { sfx('upgrade'); UI.dirty = true; return true; } fail(S().pets.lv[k] >= D.PET_MAX_LV ? '최대 레벨입니다' : '골드가 부족합니다'); return false; },
+    petUp(k) { const bt = G.petTier(k); if (A.petLevelUp(k)) { sfx('upgrade'); UI.dirty = true; const t = G.petTier(k); if (t > bt) { sfx('equip'); UI.toast(D.PETS[k].name + ': ' + D.PET_LOOK[k][t - 1] + ' 장착!', 'good'); } return true; } fail(S().pets.lv[k] >= D.PET_MAX_LV ? '최대 레벨입니다' : '골드가 부족합니다'); return false; },
     colClaim(k) {
       const c = D.COL.find((x) => x.k === k), r = A.claimCol(k);
       if (!r) return fail('아직 더 모아야 해요');

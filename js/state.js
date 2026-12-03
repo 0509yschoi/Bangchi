@@ -407,6 +407,9 @@
   /** 주말마다 한 번 오는 선물 우편의 이름표 (그 주 토요일 날짜) */
   G.weekendKey = () => { const d = new Date(); if (d.getDay() === 0) d.setDate(d.getDate() - 1); return 'wk' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   G.noticeNew = () => D.NOTICES[0].id > (G.S.mail.notice || 0);
+  /** 펫 장식 단계 0~3 */
+  G.petTier = (k) => { const lv = (G.S && G.S.pets.lv[k]) || 0; return D.PET_LOOK_LV.filter((n) => lv >= n).length; };
+  G.petSprite = (k, tier) => { const t = tier == null ? G.petTier(k) : tier; return 'pet_' + k + (t > 0 ? '_s' + t : ''); };
   G.petValue = (k, lv) => { const p = D.PETS[k]; return p.base + p.per * ((lv === undefined ? G.S.pets.lv[k] : lv) - 1); };
   G.petCost = (k) => Math.ceil(G.goldMinutes(4) * Math.pow(1.07, (G.S.pets.lv[k] || 1) - 1));
   /** 다음 승급: 없으면 null */
