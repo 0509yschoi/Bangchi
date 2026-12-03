@@ -232,3 +232,13 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
 .row.feat .rname .lv { color: #9fb6cf; }
 .row.scrollrow { margin: 8px 0 0; min-height: 56px; }
 .btn.wk small { font: 800 11px/14px var(--font); }
+
+/* ------------------------------------------------------------ 외형 · 탑 연속 등반 */
+.row.outfit { margin: 8px 0 0; min-height: 56px; }
+.outpair { display: flex; gap: 3px; flex: none; }
+.outpair span { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid #4c5665; border-radius: 4px; background: #0f141c; }
+.outpair span.on { border-color: #d6bd83; background: #2c2a22; }
+.outpair span.none { opacity: .4; filter: grayscale(1); }
+.wlooks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-bottom: 10px; }
+.wlook { aspect-ratio: 1; min-width: 0; display: grid; place-items: center; padding: 0; border: 1px solid color-mix(in srgb, var(--gc, #434b59) 55%, #2a303b); border-radius: 4px; background: #131820; font: 800 10px/13px var(--font); color: #aeb6c3; }
+.wlook.on { border-color: #ffe09a; box-shadow: inset 0 0 0 1px #ffe09a; background: #2c2a22; color: #fff0c8; }

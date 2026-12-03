@@ -27,11 +27,11 @@
       pets: { lv: {}, eq: null },
       mail: { list: [], got: {}, notice: 0 },
       auto: { up: false, gear: false },
-      skin: { eq: 'knight_m', own: { knight_m: 1 } },
+      skin: { eq: 'knight_m', own: { knight_m: 1 }, ally: {}, weapon: -1 },
       relic: { lv: {}, n: {} },
       rune: { weapon: [], armor: [], acc: [] },
       story: {},                                     // 본 챕터 스토리      // 각인: 칸마다 [{k, g}, {k, g}]                    // 유물 레벨 · 모은 조각
-      rec: { power: 0, combo: 0, hit: 0, gold: 0 },  // 최고 기록 · 누적 골드
+      rec: { power: 0, combo: 0, hit: 0, gold: 0, climb: 0 },  // 최고 기록 · 누적 골드
       runs: [], runStart: Date.now(),                // 지난 원정(재소환 회차) 기록  // 기사 외형            // 자동 강화 · 자동 합성/장착       // 우편함 · 받은 우편 id · 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true, preset: 0, presets: [null, null, null] },
@@ -361,6 +361,10 @@
   };
   /** 지금 기사 외형의 그림 이름 앞부분 */
   G.heroSkin = () => (G.S && G.S.skin && G.S.skin.eq) || 'knight_m';
+  /** 동료가 지금 입은 옷의 그림 이름 */
+  G.allySkin = (key) => (G.S && G.S.skin.ally && G.S.skin.ally[key] && (G.S.allies.lv[key] || 0) >= D.ALLY_SKIN_LV ? key + '_alt' : key);
+  /** 손에 든 무기 모양: 고른 것이 있고 가지고 있으면 그것, 아니면 장착한 무기 */
+  G.weaponLook = () => { const S = G.S, w = S.skin.weapon; return w >= 0 && S.gear.weapon.own[w] ? w : Math.max(0, S.gear.weapon.eq); };
   G.skinOwned = (sk) => !!G.S.skin.own[sk.k] || (sk.need && sk.need(G.S));
   /** 이번 주 월요일 날짜 */
   G.weekOf = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
@@ -614,6 +618,13 @@
     S.relic.n[k] -= D.relicNeed(lv); S.relic.lv[k] = lv + 1; G.calc();
     return true;
   };
+  A.allySkinToggle = function (key) {
+    const S = G.S;
+    if ((S.allies.lv[key] || 0) < D.ALLY_SKIN_LV) return false;
+    if (S.skin.ally[key]) delete S.skin.ally[key]; else S.skin.ally[key] = 1;
+    return true;
+  };
+  A.weaponLook = function (i) { const S = G.S; if (i >= 0 && !S.gear.weapon.own[i]) return false; S.skin.weapon = i; return true; };
   A.skinSet = function (k) {
     const S = G.S, sk = D.SKINS.find((x) => x.k === k);
     if (!sk) return false;

@@ -355,7 +355,7 @@
     // 공격할 때 몸을 앞으로 기울이며 살짝 늘어난다
     spr(name, x, y, 1, false, 1, false, lunge * 0.14, 1 + lunge * 0.06, 1 - lunge * 0.05);
     if (h.hurtT > 0) spr(name, x, y, 1, false, 0.6, true);
-    const wi = Math.max(0, S.gear.weapon.eq);
+    const wi = G.weaponLook();
     const wf = A['weapon_' + wi];
     if (wf) {
       const down = h.swingN % 2 === 0;
@@ -427,7 +427,7 @@
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
     }
-    spr(a.key + (run ? '_run_f' : '_idle_f') + fi, a.x - rec * 1.5, a.y, 1, false, 1, false, -rec * 0.1, 1 + rec * 0.08, 1 - rec * 0.06);
+    spr(G.allySkin(a.key) + (run ? '_run_f' : '_idle_f') + fi, a.x - rec * 1.5, a.y, 1, false, 1, false, -rec * 0.1, 1 + rec * 0.08, 1 - rec * 0.06);
     drawEmote(a.emote, a.x, a.y - 29);
   }
 

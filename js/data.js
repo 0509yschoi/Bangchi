@@ -83,7 +83,7 @@
   D.MERGE_NEED = 5;
   D.gearGrade = (i) => Math.floor(i / 4);
   // 세트 효과: 장착한 무기 · 방어구 · 장신구 중 가장 낮은 등급이 세트 등급. 공격력 · 체력에 더해진다
-  D.SET_BONUS = [0.03, 0.06, 0.1, 0.15, 0.22, 0.3];
+  D.SET_BONUS = [0.02, 0.04, 0.07, 0.1, 0.15, 0.2];
   D.gearTier = (i) => 4 - (i % 4);          // 4등급(낮음) → 1등급(높음)
   D.gearMaxEnh = (i) => 20 + D.gearGrade(i) * 10;
   D.gearEnhCost = (i, lv) => Math.floor((2 + lv) * (1 + D.gearGrade(i) * 0.6));
@@ -149,6 +149,7 @@
     { k: 'venom', name: '독과 얼음', need: ['lizard_f', 'wizzard_f'], bonus: 'ally', label: '동료 피해', v: 0.15 },
     { k: 'shield', name: '여신의 방패', need: ['knight_f', 'lizard_m'], bonus: 'atk', label: '공격력', v: 0.1 },
   ];
+  D.ALLY_SKIN_LV = 10;                           // 동료 외형(다른 색 옷)이 열리는 레벨
   D.ALLY_LV_STEP = 0.1;
   D.ALLY_MAX_LV = 50;
   // 동료 필살기: ★1(Lv.5)부터, cd초마다 자동. pct = 동료 피해 배율에 곱한다
@@ -438,17 +439,18 @@
   // 공지: 새로 생긴 것들 (위가 최신)
   // 원정대 본부: 골드로 시설을 키운다. 재소환해도 사라지지 않는다
   D.HQ = {
-    train: { name: '훈련장', icon: 'ic_st_atk', tone: 'red', bonus: 'atk', label: '공격력', per: 0.015, cost: 20000 },
-    clinic: { name: '의무실', icon: 'ic_potion', tone: 'green', bonus: 'hp', label: '체력', per: 0.015, cost: 20000 },
-    library: { name: '서고', icon: 'ic_book', tone: 'teal', bonus: 'exp', label: '경험치', per: 0.015, cost: 30000 },
-    forge: { name: '대장간', icon: 'ic_st_fire', tone: 'orange', bonus: 'boss', label: '보스 피해', per: 0.015, cost: 30000 },
-    war: { name: '작전실', icon: 'ic_scroll', tone: 'purple', bonus: 'skill', label: '스킬 피해', per: 0.015, cost: 30000 },
-    camp: { name: '야영지', icon: 'ic_dg_tower', tone: 'yellow', bonus: 'idle', label: '방치 보상', per: 0.015, cost: 30000 },
+    train: { name: '훈련장', icon: 'ic_st_atk', tone: 'red', bonus: 'atk', label: '공격력', per: 0.01, cost: 20000 },
+    clinic: { name: '의무실', icon: 'ic_potion', tone: 'green', bonus: 'hp', label: '체력', per: 0.01, cost: 20000 },
+    library: { name: '서고', icon: 'ic_book', tone: 'teal', bonus: 'exp', label: '경험치', per: 0.01, cost: 30000 },
+    forge: { name: '대장간', icon: 'ic_st_fire', tone: 'orange', bonus: 'boss', label: '보스 피해', per: 0.01, cost: 30000 },
+    war: { name: '작전실', icon: 'ic_scroll', tone: 'purple', bonus: 'skill', label: '스킬 피해', per: 0.01, cost: 30000 },
+    camp: { name: '야영지', icon: 'ic_dg_tower', tone: 'yellow', bonus: 'idle', label: '방치 보상', per: 0.01, cost: 30000 },
   };
   D.HQ_ORDER = ['train', 'clinic', 'library', 'forge', 'war', 'camp'];
   D.HQ_UNLOCK = 30; D.HQ_MAX = 50; D.HQ_Q = 1.45;
   D.hqCost = (k, lv) => Math.ceil(D.HQ[k].cost * Math.pow(D.HQ_Q, lv) / 1000) * 1000;
   D.NOTICES = [
+    { id: 15, title: '외형 · 탑 연속 등반', body: '동료가 Lv.10이 되면 다른 색 옷을 입힐 수 있어요(동료 정보).\n프로필에서 가진 무기 중 마음에 드는 모양을 골라 들 수 있습니다.\n시련의 탑에 연속 등반이 생겼습니다. 막힐 때까지 알아서 올라갑니다.' },
     { id: 14, title: '주간 미션 · 마법 서고 · 기능 안내', body: '미션 창에 한 주짜리 주간 미션이 생겼습니다.\n던전 탭의 마법 서고(2-20 클리어 후)에서 스킬 두루마리를 얻어 원하는 스킬을 올리세요.\n설정 › 기능 안내에서 무엇이 언제 어디에 열리는지 볼 수 있어요.' },
     { id: 13, title: '별명 · 동료 시너지 · 방치 보상 2배', body: '업적을 3단계까지 받으면 별명을 얻습니다. 프로필에서 하나를 달면 작은 보너스!\n짝이 맞는 동료를 함께 출전시키면 시너지가 발동합니다(동료 탭).\n돌아왔을 때 다이아 100으로 방치 보상을 2배로 받을 수 있어요.' },
     { id: 12, title: '장비 세트 효과', body: '무기 · 방어구 · 장신구를 같은 등급 이상으로 맞춰 장착하면 공격력 · 체력이 오릅니다.\n장비 탭에서 지금 세트 등급을 확인하세요.' },

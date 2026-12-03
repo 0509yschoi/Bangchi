@@ -533,7 +533,7 @@
     opt = opt || {};
     const d = D.ALLIES[key], lv = S().allies.lv[key];
     const st = lv ? D.allyStars(lv) : 0;
-    return '<div class="cell sq g' + d.grade + (lv || opt.forceOwn ? '' : ' locked') + (opt.cls ? ' ' + opt.cls : '') + '"' + (opt.style ? ' style="' + opt.style + '"' : '') + (st ? ' data-star="' + st + '"' : '') + '>' + ibox(key + '_idle_f0', opt.box || 44) + (opt.isNew ? '<i class="newb">신규</i>' : '') + (st ? starsHtml(st) : '') + '</div>';
+    return '<div class="cell sq g' + d.grade + (lv || opt.forceOwn ? '' : ' locked') + (opt.cls ? ' ' + opt.cls : '') + '"' + (opt.style ? ' style="' + opt.style + '"' : '') + (st ? ' data-star="' + st + '"' : '') + '>' + ibox(G.allySkin(key) + '_idle_f0', opt.box || 44) + (opt.isNew ? '<i class="newb">신규</i>' : '') + (st ? starsHtml(st) : '') + '</div>';
   }
   function renderAlly() {
     const s = S(), al = s.allies, open = G.allySlotsOpen();
@@ -543,7 +543,7 @@
     h += '<div class="slotrow"><div class="lbl">출전<br>동료</div>';
     for (let i = 0; i < 3; i++) {
       if (i >= open) h += '<div class="eslot locked">' + lockMark(D.ALLY_SLOT_UNLOCK[i]) + '</div>';
-      else if (al.slots[i]) h += '<div class="eslot">' + ibox(al.slots[i] + '_idle_f0', 40) + '</div>';
+      else if (al.slots[i]) h += '<div class="eslot">' + ibox(G.allySkin(al.slots[i]) + '_idle_f0', 40) + '</div>';
       else h += '<div class="eslot empty"></div>';
     }
     h += '</div>';
@@ -555,7 +555,7 @@
       const d = D.ALLIES[key], lv = al.lv[key], out = al.slots.indexOf(key) >= 0, st = lv ? D.allyStars(lv) : 0;
       const need = D.allyNeed(Math.max(1, lv)), full = lv >= D.ALLY_MAX_LV;
       h += '<div class="ccard g' + d.grade + (lv ? '' : ' locked') + (out ? ' eq' : '') + (A.allyCanLevel(key) ? ' up' : '') + '" data-act="allySel" data-arg="' + key + '">' +
-        '<div class="cicon">' + ibox(key + '_idle_f0', 48) + (st ? starsHtml(st) : '') + (lv ? '<button class="cbadge" data-act="' + (out ? 'allyRecall' : 'allyDeploy') + '" data-arg="' + key + '">' + (out ? '−' : '+') + '</button>' : '') + '</div>' +
+        '<div class="cicon">' + ibox(G.allySkin(key) + '_idle_f0', 48) + (st ? starsHtml(st) : '') + (lv ? '<button class="cbadge" data-act="' + (out ? 'allyRecall' : 'allyDeploy') + '" data-arg="' + key + '">' + (out ? '−' : '+') + '</button>' : '') + '</div>' +
         '<div class="cbar' + (full || (lv && al.n[key] >= need) ? ' full' : '') + '"><i style="width:' + (lv ? (full ? 100 : Math.min(100, al.n[key] / need * 100)) : 0) + '%"></i><span>' + (lv ? (full ? '최대' : al.n[key] + ' / ' + need) : '미획득') + '</span></div>' +
         '<b class="cname gname g' + d.grade + '">' + d.name + '</b><span class="clv">' + (lv ? 'Lv.' + lv : gname(d.grade)) + '</span></div>';
     });
@@ -569,7 +569,7 @@
     let h = '<p class="attsub">짝이 함께 출전하면 발동합니다 · 지금 <b>' + act.length + '개</b></p>';
     D.SYNERGY.forEach((y) => {
       const on = act.indexOf(y) >= 0;
-      h += '<div class="row syn' + (on ? ' on' : '') + '"><div class="synpair">' + y.need.map((k) => '<span class="' + (al.lv[k] ? (al.slots.indexOf(k) >= 0 ? 'out' : '') : 'none') + '">' + ibox(k + '_idle_f0', 32) + '</span>').join('') + '</div>' +
+      h += '<div class="row syn' + (on ? ' on' : '') + '"><div class="synpair">' + y.need.map((k) => '<span class="' + (al.lv[k] ? (al.slots.indexOf(k) >= 0 ? 'out' : '') : 'none') + '">' + ibox(G.allySkin(k) + '_idle_f0', 32) + '</span>').join('') + '</div>' +
         '<div class="rinfo"><div class="rname">' + y.name + (on ? '<span class="lv">발동 중</span>' : '') + '</div><div class="rsub">' + y.need.map((k) => D.ALLIES[k].name).join(' + ') + ' · ' + y.label + ' <b>+' + U.pct(y.v) + '</b></div></div></div>';
     });
     UI.modal({ key: 'synergy', title: '동료 시너지', body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' });
@@ -583,6 +583,12 @@
         '<div>필살기 · ' + D.ALLY_ULT[key].name + '<b>' + (st ? D.ALLY_ULT[key].cd + '초마다' : '★1(Lv.5)부터') + '</b></div>' +
         '<div>각성<b>' + (st ? '★' + st : '없음') + (lv && st < 5 ? ' · 다음 Lv.' + D.ALLY_STAR_LV[st] : '') + '</b></div>' +
         (lv ? '<div>레벨업 재료<b>' + al.n[key] + ' / ' + D.allyNeed(lv) + '</b></div>' : '') + '</div>';
+      if (lv) {
+        const can = lv >= D.ALLY_SKIN_LV, alt = !!S().skin.ally[key] && can;
+        body += '<div class="row outfit"><div class="outpair"><span class="' + (alt ? '' : 'on') + '">' + ibox(key + '_idle_f0', 32) + '</span><span class="' + (alt ? 'on' : '') + (can ? '' : ' none') + '">' + ibox(key + '_alt_idle_f0', 32) + '</span></div>' +
+          '<div class="rinfo"><div class="rname">외형</div><div class="rsub">' + (can ? (alt ? '다른 색 옷을 입는 중' : '기본 옷을 입는 중') : 'Lv.' + D.ALLY_SKIN_LV + '에 다른 색 옷이 열려요') + '</div></div>' +
+          '<button class="btn gray sm' + (can ? '' : ' cant') + '" data-act="allySkin" data-arg="' + key + '">갈아입기</button></div>';
+      }
       const foot = !lv ? '<button class="btn gray" data-act="close">확인</button>'
         : (out ? '<button class="btn gray" data-act="allyRecall" data-arg="' + key + '">휴식</button>' : '<button class="btn green" data-act="allyDeploy" data-arg="' + key + '">출전</button>') +
           '<button class="btn gold' + (A.allyCanLevel(key) ? '' : ' cant') + '" data-act="allyUp" data-arg="' + key + '">레벨업</button>';
@@ -675,6 +681,7 @@
         const can = !def.keys || st.keys > 0;
         h += '<div class="btns"><button class="btn red' + (can ? '' : ' cant') + '" data-act="dgEnter" data-arg="' + k + '">' + (k === 'tower' ? '도전' : '입장') + '</button>';
         if (def.keys) h += '<button class="btn gray' + (st.lv > 0 && st.keys > 0 ? '' : ' cant') + '" data-act="dgSweep" data-arg="' + k + '">소탕</button>';
+        if (k === 'tower') h += '<button class="btn gray" data-act="climb">연속 등반</button>';
         h += '</div>';
       }
       h += '</div></div>';
@@ -865,7 +872,11 @@
       nicks += '<button class="nick' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="nick" data-arg="' + a.k + '"><b>' + n.name + '</b><span>' + (own ? n.label + ' +' + U.pct(n.v) : a.name + ' ' + D.NICK_TIER + '단계') + '</span></button>';
     });
     nicks += '</div>';
-    UI.modal({ key: 'profile', title: '원정대 정보', render: () => openProfile(), body: '<p class="attsub">기사 외형</p>' + skins + nicks + '<div class="statbox">' + rows.map((r) => '<div>' + r[0] + '<b>' + r[1] + '</b></div>').join('') + '</div>', foot: '<button class="btn gray" data-act="rename">이름 바꾸기</button><button class="btn gold" data-act="records">명예의 전당</button><button class="btn gray" data-act="close">확인</button>' });
+    const wg = s.gear.weapon, look = s.skin.weapon >= 0 && wg.own[s.skin.weapon] ? s.skin.weapon : -1;
+    let wl = '<p class="attsub">무기 모양 · 능력치는 장착한 무기 그대로</p><div class="wlooks"><button class="wlook auto' + (look < 0 ? ' on' : '') + '" data-act="wlook" data-arg="-1">장착<br>그대로</button>';
+    for (let i = 0; i < 24; i++) if (wg.own[i]) wl += '<button class="wlook g' + D.gearGrade(i) + (look === i ? ' on' : '') + '" data-act="wlook" data-arg="' + i + '">' + ibox('weapon_' + i, 30, 2) + '</button>';
+    wl += '</div>';
+    UI.modal({ key: 'profile', title: '원정대 정보', render: () => openProfile(), body: '<p class="attsub">기사 외형</p>' + skins + wl + nicks + '<div class="statbox">' + rows.map((r) => '<div>' + r[0] + '<b>' + r[1] + '</b></div>').join('') + '</div>', foot: '<button class="btn gray" data-act="rename">이름 바꾸기</button><button class="btn gold" data-act="records">명예의 전당</button><button class="btn gray" data-act="close">확인</button>' });
   }
   function openRecords() {
     const s = S(), r = s.rec, now = Date.now();
@@ -874,6 +885,7 @@
       ['최고 전투력', U.fmt(r.power)], ['최대 콤보', U.comma(r.combo)], ['최고 한 방', U.fmt(r.hit)],
       ['최고 스테이지', D.stageLabel(s.maxStage)], ['누적 처치', U.fmt(s.cnt.kills)], ['누적 골드', U.fmt(r.gold)],
       ['보스 처치', U.comma(s.cnt.boss)], ['여신의 손길', U.comma(s.cnt.bless || 0)], ['함께한 날', days + '일'],
+      ['시련의 탑', s.dg.tower.lv + '층'], ['한 번에 오른 탑', (r.climb || 0) + '층'], ['보스 러시 최고', s.dg.rush.lv + '마리'],
     ];
     let h = '<div class="recs">' + cards.map((c) => '<div class="rec"><span>' + c[0] + '</span><b>' + c[1] + '</b></div>').join('') + '</div>';
     // 원정 기록: 이번 원정 + 지난 재소환 회차를 최고 스테이지 막대로 비교
@@ -1012,6 +1024,23 @@
   }
   function showDungeonResult(e) {
     const def = D.DUNGEONS[e.type];
+    if (e.type === 'tower' && UI.climb) {
+      const c = UI.climb;
+      if (e.win) {
+        c.gem += e.reward.gem || 0; c.stone += e.reward.stone || 0;
+        UI.toast(e.lv + '층 돌파 · 계속 올라갑니다', 'good');
+        setTimeout(() => { if (UI.climb === c && !(B.mode === 'stage' && B.enterDungeon('tower', S().dg.tower.lv + 1))) { UI.climb = null; } UI.dirty = true; }, 900);
+        return;
+      }
+      UI.climb = null;
+      const n = S().dg.tower.lv - c.from, best = n > (S().rec.climb || 0);
+      if (best) S().rec.climb = n;
+      UI.modal({ key: 'dgres', title: '연속 등반 끝', silent: true, body: '<div class="rays"><b class="raidscore">+' + n + '층</b></div><p class="mtext">지금 <b>' + S().dg.tower.lv + '층</b>까지 올랐습니다.' + (best && n ? '<br>한 번에 오른 층수 <b>신기록</b>!' : '') + '</p>' +
+        (n ? '<div class="rewards"><div class="rw">' + ibox('ic_gem', 32) + '<b>' + U.comma(c.gem) + '</b><span>다이아</span></div><div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.comma(c.stone) + '</b><span>강화석</span></div></div>' : ''),
+        foot: '<button class="btn gray" data-act="close">확인</button>' });
+      sfx(n ? 'reward' : 'fail');
+      return;
+    }
     if (e.type === 'raid') {
       const x = e.raid, rw = (x.gem ? '<div class="rw">' + ibox('ic_gem', 32) + '<b>' + U.comma(x.gem) + '</b><span>다이아</span></div>' : '') +
         x.relic.map((q) => '<div class="rw">' + ibox('ic_rl_' + q.k, 32) + '<b>+' + q.n + '</b><span>' + D.RELICS[q.k].name + '</span></div>').join('');
@@ -1300,6 +1329,14 @@
     skillUnequip(key) { if (A.skillUnequip(key)) { sfx('cloth'); UI.dirty = true; refreshModal(); } },
     skillUp(key) { if (A.skillLevelUp(key)) { sfx('confirm'); UI.toast(D.SKILLS[key].name + ' Lv.' + S().skills.lv[key], 'good'); UI.dirty = true; refreshModal(); } else fail('같은 스킬이 더 필요합니다'); },
     synergy() { openSynergy(); },
+    allySkin(key) { if (!A.allySkinToggle(key)) return fail('Lv.' + D.ALLY_SKIN_LV + '부터 갈아입을 수 있어요'); sfx('cloth'); UI.dirty = true; refreshModal(); },
+    wlook(i) { if (A.weaponLook(+i)) { sfx('equip'); refreshModal(); } },
+    climb() {
+      if (B.mode !== 'stage') return fail('지금은 입장할 수 없습니다');
+      const lv = S().dg.tower.lv;
+      if (!B.enterDungeon('tower', lv + 1)) return fail('지금은 입장할 수 없습니다');
+      UI.climb = { from: lv, gem: 0, stone: 0 }; UI.closeModal(true); UI.dirty = true;
+    },
     skillScroll(key) {
       const sk = S().skills;
       if (sk.n[key] >= D.skillNeed(sk.lv[key])) { fail('재료가 다 찼어요. 레벨업 하세요'); return false; }

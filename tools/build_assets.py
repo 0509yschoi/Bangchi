@@ -228,6 +228,33 @@ for new, fn in SKIN_FN.items():
         sprites[f'{new}_run_f{i}'] = map_colors(sprites[f'knight_m_run_f{i}'], fn)
     sprites[f'{new}_hit_f0'] = map_colors(sprites['knight_m_hit_f0'], fn)
 
+def cloth_shift(deg, sat=1.0, keep=(8, 52)):
+    """옷 색만 바꾼다: 살 · 머리카락 색조(keep 범위)는 그대로 둔다."""
+    base = hue_shift(deg, sat)
+
+    def fn(r, g, b):
+        h = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[0] * 360
+        if keep[0] <= h <= keep[1]:
+            return r, g, b
+        return base(r, g, b)
+    return fn
+
+
+# 동료 외형: 동료마다 다른 색 한 벌 (Lv.10에 열림)
+ALLY_SKIN_FN = {
+    'elf_f': cloth_shift(150, 1.1),
+    'lizard_m': hue_shift(-100, 1.15),
+    'wizzard_m': cloth_shift(120, 1.1),
+    'elf_m': cloth_shift(-170, 1.1),
+    'wizzard_f': cloth_shift(70, 1.1),
+    'lizard_f': hue_shift(170, 1.1),
+    'knight_f': set_hue(44, 1.4, 0.4, 1.1),
+}
+for base, fn in ALLY_SKIN_FN.items():
+    for i in range(4):
+        sprites[f'{base}_alt_idle_f{i}'] = map_colors(sprites[f'{base}_idle_f{i}'], fn)
+        sprites[f'{base}_alt_run_f{i}'] = map_colors(sprites[f'{base}_run_f{i}'], fn)
+
 for new, (base, fn) in VARIANTS.items():
     for i in range(4):
         sprites[f'{new}_idle_f{i}'] = map_colors(sprites[f'{base}_idle_f{i}'], fn)

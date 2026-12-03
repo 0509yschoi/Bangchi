@@ -13,6 +13,8 @@ if (process.env.SIM) {
   const apply = (dst, src) => { for (const k in src) { if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k])) apply(dst[k], src[k]); else dst[k] = src[k]; } };
   apply(D, ov);
 }
+// OLD=1: 본부 · 세트 · 시너지 · 별명 · 두루마리가 없던 때와 비교
+if (process.env.OLD) { D.HQ_UNLOCK = 1e9; D.SET_BONUS = D.SET_BONUS.map(() => 0); D.SYNERGY = []; D.NICK_TIER = 99; D.DUNGEONS.tome.unlock = 1e9; }
 const reach = {};
 const SPEED = parseFloat(process.argv[3] || '1');
 G.load();
@@ -65,6 +67,12 @@ function bot() {
     const g = S.gear[tp];
     if (g.eq >= 0) while (A.enhance(tp, g.eq)) { /* enhance */ }
   });
+  // 업적 · 주간 미션 · 별명 · 두루마리
+  D.ACH.forEach((x) => { while (A.claimAch(x.k)) { /* */ } });
+  D.WEEKLY.forEach((m) => A.claimWeekly(m.k)); A.claimWeeklyBonus();
+  if (G.nickOwned('kills') && S.nick !== 'kills') A.nickSet('kills'); else if (!S.nick) { const k = Object.keys(D.NICK).find(G.nickOwned); if (k) A.nickSet(k); }
+  D.RELIC_ORDER.forEach((k) => { while (A.relicUp(k)) { /* */ } });
+  { const best = S.skills.slots.filter(Boolean).sort((a, b) => D.SKILLS[b].grade - D.SKILLS[a].grade)[0]; if (best) while (A.skillScroll(best)) { /* */ } }
   D.SKILL_ORDER.forEach((k) => { while (A.skillLevelUp(k)) { /* */ } });
   D.ALLY_ORDER.forEach((k) => { while (A.allyLevelUp(k)) { /* */ } });
   // 스킬/동료 편성: 높은 등급 우선
@@ -72,7 +80,12 @@ function bot() {
   const owned = D.SKILL_ORDER.filter((k) => S.skills.lv[k] > 0).sort((a, b) => D.SKILLS[b].grade - D.SKILLS[a].grade).slice(0, open);
   if (owned.join() !== S.skills.slots.filter(Boolean).join()) { S.skills.slots = [null, null, null, null]; owned.forEach((k) => A.skillEquip(k)); }
   const aopen = G.allySlotsOpen();
-  const aowned = D.ALLY_ORDER.filter((k) => S.allies.lv[k] > 0).sort((a, b) => D.ALLIES[b].grade - D.ALLIES[a].grade).slice(0, aopen);
+  let aowned = D.ALLY_ORDER.filter((k) => S.allies.lv[k] > 0).sort((a, b) => D.ALLIES[b].grade - D.ALLIES[a].grade);
+  if (D.SYNERGY.length && aopen >= 2 && aowned.length > aopen) {
+    const top = aowned[0], pair = D.SYNERGY.find((y) => y.need.indexOf(top) >= 0 && y.need.every((k) => S.allies.lv[k] > 0));
+    if (pair) aowned = pair.need.concat(aowned.filter((k) => pair.need.indexOf(k) < 0));
+  }
+  aowned = aowned.slice(0, aopen);
   if (aowned.join() !== S.allies.slots.filter(Boolean).join()) { S.allies.slots = [null, null, null]; aowned.forEach((k) => A.allyDeploy(k)); B.syncAllies(); }
   // 재소환: 받을 축복이 가진 축복의 절반 이상이면 (REBIRTH=1 일 때만)
   if (process.env.REBIRTH && B.mode === 'stage' && G.rebirthOpen()) {
