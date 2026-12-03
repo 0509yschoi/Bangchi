@@ -133,3 +133,6 @@ python3 tools/build_assets.py \
 ## 실제 기기 점검
 
 자동 테스트로 볼 수 없는 터치 · 소리 · 성능은 [docs/phone-checklist.md](docs/phone-checklist.md) 순서대로 확인합니다.
+
+- `node tools/oldsave.js <save.json>` — 옛 버전 세이브(`{key, data}`)를 지금 빌드에서 불러와 모든 화면을 돌려 봅니다.
+- `node tools/perf.js [배수]` — CPU를 느리게 건 상태에서 전투 화면의 프레임 시간과 계산 · 그리기 · UI 내역을 잽니다. (헤드리스는 GPU가 없어 fps 자체보다 내역을 봅니다)

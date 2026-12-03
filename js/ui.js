@@ -1823,7 +1823,7 @@
     G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, '레벨 업!', 'level'); B.levelFx(); sfx('levelup'); if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
     G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : type === 'raid' ? '45초 동안 최대한 많은 피해를!' : type === 'rush' ? '시간 안에 최대한 많은 보스를!' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
     G.on('setup', (g) => { UI.toast(D.GRADES[g].name + ' 세트 완성 · 공격력 · 체력 +' + U.pct(D.SET_BONUS[g]), 'good'); sfx('jackpot'); UI.dirty = true; });
-    G.on('rushnext', (n) => { UI.banner(n + '번째 보스', 'red', '+' + D.RUSH.bonus + '초'); sfx('boss'); });
+    G.on('rushnext', (n) => { UI.toast(n + '번째 보스 · +' + D.RUSH.bonus + '초'); sfx('boss'); });
     G.on('dungeonEnd', (e) => { showDungeonResult(e); UI.dirty = true; });
     G.on('newmob', (key) => { if (B.mode === 'stage') UI.toast('새 몬스터 등장 · ' + D.MOBS[key].name); });
     G.on('relicdrop', (list) => { UI.toast('유물 조각 · ' + list.map((x) => D.RELICS[x.k].name + ' +' + x.n).join(', '), 'good'); UI.dirty = true; });

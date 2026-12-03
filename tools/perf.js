@@ -1,0 +1,32 @@
+// CPU를 느리게 건 상태에서 전투 화면의 프레임 시간을 잰다: node tools/perf.js [throttle]
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
+const srv = http.createServer((req, res) => { let p = decodeURIComponent(req.url.split('?')[0]); if (p === '/') p = '/index.html'; const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); });
+(async () => {
+  await new Promise((r) => srv.listen(8772, r));
+  const rate = +(process.argv[2] || 4);
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await page.goto('http://localhost:8772/index.html'); await page.waitForTimeout(1200);
+  await page.evaluate(() => { G.S.introSeen = true; G.S.named = true; G.S.att.last = G.U.today(); });
+  await page.click('#title'); await page.waitForTimeout(500);
+  await page.evaluate(() => { const S = G.S, D = G.D; S.maxStage = 150; S.stage = 150; S.up.atk = 700; S.up.hp = 900; S.up.regen = 600; S.rank = 5; S.speed = 2;
+    D.SKILL_ORDER.forEach((k) => { S.skills.lv[k] = 5; }); S.skills.slots = ['meteor', 'tornado', 'chain', 'fireball'].filter((k) => D.SKILLS[k]); S.skills.auto = true;
+    D.ALLY_ORDER.forEach((k) => { S.allies.lv[k] = 20; }); S.allies.slots = ['knight_f', 'wizzard_f', 'elf_m']; S.pets.lv.quokka = 3; S.pets.eq = 'quokka'; S.ach.kills = 3; S.nick = 'kills';
+    for (let i = 0; i < 8; i++) S.story[i] = 1; G.calc(); G.B.init(); G.B.syncAllies(); G.B.startStage(); G.UI.dirty = true; });
+  const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+  const measure = (ms) => page.evaluate((ms) => new Promise((res) => { const d = []; let last = performance.now(); const t0 = last; const f = (t) => { d.push(t - last); last = t; if (t - t0 < ms) requestAnimationFrame(f); else { d.sort((a, b) => a - b); const avg = d.reduce((a, b) => a + b, 0) / d.length; res({ fps: +(1000 / avg).toFixed(1), p95: +d[Math.floor(d.length * 0.95)].toFixed(1), max: +d[d.length - 1].toFixed(1), n: d.length }); } }; requestAnimationFrame(f); }), ms);
+  await page.evaluate(() => { window.__t = {}; const wrap = (o, k, n) => { const f = o[k]; o[k] = function () { const t = performance.now(); const r = f.apply(this, arguments); const e = performance.now() - t; const x = (window.__t[n] = window.__t[n] || { s: 0, n: 0, m: 0 }); x.s += e; x.n++; if (e > x.m) x.m = e; return r; }; };
+    wrap(G.B, 'update', 'sim'); Object.keys(G.R).forEach((k) => { if (typeof G.R[k] === 'function' && /^(draw|render|frame)$/.test(k)) wrap(G.R, k, 'draw:' + k); }); wrap(G.UI, 'update', 'ui'); if (G.UI.render) wrap(G.UI, 'render', 'uirender'); });
+  console.log('CPU ' + rate + '배 느리게 · 전투(스킬4+동료3+펫)', JSON.stringify(await measure(8000)));
+  console.log('  내역(ms 평균/최대)', JSON.stringify(await page.evaluate(() => Object.fromEntries(Object.entries(window.__t).map(([k, x]) => [k, (x.s / x.n).toFixed(2) + '/' + x.m.toFixed(1)])))));
+  await page.evaluate(() => { G.S.dg.rush.keys = 2; G.B.enterDungeon('rush', 0); });
+  console.log('보스 러시', JSON.stringify(await measure(6000)));
+  await page.evaluate(() => { G.B.leaveDungeon(); G.UI.closeModal(true); });
+  await page.click('#nav [data-arg="gear"]', { force: true });
+  console.log('장비 탭 열어 둔 채', JSON.stringify(await measure(4000)));
+  await browser.close(); srv.close();
+})();

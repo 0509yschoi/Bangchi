@@ -90,6 +90,7 @@
     } catch (e) { S = null; }
     const fresh = !S || typeof S !== 'object' || !S.up;
     G.S = fresh ? G.newState() : mergeDefaults(S, G.newState());
+    G._setSeen = undefined;      // 불러온 직후에는 '세트 완성' 알림을 띄우지 않는다
     if (G.S.rb.best < G.S.stage) G.S.rb.best = G.S.stage;
     G.dailyTick();
     G.calc();
@@ -105,6 +106,7 @@
       const S = JSON.parse(decodeURIComponent(escape(atob(text.trim()))));
       if (!S || !S.up || !S.gear) return false;
       G.S = mergeDefaults(S, G.newState());
+      G._setSeen = undefined;
       G.calc();
       G.save();
       return true;
@@ -113,6 +115,7 @@
   G.resetSave = function () {
     try { localStorage.removeItem(D.SAVE_KEY); } catch (e) { /* ignore */ }
     G.S = G.newState();
+    G._setSeen = undefined;
     G.calc();
   };
 
