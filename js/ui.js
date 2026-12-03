@@ -1101,6 +1101,14 @@
     setText('t-gem', U.fmt(s.gem));
     setText('t-lv', 'Lv.' + s.lv);
     setText('t-name', s.heroName);
+    {
+      // 기사 머리 위 별명표: 싸우는 동안만, 연출 중에는 숨긴다
+      const tag = $('herotag'), nk = G.nickOwned(s.nick) ? D.NICK[s.nick].name : '';
+      const show = !!nk && B.hero.state !== 'dead' && !B.intro && !$('game').classList.contains('titling') && !$('story').classList.contains('on');
+      setText('herotag', nk);
+      setCls(tag, 'on', show, 'herotag');
+      if (show) { tag.style.left = G.R.cssX(B.hero.x) + 'px'; tag.style.top = (G.R.cssY(B.hero.y - 30) - 16) + 'px'; }
+    }
     setW('t-exp', s.exp / D.expNeed(s.lv));
     // 콤보: 5번 이상 연속으로 때리면 보인다
     const cb = B.comboT > 0 ? B.combo : 0, cel = $('combo');
@@ -1699,7 +1707,7 @@
         el.style.left = 'auto'; el.style.right = Math.max(4, fw - R.cssX(m.x) - 28) + 'px';
         el.style.bottom = (fh - by) + 'px';
       } else {
-        if (who === 'hero') { ent = B.hero; name = S().heroName; }
+        if (who === 'hero') { ent = B.hero; name = (G.nickOwned(S().nick) ? D.NICK[S().nick].name + ' ' : '') + S().heroName; }
         else { ent = B.allies.find((a) => a.key === who); if (!ent) return; name = D.ALLIES[who].name; }
         el.style.left = Math.max(4, R.cssX(ent.x) - 20) + 'px';
         const sb = $('stagebox'), minY = sb.offsetTop + sb.offsetHeight + 58;     // 스테이지 카드를 가리지 않게
