@@ -258,6 +258,189 @@ for new, fn in SKIN_FN.items():
         sprites[f'{new}_run_f{i}'] = map_colors(sprites[f'knight_m_run_f{i}'], fn)
     sprites[f'{new}_hit_f0'] = map_colors(sprites['knight_m_hit_f0'], fn)
 
+# 칭호별 갑옷: 색만 바꾸지 않고 투구 눈구멍, 테두리, 어깨, 허리띠 모양을 바꾼다.
+# 원본 기사 그림에서 눈구멍 줄을 찾아 그 자리를 기준으로 그리므로 걷기, 맞기 그림에도 그대로 붙는다.
+K_INK, K_LIGHT, K_DARK = (34, 34, 34), (114, 214, 206), (65, 112, 137)
+A_GOLD, A_GOLDD, A_STEEL, A_STEELD = (248, 200, 72), (186, 124, 38), (200, 208, 222), (118, 128, 150)
+A_BROWN, A_BROWND, A_RED, A_ORANGE, A_YEL = (150, 96, 58), (98, 60, 40), (232, 62, 48), (255, 150, 44), (255, 238, 130)
+A_CYAN, A_BLUE, A_WHITE, A_NIGHT = (150, 240, 255), (64, 128, 250), (255, 252, 240), (26, 30, 52)
+
+
+def rank_armor(base, skin, r, alt=False):
+    """base = knight_m 원본(자리 찾기용), skin = 색을 바꾼 그림, r = 칭호 단계 1~7"""
+    im = skin.copy()
+    bp, px = base.load(), im.load()
+    # 황금 갑옷은 금 장식이 묻히므로 백금 장식으로 바꾼다
+    A_GOLD, A_GOLDD = ((236, 244, 255), (130, 146, 178)) if alt else (globals()['A_GOLD'], globals()['A_GOLDD'])
+    W, H = base.size
+
+    def cls(x, y):
+        if not (0 <= x < W and 0 <= y < H) or bp[x, y][3] == 0:
+            return None
+        return bp[x, y][:3]
+    V = X0 = None
+    for y in range(H):
+        for x in range(W - 8):
+            if [cls(x + i, y) for i in range(7)] == [K_DARK, K_LIGHT, K_DARK, K_LIGHT, K_DARK, K_LIGHT, K_DARK]:
+                V, X0 = y, x - 3
+                break
+        if V is not None:
+            break
+    assert V is not None, 'visor not found'
+    Bt = next(y for y in range(V + 5, H) if cls(X0 + 2, y) == K_DARK and cls(X0 + 3, y) == K_DARK)
+    light = next(px[x, y][:3] for y in range(H) for x in range(W) if cls(x, y) == K_LIGHT)
+    dark = next(px[x, y][:3] for y in range(H) for x in range(W) if cls(x, y) == K_DARK)
+
+    def put(hx, hy, c, any_=False):
+        x, y = X0 + hx, V + hy
+        if 0 <= x < W and 0 <= y < H and (any_ or bp[x, y][3]):
+            px[x, y] = c + (255,)
+
+    def body(hx, by, c, any_=False):
+        x, y = X0 + hx, Bt + by
+        if 0 <= x < W and 0 <= y < H and (any_ or bp[x, y][3]):
+            px[x, y] = c + (255,)
+
+    def rim(c, c2=None):                       # 투구 윗단 띠
+        for hx in range(1, 9):
+            if cls(X0 + hx, V - 3) in (K_LIGHT, (253, 247, 237)):
+                put(hx, -3, c2 if (c2 and hx >= 7) else c)
+
+    def ring(c):                               # 눈구멍 테두리
+        for hx in range(3, 9):
+            for hy in (-2, 4):
+                if cls(X0 + hx, V + hy) == K_DARK:
+                    put(hx, hy, c)
+        for hy in range(-1, 4):
+            put(3, hy, c)
+
+    def inner(c):                              # 눈구멍 안쪽 전체
+        for hy in range(-1, 4):
+            for hx in range(4, 10):
+                put(hx, hy, c)
+
+    def belt(c, buckle=None):
+        for hx in range(1, 9):
+            body(hx, 0, c)
+        if buckle:
+            body(4, 0, buckle); body(5, 0, buckle)
+
+    def pads(c, c2, spike=False):              # 어깨 보호대 (몸 밖으로 튀어나온다)
+        for hx in (0, 9):
+            put(hx, 5, c2, True); body(hx, 0, c, True)
+        put(-1, 5, K_INK, True); body(-1, 0, K_INK, True); put(10, 5, K_INK, True); body(10, 0, K_INK, True)
+        if spike:
+            put(-1, 4, c, True); put(-2, 3, c2, True); put(10, 4, c, True)
+
+    def boots(c):
+        for y in range(Bt + 3, H):
+            for x in range(W):
+                if cls(x, y) == K_DARK:
+                    px[x, y] = c + (255,)
+
+    if r == 1:      # 가죽 덧댐: 가죽 이마띠와 허리띠
+        rim(A_BROWN, A_BROWND)
+        belt(A_BROWN, A_GOLD)
+        for hx in (1, 2):
+            put(hx, 4, A_BROWN); put(hx, 5, A_BROWND)
+        pads(A_BROWND, A_BROWN)
+        boots(A_BROWND)
+    elif r == 2:    # 강철 보강: 코가리개가 달린 투구, 강철 어깨
+        rim(A_STEEL, A_WHITE)
+        inner(light)
+        for hx in (5, 9):
+            put(hx, 0, K_INK); put(hx, 1, K_INK)
+        for hy in range(-2, 5):
+            put(7, hy, A_STEEL)
+        put(7, -1, A_WHITE); put(6, 3, A_STEELD); put(8, 3, A_STEELD)
+        belt(A_STEELD, A_STEEL)
+        pads(A_STEELD, A_STEEL)
+    elif r == 3:    # 기사 대투구: 가로로 긴 눈구멍과 금 십자
+        inner(light)
+        for hx in range(4, 10):
+            put(hx, 0, K_INK)
+        for hx in (5, 9):
+            put(hx, 2, K_INK)
+        for hy in range(-3, 5):
+            put(7, hy, A_GOLD)
+        for hx in range(4, 10):
+            put(hx, -1, A_GOLD)
+        put(7, 0, A_GOLDD)
+        rim(A_STEEL, A_WHITE); put(7, -3, A_GOLD)
+        belt(A_STEELD, A_GOLD)
+        pads(A_STEEL, A_WHITE)
+    elif r == 4:    # 왕실 갑옷: 금테 두른 눈구멍, 이마 보석, 금 어깨
+        ring(A_GOLD)
+        for hx in range(1, 9):
+            put(hx, -3, A_GOLD)
+        put(4, -3, A_RED); put(8, -3, A_GOLDD)
+        for hx in range(1, 9):
+            put(hx, 5, A_GOLDD)
+        belt(A_GOLD, A_RED)
+        body(4, 1, A_GOLD); body(5, 1, A_GOLD); body(4, 2, A_GOLDD)
+        pads(A_GOLD, A_YEL)
+        boots(A_GOLDD)
+    elif r == 5:    # 불꽃 갑옷: 아래에서 타오르는 무늬, 이글거리는 눈구멍
+        ring(A_GOLDD)
+        inner(K_INK)
+        for hy in range(0, 3):
+            for hx, c in ((5, A_YEL), (7, A_ORANGE), (9, A_YEL)):
+                put(hx, hy, c)
+        put(5, -1, A_ORANGE); put(9, 3, A_ORANGE)
+        for hx in range(1, 9):
+            put(hx, 5, A_RED)
+        for hx in (1, 2):
+            put(hx, 4, A_RED if hx == 1 else A_ORANGE); put(hx, 3, A_ORANGE if hx == 1 else light)
+        put(1, 2, A_YEL)
+        rim(A_RED, A_ORANGE); put(3, -3, A_YEL); put(6, -3, A_YEL)
+        belt(A_GOLDD, A_YEL)
+        for hx in range(1, 9):
+            body(hx, 2, A_RED if hx % 2 else A_ORANGE)
+        pads(A_RED, A_ORANGE, True)
+        boots(A_RED)
+    elif r == 6:    # 용 갑옷: 비늘 무늬, 치켜뜬 붉은 눈, 송곳니
+        for y in range(H):
+            for x in range(W):
+                if cls(x, y) == K_LIGHT and (x + y) % 2 == 0:
+                    px[x, y] = dark + (255,)
+        inner(K_INK)
+        for hx in range(5, 10):
+            put(hx, 1, A_RED)
+        put(5, 0, A_RED); put(4, -1, A_RED); put(9, 1, A_YEL); put(8, 1, A_ORANGE)
+        ring(K_INK)
+        for hx in (4, 6, 8):
+            put(hx, 4, A_WHITE)
+        rim(K_INK); put(2, -3, A_RED); put(5, -3, A_RED)
+        belt(K_INK, A_RED)
+        pads(K_INK, dark, True)
+        boots(K_INK)
+    elif r == 7:    # 여신의 갑옷: 흰 금빛 띠, 푸른 빛 눈구멍, 이마의 푸른 보석, 투구 옆 날개 장식
+        ring(A_GOLD)
+        inner(A_NIGHT)
+        for hy in range(0, 3):
+            for hx in (5, 7, 9):
+                put(hx, hy, A_CYAN)
+        put(5, 0, A_WHITE); put(7, 0, A_WHITE)
+        for hx in range(1, 9):
+            put(hx, -3, A_WHITE)
+        put(5, -3, A_BLUE); put(4, -3, A_GOLD); put(6, -3, A_GOLD)
+        for hx in range(1, 9):
+            put(hx, 5, A_GOLD)
+        put(1, 1, A_WHITE); put(1, 2, A_WHITE); put(2, 0, A_WHITE)
+        put(-1, -2, A_GOLD, True); put(-1, -3, A_WHITE, True); put(-2, -4, A_WHITE, True); put(-1, -1, A_GOLDD, True); put(-2, -3, A_GOLD, True)
+        belt(A_WHITE, A_BLUE)
+        body(1, 1, A_GOLD); body(8, 1, A_GOLD); body(4, 1, A_WHITE); body(5, 1, A_WHITE); body(4, 2, A_GOLD); body(5, 2, A_GOLD)
+        pads(A_GOLD, A_WHITE)
+        boots(A_GOLD)
+    return im
+
+
+K_FRAMES = [f'idle_f{i}' for i in range(4)] + [f'run_f{i}' for i in range(4)] + ['hit_f0']
+for skin in ['knight_m'] + list(SKIN_FN):
+    for r in range(1, 8):
+        for fr in K_FRAMES:
+            sprites[f'{skin}_r{r}_{fr}'] = rank_armor(sprites[f'knight_m_{fr}'], sprites[f'{skin}_{fr}'], r, skin == 'knight_gold')
+
 def cloth_shift(deg, sat=1.0, keep=(8, 52)):
     """옷 색만 바꾼다: 살, 머리카락 색조(keep 범위)는 그대로 둔다."""
     base = hue_shift(deg, sat)

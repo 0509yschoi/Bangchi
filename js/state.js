@@ -367,7 +367,8 @@
     return { c, have, total, got, goals, ready: got < goals.length && have >= goals[got] };
   };
   /** 지금 기사 외형의 그림 이름 앞부분 */
-  G.heroSkin = () => (G.S && G.S.skin && G.S.skin.eq) || 'knight_m';
+  // 칭호가 오르면 갑옷 그림도 바뀐다. r을 주면 그 칭호의 모습 (미리 보기용)
+  G.heroSkin = (r) => { const k = (G.S && G.S.skin && G.S.skin.eq) || 'knight_m', n = r == null ? ((G.S && G.S.rank) || 0) : r; return n > 0 ? k + '_r' + Math.min(7, n) : k; };
   /** 동료가 지금 입은 옷의 그림 이름 */
   G.allySkin = (key) => (G.S && G.S.skin.ally && G.S.skin.ally[key] && (G.S.allies.lv[key] || 0) >= D.ALLY_SKIN_LV ? key + '_alt' : key);
   /** 손에 든 무기 모양: 고른 것이 있고 가지고 있으면 그것, 아니면 장착한 무기 */

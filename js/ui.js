@@ -254,7 +254,7 @@
     const piece = (p) => { const nm = p.anim ? p.s + '_0' : p.s; return put(nm, p.o[0], p.o[1]) + (p.pair ? put(nm, -p.o[0] - 1, p.o[1], true) : ''); };
     let h = '<div class="rklook" style="width:' + (W * sc) + 'px;height:' + (H * sc) + 'px">';
     look.forEach((p) => { if (!p.front) h += piece(p); });
-    h += put(G.heroSkin() + '_idle_f0', 0, 0);
+    h += put(G.heroSkin(r) + '_idle_f0', 0, 0);
     look.forEach((p) => { if (p.front) h += piece(p); });
     return h + '</div>';
   }
