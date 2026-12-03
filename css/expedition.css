@@ -124,6 +124,14 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
 .tab .dot { top: 7px; right: 6px; }
 .navbtn .dot { top: 5px; right: 6px; }
 .sqbtn .dot { top: 3px; right: 3px; }
+.dot.on { animation: notification-glow 1.8s ease-in-out infinite; }
+@keyframes notification-glow {
+  0%, 100% { box-shadow: 0 0 0 1px #391c20, 0 0 2px #ff4a4840; }
+  50% { box-shadow: 0 0 0 1px #391c20, 0 0 7px 2px #ff6b5ba6; background-color: #ff8b70; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot.on { animation: none; box-shadow: 0 0 0 1px #391c20, 0 0 4px #ff6b5b80; }
+}
 .nico { height: 30px; }
 #toast-root { bottom: calc(80px + var(--safe-b)); }
 .title-sheet { background: linear-gradient(#1c2431, #0e131c); border-top: 2px solid #b6a078; }
