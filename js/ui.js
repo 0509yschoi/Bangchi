@@ -234,7 +234,7 @@
       });
       h += '</div>';
       const foot = can ? '<button class="btn gold" data-act="attendClaim">출석 도장 찍기</button>'
-        : '<button class="btn gray" data-act="close">내일 또 와 주세요 (' + untilMidnight() + ')</button>';
+        : '<button class="btn gray" data-act="close">' + untilMidnight() + ' 뒤에 또 와 주세요</button>';
       return { body: h, foot };
     };
     const r = render();
@@ -632,7 +632,7 @@
     } else h += '<p class="note" style="margin:2px 0 8px">펫을 데려오면 기사 옆을 따라다니며 보너스를 줍니다.</p>';
     D.PET_ORDER.forEach((k) => {
       const p = D.PETS[k], lv = s.pets.lv[k], locked = !G.unlocked(p.unlock), max = lv >= D.PET_MAX_LV;
-      h += '<div class="row acard' + (lv ? '' : ' locked') + '"><div class="slot t-' + ({ gold: 'yellow', hp: 'green', idle: 'orange', exp: 'blue', atk: 'red', critD: 'purple' }[p.bonus]) + '">' + ibox(G.petSprite(k), 40) + '</div>' +
+      h += '<div class="row acard' + (lv ? '' : ' locked') + '"><div class="slot t-' + ({ gold: 'yellow', hp: 'green', idle: 'orange', exp: 'blue', atk: 'red', critD: 'purple' }[p.bonus]) + '">' + ibox(G.petSprite(k), 40, 2) + '</div>' +
         '<div class="rinfo"><div class="rname">' + p.name + (lv ? '<span class="lv">Lv.' + lv + '</span>' : '') + '<small>' + p.kind + '</small></div>' +
         '<div class="rsub">' + (lv ? petBonus(k) + (max ? '' : ' <u>▶ +' + U.pct(G.petValue(k, lv + 1)) + '</u>') : locked ? lockText(p.unlock) : petBonus(k, 1) + ' (레벨마다 +' + U.pct(p.per) + ')') + '</div></div>';
       if (!lv) h += '<button class="btn' + (locked ? ' max' : cant('gem', p.gem)) + '" data-act="petAdopt" data-arg="' + k + '"' + (p.gem ? need('gem', p.gem) : '') + '>' + (locked ? '잠김' : p.gem ? '<small>데려오기</small>' + cost('ic_gem', p.gem) : '<small>데려오기</small>무료') + '</button>';
@@ -1079,7 +1079,7 @@
     h = '<div class="row dexkill"><div class="rinfo"><div class="rname">처치 보상</div><div class="rsub">' + D.DEX_KILL.map((t) => U.comma(t.n)).join(', ') + '마리째에 다이아</div></div>' +
       '<button class="btn' + (kr.length ? ' gold' : ' gray cant') + '" data-act="dexKill">' + (kr.length ? '<small>' + kr.length + '개 모두 받기</small>' + cost('ic_gem', kgem) : '<small>받을 보상 없음</small>') + '</button></div>' + h;
     return '<p class="attsub">만난 몬스터 <b>' + found + '</b> / ' + total + ', 도감 보너스 공격력과 체력 <b>+' + G.C.dexN + '%</b></p>' +
-      '<p class="note">챕터의 몬스터 다섯과 첫 보스를 모두 만나면 다이아를 받고 공격력과 체력이 1% 오릅니다. 두 번째 보스는 다음 바퀴에서 만납니다.</p>' + h;
+      '<p class="note">챕터의 몬스터 다섯과 첫 보스를 모두 만나면 다이아를 받고, 공격력과 체력도 1%씩 오릅니다. 두 번째 보스는 다음 바퀴에서 만납니다.</p>' + h;
   }
   /** 의뢰 목록: 지금 의뢰와 다음 의뢰들 */
   function questListHtml() {
@@ -1100,7 +1100,7 @@
     updateDots();
     const list = s.journal;
     const tabs = '<div class="tabs mtabs"><button class="tab' + (UI.journalTab !== 'story' && UI.journalTab !== 'dex' ? ' on' : '') + '" data-act="journalTab" data-arg="letters">편지</button><button class="tab' + (UI.journalTab === 'story' ? ' on' : '') + '" data-act="journalTab" data-arg="story">이야기</button><button class="tab' + (UI.journalTab === 'dex' ? ' on' : '') + '" data-act="journalTab" data-arg="dex">도감<i class="dot' + (G.dexClaimable() ? ' on' : '') + '"></i></button></div>';
-    if (UI.journalTab === 'dex') { UI.modal({ key: 'journal', title: '방치 일지: 도감', body: tabs + dexHtml(), silent: true }); return; }
+    if (UI.journalTab === 'dex') { UI.modal({ key: 'journal', title: '몬스터 도감', body: tabs + dexHtml(), silent: true }); return; }
     if (UI.journalTab === 'story') {
       // 지나온 지역(최고 스테이지 기준)과 이미 본 이야기는 다시 볼 수 있다
       const reached = Math.min(7, Math.floor((s.maxStage - 1) / D.STAGES_PER_CHAPTER));
@@ -1114,12 +1114,12 @@
       h += '<div class="row storyrow' + (end ? ' end' : ' locked') + '"><div class="rinfo"><div class="rname">마지막 장: 여신 강림</div><div class="rsub">' + (end ? '…다 봤어. 처음부터 끝까지, 전부.' : '황금 사막의 보스를 쓰러뜨리면…') + '</div></div>' + (end ? '<button class="btn gold sm" data-act="storyReplay" data-arg="end">보기</button>' : '') + '</div>';
       const end2 = !!s.story.end2;
       h += '<div class="row storyrow' + (end2 ? ' end' : ' locked') + '"><div class="rinfo"><div class="rname">그 뒤의 장: 다녀왔습니다</div><div class="rsub">' + (end2 ? '어서 와. 긴 길이었지.' : '하늘 끝 마을의 보스를 쓰러뜨리면…') + '</div></div>' + (end2 ? '<button class="btn gold sm" data-act="storyReplay" data-arg="end2">보기</button>' : '') + '</div>';
-      UI.modal({ key: 'journal', title: '방치 일지: 이야기', body: h, silent: true });
+      UI.modal({ key: 'journal', title: '지난 이야기', body: h, silent: true });
       return;
     }
     const body = tabs + (list.length ? '<div class="letters">' + list.map(letterHtml).join('') + '</div><p class="note">최근 ' + G.JOURNAL_MAX + '통까지 보관합니다.</p>'
       : '<p class="mtext" style="padding:16px 0">아직 받은 편지가 없어요.<br><small>잠시 자리를 비우거나 챕터를 정복하면<br>' + esc(U.josa(s.heroName, '이/가')) + ' 일지를 남깁니다.</small></p>');
-    UI.modal({ key: 'journal', title: '방치 일지 (' + list.length + '통)', body, silent: true });
+    UI.modal({ key: 'journal', title: '방치 일지 ' + list.length + '통', body, silent: true });
     sfx('page');
   }
   function showDungeonResult(e) {
@@ -1959,7 +1959,7 @@
     G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, '레벨 업!', 'level'); B.levelFx(); sfx('levelup'); if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
     G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : type === 'raid' ? '45초 동안 최대한 많은 피해를!' : type === 'rush' ? '시간 안에 최대한 많은 보스를!' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
     G.on('setup', (g) => { UI.toast(D.GRADES[g].name + ' 세트 완성: 공격력과 체력 +' + U.pct(D.SET_BONUS[g]), 'good'); sfx('jackpot'); UI.dirty = true; });
-    G.on('rushnext', (n) => { UI.toast(n + '번째 보스! 시간 +' + D.RUSH.bonus + '초'); sfx('rushkill'); });
+    G.on('rushnext', (n) => { UI.toast(n + '번째 보스! ' + D.RUSH.bonus + '초 추가'); sfx('rushkill'); });
     G.on('dungeonEnd', (e) => { showDungeonResult(e); UI.dirty = true; });
     G.on('newmob', (key) => { if (B.mode === 'stage') UI.toast('새 몬스터 등장: ' + D.MOBS[key].name); });
     G.on('relicdrop', (list) => { UI.toast('유물 조각: ' + list.map((x) => D.RELICS[x.k].name + ' +' + x.n).join(', '), 'good'); UI.dirty = true; });

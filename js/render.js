@@ -415,11 +415,11 @@
     if (p.fly) {
       const fy = py - 12 + Math.sin(B.t * 4) * 2;
       shadow(px, py, 4, 0.18);
-      spr(G.petSprite(k), px, fy, 1, true, 1, false, 0, 1, 1 + Math.sin(B.t * 18) * 0.08);
+      spr(G.petSprite(k) + (Math.floor(B.t * 7) % 2 ? '_w' : ''), px, fy, 1, true);
     } else {
       const hop = run ? Math.abs(Math.sin(B.t * 9)) * 2.5 : Math.abs(Math.sin(B.t * 2.5)) * 0.8;
       shadow(px, py, 5, 0.24);
-      spr(G.petSprite(k), px, py - hop, 1, true, 1, false, 0, 1 + (hop < 0.3 ? 0.06 : 0), 1 - (hop < 0.3 ? 0.06 : 0));
+      spr(G.petSprite(k) + (run && Math.floor(B.t * 8) % 2 ? '_w' : ''), px, py - hop, 1, true, 1, false, 0, 1 + (hop < 0.3 ? 0.06 : 0), 1 - (hop < 0.3 ? 0.06 : 0));
     }
   }
 

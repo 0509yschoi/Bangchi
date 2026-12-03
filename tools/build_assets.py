@@ -1182,71 +1182,178 @@ def no_shadow(im):
     return im
 
 
-PETS = {'quokka': 'animals/quokka', 'sheep': 'animals/sheep', 'hog': 'animals/hog', 'frog': 'animals/giant_frog',
-        'firebat': 'animals/fire_bat', 'angelpig': 'animals/holy_swine'}
-for k, v in PETS.items():
-    sprites['pet_' + k] = mini(no_shadow(load(os.path.join(A.dcss, 'mon', v + '.png'))), 18)
-
+# 펫: 기사, 동료와 같은 화풍으로 직접 그린 도트 (오른쪽을 보는 그림. 마지막에 뒤집어 저장한다)
+# rows = 서 있는 그림, walk = 걷는 그림에서 바뀌는 아래 두 줄 (나는 펫은 날개를 내린 그림 전체)
+PET_PAL = {
+    'quokka': {'A': (186, 140, 90), 'a': (128, 90, 60), 'c': (240, 218, 176), 'k': (40, 30, 34), 'n': (90, 56, 48)},
+    'sheep': {'w': (248, 248, 252), 'W': (204, 212, 228), 'g': (92, 90, 108), 'e': (255, 255, 255), 'p': (240, 150, 170), 'k': (40, 30, 34)},
+    'hog': {'p': (248, 176, 186), 'P': (216, 122, 144), 'k': (40, 30, 34), 'w': (255, 255, 255)},
+    'frog': {'g': (104, 200, 88), 'G': (54, 134, 66), 'b': (216, 240, 156), 'w': (255, 255, 255), 'k': (40, 30, 34), 'r': (214, 70, 80)},
+    'firebat': {'o': (255, 146, 54), 'R': (206, 54, 44), 'r': (140, 32, 44), 'w': (255, 255, 255), 'y': (255, 226, 110), 'k': (40, 30, 34)},
+    'angelpig': {'c': (255, 230, 220), 'C': (236, 176, 180), 'w': (255, 255, 255), 'W': (200, 222, 246), 'y': (255, 214, 80), 'k': (40, 30, 34)},
+}
+PET_BASE = {
+    'quokka': ("""
+..........a..a..
+.........aAaaAa.
+.........AAAAAA.
+........AAAAkAAn
+..AAAAAAAAAAAAc.
+.AAAAAAAAAAAccc.
+aAAAAAAAAAAccc..
+aAAAAAAAAAAcc...
+.AAAAAAAAAAc....
+.AAAAAAAAAAA....
+..Aa.....Aa.....
+..aa.....aa.....
+""", ".Aa.......Aa....\n.aa.......aa...."),
+    'sheep': ("""
+....wwww.www....
+..wwwwwwwwwww...
+.wwWwwwwWwwwg.g.
+.wwwwwwwwwwggggg
+wwwwWwwwwwwgekgg
+wwwwwwwwwWwggggp
+.wwWwwwwwwwwggg.
+.wwwwwwWwwwww...
+..wwwwwwwwww....
+..g.g....g.g....
+..g.g....g.g....
+""", ".g..g...g..g....\n.g..g...g..g...."),
+    'hog': ("""
+..........P.P...
+....ppppppPpPp..
+P.pppppppppppp..
+.PppppppppwkppPP
+.PpppppppppppPkP
+..ppppppppppppPP
+..pppppppppppp..
+..pppppppppppp..
+...pppppppppp...
+...Pp.....Pp....
+...PP.....PP....
+""", "..Pp.......Pp...\n..PP.......PP..."),
+    'frog': ("""
+.........ww..ww.
+........wkwggwkw
+......gggggggggg
+....gggggggggggg
+...ggggggggrrrrr
+..ggggggggbbbb..
+.gggGggggbbbbb..
+.ggGGggggbbbb...
+gGGGgggggbbb....
+GGGG..ggg.gGG...
+.GGGG.....GGG...
+""", "GGGG..ggg..gGG..\nGGGG.......GGG.."),
+    'firebat': ("""
+.R............R.
+RRR...o.o....RRR
+RRRR..ooo...RRRR
+RrRRRooooooRRRrR
+R.rRRowkowkRRr.R
+...rRooooooRr...
+....rooyyoor....
+.....ooyyoo.....
+......o..o......
+""", """
+................
+......o.o.......
+......ooo.......
+..RRRooooooRRR..
+.RRRRowkowkRRRR.
+RRrRRooooooRRrRR
+Rr.rRooyyooRr.rR
+R...rooyyoor...R
+......o..o......
+"""),
+    'angelpig': ("""
+..........yyyy..
+................
+....ccccccCcCc..
+..cccwWccccccc..
+C.ccwwWcccwkccCC
+.CccwWcccccccCkC
+..ccccccccccccCC
+..cccccccccccc..
+...cccccccccc...
+...Cc.....Cc....
+...CC.....CC....
+""", "..Cc.......Cc...\n..CC.......CC..."),
+}
 # 펫 장식: 레벨이 오르면 펫마다 다른 장식이 하나씩 더해진다 (단계, 앞/뒤, x, y, 그림)
 PET_ART = {
     'quokka': [
-        (1, 1, 7, 6, "rr.\nrrr\n.rr\n..r"),                                                      # 붉은 목수건
-        (2, 1, 0, -2, "...nnnn...\n..nyyyyn..\n..yrrrry..\nyyyyyyyyyy"),                        # 밀짚모자
-        (3, 1, 12, 2, "..nn..\n.nyyn.\nnyyoyn\nnyoyyn\nnyyyyn\n.nnnn."),                        # 금화 자루
+        (1, 1, 8, 4, "rrr\n.rr\n.r."),                                                           # 붉은 목수건
+        (2, 1, 8, -2, "..yyyy..\n.yrrrry.\nyyyyyyyy"),                                           # 밀짚모자
+        (3, 1, 1, 0, "..nn..\n.nyyn.\nnyyoyn\nnyoyyn\n.nnnn."),                                  # 금화 자루
     ],
     'sheep': [
-        (1, 1, 12, 9, "bbb\n.y.\nyyy\n.k."),                                                     # 방울 목걸이
-        (2, 1, 3, 1, ".p..w..p.\npypgwygpy"),                                                    # 꽃 화환
-        (3, 1, 13, -3, "y.y.y\nyryby\nyyyyy"),                                                   # 작은 왕관
+        (1, 1, 10, 7, "bbb\n.y.\nyyy"),                                                          # 방울 목걸이
+        (2, 1, 2, -1, ".p..w..p.\npypgwygpy"),                                                   # 꽃 화환
+        (3, 1, 11, -1, "y.y.y\nyryby\nyyyyy"),                                                   # 작은 왕관
     ],
     'hog': [
-        (1, 1, 5, 6, "bb.\nbbb\n.bb\n.bb\n..b"),                                                 # 푸른 목도리
-        (2, 1, 1, -1, "......ww\n.....bww\n...bbb..\n..bbcb..\n.bbcbbb.\nwwwwwww."),             # 잠옷 모자
-        (3, 1, 11, -3, "..r.r.\n.rrrr.\nrrwrrr\nrwrrwr\nrrrwrr\n.rrrr."),                         # 등에 멘 이불 보따리
+        (1, 1, 8, 4, ".bb\nbbb\nbb.\n.b."),                                                      # 푸른 목도리
+        (2, 1, 7, -4, "ww......\nwwb.....\n..bbb...\n..bcbb..\n.bbbcbb.\n.wwwwwww"),              # 잠옷 모자
+        (3, 1, 2, -3, "..r.r.\n.rrrr.\nrrwrrr\nrwrrwr\nrrrwrr\n.rrrr."),                          # 이불 보따리
     ],
     'frog': [
-        (1, 1, 6, 9, "r.r\nrrr\nr.r"),                                                           # 나비넥타이
-        (2, 1, 10, 3, ".p.p.\npwypp\n.ppp.\n.gGg."),                                             # 연꽃
-        (3, 1, 0, -1, "..dddd..\ndddddddd\n.dSSSSdy\n.......y"),                                 # 학사모
+        (1, 1, 10, 6, "b.b\nbbb\nb.b"),                                                          # 나비넥타이
+        (2, 1, 1, 2, ".p.p.\npwypp\n.ppp.\n.gGg."),                                              # 연꽃
+        (3, 1, 8, -4, "..dddd..\ndddddddd\n.dSSSSdy\n.......y"),                                 # 학사모
     ],
     'firebat': [
-        (1, 1, 7, 0, "w....w\nww..ww\n.w..w."),                                                 # 흰 뿔
-        (2, 0, 0, -2, "y.....y......y.....y\noy...oy.....yo...yo\n.o...o.......o...o."),         # 날개 끝 불꽃
-        (3, 1, 6, -3, "..y.y...\n.yoyoy..\nyowwoy..\n.yooy..."),                                 # 푸른 심지 불꽃 왕관
-        (3, 1, 8, -1, "cc"),
+        (1, 1, 5, -1, "w....w\nww..ww"),                                                         # 흰 뿔
+        (2, 0, 0, -2, "y..............y\noy............yo"),                                     # 날개 끝 불꽃
+        (3, 1, 5, -4, "..y.y.\ny.oyo.y\noyoyoyo"),                                               # 불꽃 왕관
     ],
     'angelpig': [
-        (1, 1, 5, 9, "p.p\nppp\np.p"),                                                           # 분홍 리본
-        (2, 1, 9, -5, "......ww.\n....wwCw.\n...wCwCw.\n..wCwCww.\n.wCwCww..\nwwCwww...\nwCwww....\n.www....."),       # 큰 날개
-        (3, 1, 16, -4, ".y.\nywy\n.y."),                                                         # 별빛
-        (3, 1, -3, 3, ".y.\nywy\n.y."),
-        (3, 1, 2, -3, ".yyyyyyy.\nyy.....yy\n.yyyyyyy."),                                        # 큰 후광
+        (1, 1, 9, 6, "p.p\nppp\np.p"),                                                           # 분홍 리본
+        (2, 1, 1, -2, ".ww......\n.wCw.....\n.wCwCw...\n..wwCwCw.\n...wwCwww\n....wwwww"),        # 큰 날개
+        (3, 1, 8, -2, ".yyyyyyy.\nyy.....yy\n.yyyyyyy."),                                        # 큰 후광
+        (3, 1, 16, -5, ".y.\nywy\n.y."),
+        (3, 1, -3, 4, ".y.\nywy\n.y."),
     ],
 }
 PET_PAD, PET_TOP = 3, 5
 
 
-def pet_look(im, art, tier):
-    out = Image.new('RGBA', (im.width + PET_PAD * 2, im.height + PET_TOP), (0, 0, 0, 0))
+def pet_draw(k, walk, tier):
+    rows = PET_BASE[k][0].strip('\n').split('\n')
+    if walk:
+        alt = PET_BASE[k][1].strip('\n').split('\n')
+        rows = alt if len(alt) > 2 else rows[:-2] + alt
+    w = max(len(r) for r in rows)
+    out = Image.new('RGBA', (w + PET_PAD * 2, len(rows) + PET_TOP), (0, 0, 0, 0))
+    dy = 1 if (walk and len(PET_BASE[k][1].strip('\n').split('\n')) > 2) else 0      # 날개를 내리면 몸이 한 칸 내려간다
 
     def draw(front):
-        for t, f, ox_, oy_, a in art:
+        for t, f, ox_, oy_, a in PET_ART[k]:
             if t > tier or f != front:
                 continue
+            if walk and dy and f == 0:
+                continue                                                           # 날개 끝 불꽃은 날개를 올렸을 때만
             for y, row in enumerate(a.split('\n')):
                 for x, ch in enumerate(row):
-                    X, Y = ox_ + x + PET_PAD, oy_ + y + PET_TOP
+                    X, Y = ox_ + x + PET_PAD, oy_ + y + PET_TOP + dy
                     if ch != '.' and 0 <= X < out.width and 0 <= Y < out.height:
                         out.putpixel((X, Y), AP[ch] + (255,))
     draw(0)
-    out.alpha_composite(im, (PET_PAD, PET_TOP))
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != '.':
+                out.putpixel((x + PET_PAD, y + PET_TOP), PET_PAL[k][ch] + (255,))
     draw(1)
-    return out
+    out = out.crop((0, out.getbbox()[1], out.width, out.height))
+    return outline(out).transpose(Image.FLIP_LEFT_RIGHT)
 
 
-for k, art in PET_ART.items():
-    for tier in (1, 2, 3):
-        sprites[f'pet_{k}_s{tier}'] = pet_look(sprites['pet_' + k], art, tier)
+for k in PET_BASE:
+    for tier in (0, 1, 2, 3):
+        nm = 'pet_' + k + (f'_s{tier}' if tier else '')
+        sprites[nm] = pet_draw(k, False, tier)
+        sprites[nm + '_w'] = pet_draw(k, True, tier)
 sprites['ic_coin_s'] = thin_outline(pp(151), (111, 62, 67))
 sprites['ic_stone_s'] = mini(sprites['ic_stone'], 12)
 sprites['ic_mail'] = outline(pixel_art([
