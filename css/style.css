@@ -869,3 +869,17 @@ b, strong { font-weight: 700; }
 .acell { height: 86px; justify-content: center; }
 .acell .ibox, .acell > .spr { height: 36px; display: flex; align-items: center; }
 .acell.d7 b { font-size: 12px; font-family: var(--px11); }
+
+/* 음량 막대: 앞 글자 폭을 고정해 두 막대의 시작 위치 · 길이를 같게 */
+.setrow.vol .vlabel { width: 66px; flex: none; }
+.cell .cnt span { width: 26px; flex: none; text-align: right; white-space: nowrap; }
+
+/* 강화 성공 연출 */
+.idetail { position: relative; }
+.cell.enhpop { animation: enhpop .3s steps(6); }
+.cell.enhpop::after { content: ''; position: absolute; inset: 0; background: #fff; animation: sflash .3s steps(4) forwards; }
+@keyframes enhpop { 30% { transform: scale(1.25) rotate(-6deg); } 60% { transform: scale(.95) rotate(3deg); } }
+.enhtext { position: absolute; left: 4px; top: -6px; font: 700 12px var(--px11); color: #ffe46a; text-shadow: 1px 0 #3a1a00, -1px 0 #3a1a00, 0 1px #3a1a00, 0 -1px #3a1a00; pointer-events: none; animation: enhup .7s steps(10) forwards; }
+@keyframes enhup { from { transform: translateY(6px); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(-16px); opacity: 0; } }
+/* 강화 단계가 높은 장비는 숫자가 더 눈에 띄게 */
+.cell .enh { color: #ffe46a; }

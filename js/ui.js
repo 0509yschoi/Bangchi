@@ -804,7 +804,7 @@
     const render = () => {
       const o = S().opt;
       const sw = (k, label) => '<div class="setrow">' + label + '<button class="switch' + (o[k] ? ' on' : '') + '" data-act="opt" data-arg="' + k + '"></button></div>';
-      const vol = (k, sk, label) => '<div class="setrow vol">' + label + '<input type="range" min="0" max="100" step="5" value="' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '" data-vol="' + k + '"' + (o[sk] ? '' : ' disabled') + '><span class="vnum">' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '</span><button class="switch' + (o[sk] ? ' on' : '') + '" data-act="opt" data-arg="' + sk + '"></button></div>';
+      const vol = (k, sk, label) => '<div class="setrow vol"><span class="vlabel">' + label + '</span><input type="range" min="0" max="100" step="5" value="' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '" data-vol="' + k + '"' + (o[sk] ? '' : ' disabled') + '><span class="vnum">' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '</span><button class="switch' + (o[sk] ? ' on' : '') + '" data-act="opt" data-arg="' + sk + '"></button></div>';
       return '<div class="setrow">기사 이름 · ' + esc(S().heroName) + '<button class="btn gray sm" data-act="rename">바꾸기</button></div>' +
         '<div class="setrow">홈 화면에 추가 (앱처럼 하기)<button class="btn gray sm" data-act="install">방법</button></div>' +
         vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') + sw('guide', '초보 안내 (버튼 짚어 주기)') +
@@ -1147,7 +1147,19 @@
     gearSel(arg) { const p = arg.split(':'); openGear(p[0], +p[1]); },
     equip(arg) { const p = arg.split(':'); if (A.equip(p[0], +p[1])) { sfx('equip'); UI.toast(gearName(p[0], +p[1]) + ' 장착', 'good'); UI.dirty = true; refreshModal(); B.react('gear', p[0]); } },
     equipBest() { if (A.equipBest(UI.sub.gear)) { sfx('equip'); UI.toast('가장 높은 등급의 장비를 장착했습니다', 'good'); UI.dirty = true; B.react('gear', UI.sub.gear); } else UI.toast('이미 가장 좋은 장비를 장착 중입니다'); },
-    enhance(arg) { const p = arg.split(':'); if (A.enhance(p[0], +p[1])) { sfx('enhance'); UI.dirty = true; refreshModal(); return true; } fail('강화석이 부족합니다'); return false; },
+    enhance(arg) {
+      const p = arg.split(':');
+      if (!A.enhance(p[0], +p[1])) { fail('강화석이 부족합니다'); return false; }
+      sfx('enhance'); UI.dirty = true; refreshModal();
+      // 강화 성공 연출: 장비 칸이 번쩍이며 튀고, "+N 강화!"가 떠오른다
+      const cell = document.querySelector('.modal .idetail .cell');
+      if (cell) {
+        cell.classList.add('enhpop');
+        const t = document.createElement('i'); t.className = 'enhtext'; t.textContent = '+' + S().gear[p[0]].enh[+p[1]] + ' 강화!';
+        cell.parentNode.appendChild(t); setTimeout(() => t.remove(), 700);
+      }
+      return true;
+    },
     merge(arg) { const p = arg.split(':'); const t = A.merge(p[0], +p[1]); if (t) { sfx('merge'); UI.toast(gearName(p[0], +p[1] + 1) + ' x' + t + ' 획득!', 'good'); UI.dirty = true; refreshModal(); } else fail('같은 장비 ' + D.MERGE_NEED + '개가 필요합니다'); },
     mergeAll() { const r = A.mergeAll(UI.sub.gear); if (r.total) { sfx('merge'); UI.toast('합성 ' + r.total + '회 · 최고 ' + gearName(UI.sub.gear, r.top), 'good'); UI.dirty = true; } else fail('합성할 장비가 없습니다'); },
     skillSel(key) { openSkill(key); },
