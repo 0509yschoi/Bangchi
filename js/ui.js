@@ -326,18 +326,19 @@
   }
   function storyName(who) {
     if (who === 'hero') return S().heroName;
-    if (who === 'goddess') return story && story.ci === 'end' ? '여신님' : '???';
+    if (who === 'goddess') return story && (story.ci === 'end' || story.ci === 'end2' || story.ci >= 8) ? '여신님' : '???';
     if (who === 'boss') return D.MOBS[storyBoss()].name;
     return D.ALLIES[who] ? D.ALLIES[who].name : '';
   }
   /** ci: 챕터 번호(0~7) 또는 'end'. replay면 이미 본 것도 다시 */
   function playStory(ci, replay) {
-    const lines = ci === 'end' ? D.ENDING : D.STORY[ci];
+    const lines = ci === 'end' ? D.ENDING : ci === 'end2' ? D.ENDING2 : D.STORY[ci];
     if (!lines || (!replay && (UI.modalKey || B.mode !== 'stage'))) return;
     S().story[ci] = 1;
     if (story) clearTimeout(story.timer);
     story = { lines, i: -1, ci };
     if (ci === 'end') UI.banner('여신 강림', 'gold', '원정대 이야기 · 마지막 장');
+    else if (ci === 'end2') UI.banner('다녀왔습니다', 'gold', '원정대 이야기 · 그 뒤의 장');
     else UI.banner(D.CHAPTERS[ci].name, 'gold', '챕터 ' + (ci + 1));
     setTimeout(() => storyStep(), 1400);
   }
@@ -1001,21 +1002,20 @@
   };
   /** 몬스터 도감: 챕터별로 만난 몬스터와 처치 수. 예전 저장은 지나온 스테이지로 만난 것을 채운다 */
   function dexHtml() {
-    const s = S(), dex = s.dex || {}, top = s.maxStage, per = D.STAGES_PER_CHAPTER, N = D.CHAPTERS.length;
-    const met = (ci, at) => top > ci * per + at;                      // 그 챕터의 at번째 스테이지에 닿았는가
     let total = 0, found = 0, h = '';
     D.CHAPTERS.forEach((ch, ci) => {
-      const list = ch.mobs.map((k, i) => [k, met(ci, i < 3 ? 0 : i === 3 ? 7 : 13)])
-        .concat([[ch.boss, top > (ci + 1) * per], [ch.boss2, top > (ci + 1 + N) * per]]);
-      let cells = '', n = 0;
-      list.forEach(([k, seen]) => {
-        const kills = dex[k] || 0, on = seen || kills > 0, big = D.MOBS[k].big;
-        total++; if (on) { found++; n++; }
-        cells += '<div class="dexc' + (on ? '' : ' no') + (big ? ' big' : '') + '">' + ibox(k + '_idle_f0', 48) + '<b>' + (on ? D.MOBS[k].name : '???') + '</b><span>' + (on ? (kills ? '처치 ' + U.fmt(kills) : big ? '보스' : '만남') : big ? '보스' : '미발견') + '</span></div>';
+      const d = G.dexChapter(ci);
+      let cells = '';
+      d.list.forEach((x) => {
+        const big = D.MOBS[x.k].big;
+        total++; if (x.on) found++;
+        cells += '<div class="dexc' + (x.on ? '' : ' no') + (big ? ' big' : '') + '">' + ibox(x.k + '_idle_f0', 48) + '<b>' + (x.on ? D.MOBS[x.k].name : '???') + '</b><span>' + (x.on ? (x.kills ? '처치 ' + U.fmt(x.kills) : big ? '보스' : '만남') : big ? '보스' : '미발견') + '</span></div>';
       });
-      h += '<div class="dexhead"><b>' + (ci + 1) + '장 · ' + ch.name + '</b><span>' + n + ' / ' + list.length + '</span></div><div class="dexgrid">' + cells + '</div>';
+      h += '<div class="dexhead"><b>' + (ci + 1) + '장 · ' + ch.name + '</b><span>' + d.n + ' / ' + d.list.length + '</span>' +
+        (d.got ? '<em class="dexgot">보상 받음</em>' : '<button class="btn sm dexbtn' + (d.ready ? ' gold' : ' gray cant') + '" data-act="dexClaim" data-arg="' + ci + '">' + cost('ic_gem', D.DEX_REWARD.gem) + '</button>') + '</div><div class="dexgrid">' + cells + '</div>';
     });
-    return '<p class="attsub">만난 몬스터 <b>' + found + '</b> / ' + total + ' · 두 번째 보스는 다음 바퀴에서 만납니다</p>' + h;
+    return '<p class="attsub">만난 몬스터 <b>' + found + '</b> / ' + total + ' · 도감 보너스 공격력·체력 <b>+' + G.C.dexN + '%</b></p>' +
+      '<p class="note">챕터의 몬스터 다섯과 첫 보스를 모두 만나면 다이아와 공격력·체력 +1%. 두 번째 보스는 다음 바퀴에서 만납니다.</p>' + h;
   }
   /** 의뢰 목록: 지금 의뢰와 다음 의뢰들 */
   function questListHtml() {
@@ -1035,7 +1035,7 @@
     s.journalNew = 0;
     updateDots();
     const list = s.journal;
-    const tabs = '<div class="tabs mtabs"><button class="tab' + (UI.journalTab !== 'story' && UI.journalTab !== 'dex' ? ' on' : '') + '" data-act="journalTab" data-arg="letters">편지</button><button class="tab' + (UI.journalTab === 'story' ? ' on' : '') + '" data-act="journalTab" data-arg="story">이야기</button><button class="tab' + (UI.journalTab === 'dex' ? ' on' : '') + '" data-act="journalTab" data-arg="dex">도감</button></div>';
+    const tabs = '<div class="tabs mtabs"><button class="tab' + (UI.journalTab !== 'story' && UI.journalTab !== 'dex' ? ' on' : '') + '" data-act="journalTab" data-arg="letters">편지</button><button class="tab' + (UI.journalTab === 'story' ? ' on' : '') + '" data-act="journalTab" data-arg="story">이야기</button><button class="tab' + (UI.journalTab === 'dex' ? ' on' : '') + '" data-act="journalTab" data-arg="dex">도감<i class="dot' + (G.dexClaimable() ? ' on' : '') + '"></i></button></div>';
     if (UI.journalTab === 'dex') { UI.modal({ key: 'journal', title: '방치 일지 · 도감', body: tabs + dexHtml(), silent: true }); return; }
     if (UI.journalTab === 'story') {
       // 지나온 지역(최고 스테이지 기준)과 이미 본 이야기는 다시 볼 수 있다
@@ -1048,6 +1048,8 @@
       });
       const end = !!s.story.end;
       h += '<div class="row storyrow' + (end ? ' end' : ' locked') + '"><div class="rinfo"><div class="rname">마지막 장 · 여신 강림</div><div class="rsub">' + (end ? '…다 봤어. 처음부터 끝까지, 전부.' : '황금 사막의 보스를 쓰러뜨리면…') + '</div></div>' + (end ? '<button class="btn gold sm" data-act="storyReplay" data-arg="end">보기</button>' : '') + '</div>';
+      const end2 = !!s.story.end2;
+      h += '<div class="row storyrow' + (end2 ? ' end' : ' locked') + '"><div class="rinfo"><div class="rname">그 뒤의 장 · 다녀왔습니다</div><div class="rsub">' + (end2 ? '어서 와. 긴 길이었지.' : '하늘 끝 마을의 보스를 쓰러뜨리면…') + '</div></div>' + (end2 ? '<button class="btn gold sm" data-act="storyReplay" data-arg="end2">보기</button>' : '') + '</div>';
       UI.modal({ key: 'journal', title: '방치 일지 · 이야기', body: h, silent: true });
       return;
     }
@@ -1164,7 +1166,7 @@
   function updateDots() {
     D.NAV.forEach((n) => { const el = $('dot-' + n.key); if (el) el.classList.toggle('on', dotFor(n.key)); });
     $('btn-daily').querySelector('.dot').classList.toggle('on', G.dailyClaimable() || G.achClaimable() || G.weeklyClaimable());
-    $('btn-journal').querySelector('.dot').classList.toggle('on', S().journalNew > 0);
+    $('btn-journal').querySelector('.dot').classList.toggle('on', S().journalNew > 0 || G.dexClaimable());
     $('btn-attend').querySelector('.dot').classList.toggle('on', G.attendCan());
     $('btn-mail').querySelector('.dot').classList.toggle('on', G.mailCount() > 0 || G.noticeNew());
   }
@@ -1433,6 +1435,12 @@
       showSummon(p[0], res);
     },
     rates(k) { openRates(k); },
+    dexClaim(ci) {
+      const r = A.dexClaim(+ci);
+      if (!r) { fail('이 챕터의 몬스터 다섯과 보스를 모두 만나야 합니다'); return; }
+      sfx('reward'); bump('cur-gem'); UI.toast('도감 보상 · 다이아 +' + r + ' · 공격력·체력 +1%', 'good'); UI.dirty = true;
+      const b = $('mbody'), y = b ? b.scrollTop : 0; openJournal('dex'); if ($('mbody')) $('mbody').scrollTop = y;
+    },
     questGo() {
       const st = G.questState();
       if (st.done) { ACT.quest(); refreshModal(); return; }
@@ -1501,7 +1509,7 @@
       UI.modal({ key: 'install', title: '홈 화면에 추가', body: '<p class="mtext" style="text-align:left">앱처럼 전체 화면으로 하고 싶다면<br><br><b>안드로이드 (크롬)</b><br>오른쪽 위 ⋮ 메뉴 › <b>홈 화면에 추가</b><br><br><b>아이폰 (사파리)</b><br>아래 공유 버튼 › <b>홈 화면에 추가</b><br><br><small>한 번 열고 나면 인터넷이 없어도 실행돼요.</small></p>', foot: '<button class="btn gray" data-act="close">확인</button>' });
     },
     journalTab(t) { openJournal(t); sfx('tab'); },
-    storyReplay(k) { UI.closeModal(true); playStory(k === 'end' ? 'end' : +k, true); },
+    storyReplay(k) { UI.closeModal(true); playStory(k === 'end' || k === 'end2' ? k : +k, true); },
     runeRoll(type) {
       const r = A.runeRoll(type);
       if (!r) return fail(G.unlocked(D.RUNE_UNLOCK) ? '강화석이 부족합니다' : lockText(D.RUNE_UNLOCK));
@@ -1806,6 +1814,15 @@
           G.gain(D.ENDING_GIFT); bump('cur-gem');
           G.addLetter({ kind: 'intro', title: '여신님의 편지', body: '나의 용사들에게.\n\n소환해 놓고 오래 비워 둬서 미안해.\n너희가 걸어온 길은 하나도 빠짐없이 보고 있었어.\n\n이제부터 함께 가자.', sign: '— 여신 올림', meta: '다이아 +' + U.comma(D.ENDING_GIFT.gem) + ' · 강화석 +' + D.ENDING_GIFT.stone });
           playStory('end');
+        }, 2200);
+      }
+      if (e.chapterBoss && e.first && D.chapterOf(e.stage).index === D.ENDING2_CHAPTER && !S().story.end2) {
+        // 두 번째 엔딩: 하늘 끝 마을에서 여신님과 다시 만난다
+        setTimeout(() => {
+          B.flash = 0.6; B.levelFx(); B.confetti(120); sfx('rebirth');
+          G.gain(D.ENDING2_GIFT); bump('cur-gem');
+          G.addLetter({ kind: 'intro', title: '여신님의 두 번째 편지', body: '나의 용사들에게.\n\n이번엔 처음부터 끝까지, 한 번도 눈을 떼지 않았어.\n너희가 걸어온 길이 내 자랑이야.\n\n밥은 식기 전에 먹고, 내일 또 떠나자.', sign: '— 여신 올림', meta: '다이아 +' + U.comma(D.ENDING2_GIFT.gem) + ' · 강화석 +' + D.ENDING2_GIFT.stone });
+          playStory('end2');
         }, 2200);
       }
       if (e.chapterBoss && e.first) {

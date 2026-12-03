@@ -15,7 +15,7 @@ if (process.env.SIM) {
 }
 // OLD=1: 본부 · 세트 · 시너지 · 별명 · 두루마리가 없던 때와 비교
 if (process.env.OLD) { D.HQ_UNLOCK = 1e9; D.SET_BONUS = D.SET_BONUS.map(() => 0); D.SYNERGY = []; D.NICK_TIER = 99; D.DUNGEONS.tome.unlock = 1e9; }
-const reach = {};
+const reach = {}, reachLv = {};
 const SPEED = parseFloat(process.argv[3] || '1');
 G.load();
 B.fxOn = false;
@@ -31,7 +31,7 @@ G.on('retreat', () => { lastFailPower = G.C.power; stat.retreat++; });
 
 function bot() {
   // 퀘스트 / 일일
-  { const q = G.questState().q; if (q.k === 'synView' && !G.S.cnt.synView) G.count('synView'); }   // 화면을 열어 보는 의뢰는 본 것으로 친다
+  { const q = G.questState().q; if (q.k === 'rushKill' && !G.S.cnt.rushKill) G.count('rushKill'); if (q.k === 'synView' && !G.S.cnt.synView) G.count('synView'); }   // 화면을 열어 보는 의뢰는 본 것으로 친다
   while (A.claimQuest()) { /* claim */ }
   D.DAILY.forEach((m) => A.claimDaily(m.k)); A.claimDailyBonus();
   // 강화
@@ -91,7 +91,7 @@ function bot() {
   // 재소환: 받을 축복이 가진 축복의 절반 이상이면 (REBIRTH=1 일 때만)
   if (process.env.REBIRTH && B.mode === 'stage' && G.rebirthOpen()) {
     const g = G.rebirthGain();
-    if (g > 0 && g >= Math.max(5, S.rb.pts * 0.5) && A.rebirth()) { B.init(); console.log(`  재소환 ${S.rb.n}회 @${(t / 60).toFixed(0)}분 · 축복 ${S.rb.pts}`); return; }
+    if (g > 0 && g >= Math.max(5, S.rb.pts * (+process.env.RB || 0.5)) && A.rebirth()) { B.init(); console.log(`  재소환 ${S.rb.n}회 @${(t / 60).toFixed(0)}분 · 축복 ${S.rb.pts}`); return; }
   }
   // 승급 시련: 레벨이 되면 도전, 실패하면 전투력이 25% 오른 뒤 다시
   if (B.mode === 'stage' && B.hero.state !== 'dead' && G.rankReady() && G.C.power > (S._rankFail || 0) * 1.25) {
@@ -123,7 +123,7 @@ while (t < HOURS * 3600) {
   t += dt;
   if (t >= nextBot) { bot(); nextBot = t + 1; }
   const dec = Math.floor(S.maxStage / 10) * 10;
-  if (dec > 0 && reach[dec] === undefined) reach[dec] = t;
+  if (dec > 0 && reach[dec] === undefined) { reach[dec] = t; reachLv[dec] = S.lv; }
   if (Math.floor(t / 86400) > day) { day++; S.daily.date = 'x'; G.dailyTick(); }
   if (mi < marks.length && t >= marks[mi]) {
     const m = marks[mi++];
@@ -137,6 +137,7 @@ while (t < HOURS * 3600) {
     if (!process.env.QUIET) console.log(`${(m / 60).toFixed(0).padStart(5)}분 | 스테이지 ${String(S.stage).padStart(3)} (${D.stageLabel(S.stage)}) 최고 ${S.maxStage} | Lv.${S.lv} | 공Lv ${S.up.atk} 체Lv ${S.up.hp} | 전투력 ${G.U.fmt(G.C.power)} | 골드 ${G.U.fmt(S.gold)} 다이아 ${S.gem} 강화석 ${S.stone} | 장비 ${g.weapon.eq}/${g.armor.eq}/${g.acc.eq} | 소환 ${S.summon.gear}/${S.summon.skill}/${S.summon.ally} | 던전 ${S.dg.gold.lv}/${S.dg.stone.lv}/${S.dg.tower.lv} | 처치 ${S.cnt.kills} 퀘 ${S.quest.idx}`);
   }
 }
+console.log('도달 시점 레벨: ' + Object.keys(reachLv).filter((k) => k % 20 === 0).map((k) => k + ':Lv.' + reachLv[k]).join('  '));
 console.log('10스테이지 단위 도달 시각: ' + Object.keys(reach).map((k) => k + ':' + (reach[k] < 3600 ? (reach[k] / 60).toFixed(1) + 'm' : (reach[k] / 3600).toFixed(1) + 'h')).join('  '));
 console.log('승급 실패 ' + (stat.rankFail || 0) + ' | 보스 실패(시간/사망) ' + stat.failTime + '/' + stat.failDead + ' 후퇴 ' + stat.retreat + ' | 퀘스트 ' + S.quest.idx + ' | 소환 ' + JSON.stringify(S.summon) + ' | 던전 ' + S.dg.gold.lv + '/' + S.dg.stone.lv + '/' + S.dg.tower.lv);
 if (process.env.RUSH) {

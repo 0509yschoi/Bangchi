@@ -259,3 +259,10 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
 .qrw { flex: none; display: inline-flex; align-items: center; gap: 3px; font: 700 13px var(--font); color: #cfe3ff; }
 .row.qnow { box-shadow: inset 0 0 0 1px #5d8fd0; }
 @media (max-width: 350px) { .dexgrid { grid-template-columns: repeat(3, 1fr); } .dexc b { font-size: 10.5px; } }
+.dexhead b { flex: 1; min-width: 0; }
+.dexhead span { margin-right: 8px; }
+.dexbtn { min-width: 70px !important; min-height: 30px !important; padding: 2px 8px !important; }
+.dexgot { font: 700 11px var(--font); font-style: normal; color: #9ae093; min-width: 70px; text-align: center; }
+.dexbtn.gold .cost b { color: #2d230f; }
+/* 칭호가 여덟 단계가 되어 두 줄로 */
+.ranks { grid-template-columns: repeat(4, 1fr); }

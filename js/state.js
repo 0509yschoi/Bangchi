@@ -30,7 +30,7 @@
       skin: { eq: 'knight_m', own: { knight_m: 1 }, ally: {}, weapon: -1 },
       relic: { lv: {}, n: {} },
       rune: { weapon: [], armor: [], acc: [] },
-      dex: {},                                       // 몬스터 도감: 종류별 처치 수
+      dex: {}, dexGot: {},                                       // 몬스터 도감: 종류별 처치 수
       story: {},                                     // 본 챕터 스토리      // 각인: 칸마다 [{k, g}, {k, g}]                    // 유물 레벨 · 모은 조각
       rec: { power: 0, combo: 0, hit: 0, gold: 0, climb: 0 },  // 최고 기록 · 누적 골드
       runs: [], runStart: Date.now(),                // 지난 원정(재소환 회차) 기록  // 기사 외형            // 자동 강화 · 자동 합성/장착       // 우편함 · 받은 우편 id · 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
@@ -235,6 +235,8 @@
     let nickExp = 0;
     const nk = G.nickOwned(S.nick) ? D.NICK[S.nick] : null;
     if (nk) { if (nk.bonus === 'exp') nickExp = nk.v; else rel[nk.bonus] += nk.v; }
+    C.dexN = Object.keys(S.dexGot || {}).length;
+    rel.atk += C.dexN * D.DEX_REWARD.per; rel.hp += C.dexN * D.DEX_REWARD.per;
     const sg = G.setGrade();
     C.set = { grade: sg, bonus: sg >= 0 ? D.SET_BONUS[sg] : 0 };
     rel.atk += C.set.bonus; rel.hp += C.set.bonus;
@@ -839,6 +841,24 @@
     return true;
   };
 
+  /** 도감: 챕터 ci의 몬스터 목록과 수집 상태. 예전 저장은 지나온 스테이지로 만난 것을 채운다 */
+  G.dexChapter = function (ci) {
+    const S = G.S, dex = S.dex || {}, top = S.maxStage, per = D.STAGES_PER_CHAPTER, N = D.CHAPTERS.length, ch = D.CHAPTERS[ci];
+    const met = (at) => top > ci * per + at;
+    const list = ch.mobs.map((k, i) => ({ k, seen: met(i < 3 ? 0 : i === 3 ? 7 : 13) }))
+      .concat([{ k: ch.boss, seen: top > (ci + 1) * per }, { k: ch.boss2, seen: top > (ci + 1 + N) * per, extra: true }]);
+    list.forEach((x) => { x.kills = dex[x.k] || 0; x.on = x.seen || x.kills > 0; });
+    const full = list.every((x) => x.extra || x.on), got = !!(S.dexGot && S.dexGot[ci]);
+    return { list, n: list.filter((x) => x.on).length, full, got, ready: full && !got };
+  };
+  G.dexClaimable = () => D.CHAPTERS.some((c, i) => G.dexChapter(i).ready);
+  A.dexClaim = function (ci) {
+    const S = G.S;
+    if (!D.CHAPTERS[ci] || !G.dexChapter(ci).ready) return 0;
+    if (!S.dexGot) S.dexGot = {};
+    S.dexGot[ci] = 1; G.gain({ gem: D.DEX_REWARD.gem }); G.calc();
+    return D.DEX_REWARD.gem;
+  };
   A.claimQuest = function () {
     const st = G.questState();
     if (!st.done) return 0;
