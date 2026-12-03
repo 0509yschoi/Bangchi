@@ -82,6 +82,8 @@
   D.GEAR_ENH_STEP = 0.12;
   D.MERGE_NEED = 5;
   D.gearGrade = (i) => Math.floor(i / 4);
+  // 세트 효과: 장착한 무기 · 방어구 · 장신구 중 가장 낮은 등급이 세트 등급. 공격력 · 체력에 더해진다
+  D.SET_BONUS = [0.03, 0.06, 0.1, 0.15, 0.22, 0.3];
   D.gearTier = (i) => 4 - (i % 4);          // 4등급(낮음) → 1등급(높음)
   D.gearMaxEnh = (i) => 20 + D.gearGrade(i) * 10;
   D.gearEnhCost = (i, lv) => Math.floor((2 + lv) * (1 + D.gearGrade(i) * 0.6));
@@ -437,6 +439,7 @@
   D.HQ_UNLOCK = 30; D.HQ_MAX = 50; D.HQ_Q = 1.45;
   D.hqCost = (k, lv) => Math.ceil(D.HQ[k].cost * Math.pow(D.HQ_Q, lv) / 1000) * 1000;
   D.NOTICES = [
+    { id: 12, title: '장비 세트 효과', body: '무기 · 방어구 · 장신구를 같은 등급 이상으로 맞춰 장착하면 공격력 · 체력이 오릅니다.\n장비 탭에서 지금 세트 등급을 확인하세요.' },
     { id: 11, title: '보스 러시', body: '던전 탭에 주간 도전 보스 러시가 열렸습니다(스테이지 3-10 클리어 후).\n60초 안에 점점 강해지는 보스를 연달아 쓰러뜨리고, 이번 주 최고 기록 단계마다 다이아와 강화석을 받으세요.' },
     { id: 10, title: '원정대 본부', body: '성장 탭 › 본부에서 골드로 훈련장 · 의무실 같은 시설을 키우세요.\n본부는 재소환해도 그대로 남습니다.' },
     { id: 9, title: '동료 각성 · 펫', body: '동료가 Lv.5 · 10 · 20 · 30 · 40에 각성해 별과 오라가 생깁니다.\n동료 탭 › 펫에서 기사를 따라다니는 작은 친구를 데려가세요.' },
@@ -510,7 +513,7 @@
   D.DUNGEONS.rush = { name: '보스 러시', icon: 'ogre_red_idle_f0', unlock: 50, keys: 2, time: 60, theme: 6, desc: '', rewardIcon: 'ic_gem', stageOf: () => G.S.maxStage };
   D.RUSH = { back: 24, step: 3, hp: 14, atk: 2, bonus: 5 };   // 최고 스테이지보다 back만큼 약한 보스부터, 한 마리마다 step 스테이지씩 강해지고 처치하면 bonus초 추가
   D.RUSH_TIERS = [2, 4, 6, 8, 10, 12, 14];
-  D.RUSH_REWARD = [{ gem: 150, stone: 100 }, { gem: 200, stone: 150 }, { gem: 300, stone: 200 }, { gem: 400, stone: 300 }, { gem: 500, stone: 400 }, { gem: 700, stone: 500 }, { gem: 1000, stone: 800 }];
+  D.RUSH_REWARD = [{ gem: 150, stone: 30 }, { gem: 200, stone: 40 }, { gem: 300, stone: 60 }, { gem: 400, stone: 80 }, { gem: 500, stone: 100 }, { gem: 700, stone: 140 }, { gem: 1000, stone: 200 }];
   // 승급 시련: 던전 목록에는 없고 성장 탭의 '승급'에서 들어간다
   D.DUNGEONS.trial = { name: '승급 시련', icon: 'ic_nav_hero', unlock: 0, keys: 0, time: 40, theme: 6, desc: '', rewardIcon: 'ic_gem', stageOf: (r) => D.RANKS[r].stage };
   // 승급: 레벨을 채우고 시련을 이기면 칭호가 오르고 공격력 · 체력이 RANK_MUL 배

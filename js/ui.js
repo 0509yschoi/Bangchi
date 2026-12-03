@@ -394,6 +394,18 @@
       (open ? '<button class="btn sm' + cant('stone', D.RUNE_COST) + '" data-act="runeRoll" data-arg="' + type + '"' + need('stone', D.RUNE_COST) + '><small>' + (list.length ? '다시 새기기' : '새기기') + '</small>' + cost('ic_stone', D.RUNE_COST) + '</button>' : '') + '</div>';
   }
 
+  /** 세트 효과 줄: 세 부위의 등급과 지금 · 다음 세트 보너스 */
+  function setRow() {
+    const s = S(), sg = G.C.set.grade, nx = sg + 1 < D.SET_BONUS.length ? sg + 1 : -1;
+    let h = '<div class="gset' + (sg >= 0 ? ' on g' + sg : '') + '"><div class="gsetinfo"><b>세트 효과' + (sg >= 0 ? ' · <span class="gname g' + sg + '">' + D.GRADES[sg].name + '</span>' : '') + '</b>' +
+      '<span>' + (sg >= 0 ? '공격력 · 체력 <em>+' + U.pct(D.SET_BONUS[sg]) + '</em>' : '세 부위 장착 시 +' + U.pct(D.SET_BONUS[0])) +
+      (sg >= 0 && nx >= 0 ? ' <i>다음 ' + D.GRADES[nx].name + ' +' + U.pct(D.SET_BONUS[nx]) + '</i>' : '') + '</span></div><div class="gsetpips">';
+    D.GEAR_TYPES.forEach((t) => {
+      const e = s.gear[t].eq, gr = e >= 0 ? D.gearGrade(e) : -1;
+      h += '<span class="gpip' + (gr >= 0 ? ' g' + gr : ' none') + (gr >= 0 && gr === sg && nx >= 0 ? ' low' : '') + '">' + D.GEAR[t].name + '<small>' + (gr >= 0 ? D.GRADES[gr].name : '없음') + '</small></span>';
+    });
+    return h + '</div></div>';
+  }
   function renderGear() {
     const s = S(), type = UI.sub.gear, def = D.GEAR[type] || {}, g = s.gear[type];
     let h = '<div class="tabs">';
@@ -415,6 +427,7 @@
       h += '<div class="row eqcard"><div class="cell big g0 locked">' + ibox(def.icon(0), 40) + '</div><div class="rinfo"><div class="rname">장착한 ' + def.name + ' 없음</div>' +
         '<div class="rsub">소환으로 ' + U.josa(def.name, '을/를') + ' 얻어 보세요</div><div class="rsub">보유 ' + def.ownLabel + ' <b>+' + U.pct(G.C.own[type]) + '</b></div></div>' + eqBtns + '</div>';
     }
+    h += setRow();
     h += runeRow(type);
     h += autoRow('gear', '자동 합성 · 장착', '5개가 모이면 합성하고, 더 좋은 장비를 바로 장착합니다');
     h += '<div class="grid">';
@@ -1674,6 +1687,7 @@
     G.on('retreat', () => { UI.banner('후퇴', 'blue', '체력을 강화한 뒤 다시 도전하세요'); UI.dirty = true; });
     G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, '레벨 업!', 'level'); B.levelFx(); sfx('levelup'); if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
     G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : type === 'raid' ? '45초 동안 최대한 많은 피해를!' : type === 'rush' ? '시간 안에 최대한 많은 보스를!' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
+    G.on('setup', (g) => { UI.toast(D.GRADES[g].name + ' 세트 완성 · 공격력 · 체력 +' + U.pct(D.SET_BONUS[g]), 'good'); sfx('jackpot'); UI.dirty = true; });
     G.on('rushnext', (n) => { UI.banner(n + '번째 보스', 'red', '+' + D.RUSH.bonus + '초'); sfx('boss'); });
     G.on('dungeonEnd', (e) => { showDungeonResult(e); UI.dirty = true; });
     G.on('newmob', (key) => { if (B.mode === 'stage') UI.toast('새 몬스터 등장 · ' + D.MOBS[key].name); });

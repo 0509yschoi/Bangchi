@@ -222,6 +222,11 @@
     D.HQ_ORDER.forEach((k) => { hq[D.HQ[k].bonus] = D.HQ[k].per * (S.hq[k] || 0); });
     C.hq = hq;
     rel.atk += hq.atk; rel.hp += hq.hp; rel.boss += hq.boss; rel.skill += hq.skill; rel.idle += hq.idle;
+    const sg = G.setGrade();
+    C.set = { grade: sg, bonus: sg >= 0 ? D.SET_BONUS[sg] : 0 };
+    rel.atk += C.set.bonus; rel.hp += C.set.bonus;
+    if (G._setSeen !== undefined && sg > G._setSeen) G.emit('setup', sg);
+    G._setSeen = sg;
     let runeCritD = 0;
     D.GEAR_TYPES.forEach((t) => (S.rune[t] || []).forEach((r) => { const v = G.runeValue(r); if (r.k === 'critD') runeCritD += v; else rel[r.k] += v; }));
     C.relic = rel;
@@ -436,6 +441,8 @@
   };
   /** 재소환: 스테이지 · 골드 · 능력치 강화만 처음으로. 레벨 · 특성 · 장비 · 스킬 · 동료 · 다이아 · 던전은 그대로 */
   /** 원정대 본부 시설 강화 */
+  /** 세트 등급: 장착한 세 부위 중 가장 낮은 등급 (하나라도 비면 -1) */
+  G.setGrade = () => D.GEAR_TYPES.reduce((m, t) => { const e = G.S.gear[t].eq; return Math.min(m, e >= 0 ? D.gearGrade(e) : -1); }, 9);
   G.hqOpen = () => G.unlocked(D.HQ_UNLOCK);
   G.hqLevel = () => D.HQ_ORDER.reduce((a, k) => a + (G.S.hq[k] || 0), 0);
   A.hqUp = function (k) {
