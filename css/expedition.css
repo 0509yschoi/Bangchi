@@ -198,7 +198,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
 .gpip.low { box-shadow: 0 0 0 1px #ffd76a88; }
 @media (max-width: 350px) { .gsetinfo i { display: none; } .gpip { width: 38px; } }
 
-/* ------------------------------------------------------------ 동료 시너지 · 별명 · 방치 보상 */
+/* ------------------------------------------------------------ 동료 시너지, 별명: 방치 보상 */
 .synrow { display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 8px; padding: 8px 10px; text-align: left; border: 1px solid #434b59; border-radius: 4px; background: linear-gradient(110deg, #232934, #171c25); color: #aeb6c3; }
 .synrow.on { border-color: #6c8f72; box-shadow: inset 3px 0 0 #7fd08a; }
 .synrow b { flex: none; font: 800 13px/18px var(--font); color: #f2f1ed; }
@@ -222,7 +222,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
 #herotag { position: absolute; z-index: 3; transform: translateX(-50%); padding: 0 6px; border-radius: 8px; border: 1px solid #b89a55aa; background: #10141ccc; font: 800 10px/15px var(--font); color: #ffe09a; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .2s; }
 #herotag.on { opacity: 1; }
 
-/* ------------------------------------------------------------ 주간 미션 · 두루마리 · 기능 안내 */
+/* ------------------------------------------------------------ 주간 미션, 두루마리, 기능 안내 */
 .newtag { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 7px; background: #e0484a; color: #fff; font: 800 9px/14px var(--font); font-style: normal; vertical-align: 2px; letter-spacing: .3px; }
 .tab .newtag { margin-left: 3px; }
 .btn.wk { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
@@ -233,7 +233,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
 .row.scrollrow { margin: 8px 0 0; min-height: 56px; }
 .btn.wk small { font: 800 11px/14px var(--font); }
 
-/* ------------------------------------------------------------ 외형 · 탑 연속 등반 */
+/* ------------------------------------------------------------ 외형, 탑 연속 등반 */
 .row.outfit { margin: 8px 0 0; min-height: 56px; }
 .outpair { display: flex; gap: 3px; flex: none; }
 .outpair span { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid #4c5665; border-radius: 4px; background: #0f141c; }
@@ -243,7 +243,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
 .wlook { aspect-ratio: 1; min-width: 0; display: grid; place-items: center; padding: 0; border: 1px solid color-mix(in srgb, var(--gc, #434b59) 55%, #2a303b); border-radius: 4px; background: #131820; font: 800 10px/13px var(--font); color: #aeb6c3; }
 .wlook.on { border-color: #ffe09a; box-shadow: inset 0 0 0 1px #ffe09a; background: #2c2a22; color: #fff0c8; }
 
-/* 몬스터 도감 · 의뢰 목록 */
+/* 몬스터 도감, 의뢰 목록 */
 .dexhead { display: flex; align-items: center; justify-content: space-between; margin: 12px 2px 6px; font: 700 13px var(--font); color: #dfe7f2; }
 .dexhead span { font-weight: 600; font-size: 12px; color: #9fb6cf; }
 .dexgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -274,3 +274,23 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
 .rbhint span b { display: inline; font-size: 12px; color: #ffe09a; }
 .rbhint.good { border-color: #6c8f72; box-shadow: inset 3px 0 0 #7fd08a; } .rbhint.good > b { color: #9ae093; }
 .rbhint.ok { box-shadow: inset 3px 0 0 #d6bd83; } .rbhint.ok > b { color: #efd796; }
+
+/* 100회 소환 결과, 도감 처치 보상 */
+.gres.many { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.gcnt { position: absolute; right: 2px; bottom: 1px; padding: 0 3px; border-radius: 3px; background: #0b0f15d9; color: #fff; font: 800 10px/14px var(--font); font-style: normal; }
+.gtally { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin-top: 8px; font: 700 12px/18px var(--font); }
+.sumbtns .btn { min-width: 0; padding-left: 4px; padding-right: 4px; }
+.row.dexkill { min-height: 56px; margin-top: 4px; }
+.dexc.rdy { border-color: #e5c47a; box-shadow: inset 0 0 0 1px #e5c47a; }
+.dexc.rdy span { color: #ffe09a; font-weight: 800; }
+
+/* 승급: 지금 모습과 다음 모습 */
+.rkpair { display: flex; align-items: stretch; justify-content: center; gap: 8px; margin: 2px 0 8px; }
+.rkcard { flex: 1; min-width: 0; max-width: 190px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px 10px; border-radius: 6px; border: 1px solid #434b59; background: radial-gradient(ellipse at 50% 42%, rgba(var(--au), .22), #171c25 70%); }
+.rkcard.now { border-color: rgba(var(--au), .7); }
+.rkcard em { align-self: flex-start; padding: 0 7px; border-radius: 8px; background: #0f141ccc; border: 1px solid #56606f; font: 800 11px/17px var(--font); font-style: normal; color: #cfd6e2; }
+.rklook { position: relative; flex: none; filter: drop-shadow(0 0 9px rgba(var(--au), .75)); }
+.rkcard b { font: 800 15px/20px var(--font); color: rgb(var(--au)); }
+.rkcard span { font: 500 11px/15px var(--font); color: #aeb6c3; text-align: center; }
+.rkarrow { align-self: center; flex: none; font: 800 16px var(--font); font-style: normal; color: #d8c28c; }
+.rknote { margin: 0 0 8px; text-align: center; font: 500 12px/18px var(--font); color: #aeb6c3; }

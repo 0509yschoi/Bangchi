@@ -8,7 +8,7 @@
   const ALLY_POS = [[84, 79], [70, 66], [57, 80]];
 
   const B = (G.B = {
-    viewW: 130, top: -20,                // 보이는 폭 · 화면 맨 위의 월드 y (렌더러가 화면 크기에 맞춰 갱신)
+    viewW: 130, top: -20,                // 보이는 폭, 화면 맨 위의 월드 y (렌더러가 화면 크기에 맞춰 갱신)
     fxOn: true,
     mode: 'stage', t: 0, theme: 0,
     hero: null, allies: [], mobs: [], projs: [], fx: [], texts: [], coins: [], timers: [],
@@ -109,7 +109,7 @@
     skill: ['새 기술 연습해 볼게요!', '이 기술, 멋지게 써 볼게요!'],
     quest: ['의뢰 들어주셔서 감사해요!', '역시 여신님!', '다음 의뢰도 잘 부탁해요!'],
     daily: ['오늘 할 일 끝! 여신님 최고!', '오늘은 방치 아니었네요! 헤헤'],
-    // 화면을 켜 둔 채 손을 떼고 있을 때 (1분 · 3분 · 10분 이후)
+    // 화면을 켜 둔 채 손을 떼고 있을 때 (1분, 3분, 10분 이후)
     afk: [
       ['여신님…? 화면 켜 놓고 어디 가셨어요?', '혹시… 또 딴짓하세요?', '여신님? 여보세요~?'],
       ['쉿, 여신님 주무시나 봐', '다들 조용히 싸우자…', '켜 놓고 주무시는 거 다 알아요'],
@@ -239,7 +239,7 @@
       S.maxStage = S.stage + 1;
     }
     G.gain(reward);
-    // 유물 조각: 챕터 첫 정복 5개 · 보스 25% 확률로 1개
+    // 유물 조각: 챕터 첫 정복 5개, 보스 25% 확률로 1개
     const drops = first && chapterBoss ? 5 : Math.random() < 0.25 ? 1 : 0;
     if (drops) G.emit('relicdrop', G.dropRelic(drops));
     G.count('boss');
@@ -317,7 +317,7 @@
   function rushNext() {
     const R = D.RUSH, n = B.dg.n, key = D.TOWER_BOSSES[n % D.TOWER_BOSSES.length];
     const stage = Math.max(5, B.dg.stage - R.back + n * R.step);
-    spawnBoss(key, stage, R.hp, R.atk, (n + 1) + '번째 · ' + D.MOBS[key].name, 1.45);
+    spawnBoss(key, stage, R.hp, R.atk, (n + 1) + '번째 ' + D.MOBS[key].name, 1.45);
     if (n > 0) { B.boss.drop = { t: 0, dur: 0.36 }; G.emit('rushnext', n + 1); }
   }
 
@@ -528,7 +528,7 @@
   const REACT_GAP = { upgrade: 30, gear: 6, gacha: 4, newAlly: 4, skill: 10, quest: 20, daily: 10 };
   const lastReact = {};
   let lastAny = 0;
-  /** kind 에 맞는 대사·이모티콘. 너무 자주 떠들지 않도록 종류별·전체 간격을 둔다 */
+  /** kind 에 맞는 대사와 이모티콘. 너무 자주 떠들지 않도록 종류별과 전체 간격을 둔다 */
   B.react = function (kind, arg) {
     const h = B.hero;
     if (!B.fxOn || h.state === 'dead') return false;
@@ -843,7 +843,7 @@
     tickFx(dt, true);
   };
 
-  // ------------------------------------------------------------ 보스 등장 연출 (이 동안은 싸움 · 제한 시간이 멈춘다)
+  // ------------------------------------------------------------ 보스 등장 연출 (이 동안은 싸움, 제한 시간이 멈춘다)
   B.INTRO_LEN = 1.9; B.INTRO_DROP_AT = 0.7; B.intro = 0;
   function updateIntro(dt) {
     const h = B.hero, m = B.boss;
@@ -883,7 +883,7 @@
   // ------------------------------------------------------------ 메인 업데이트
   B.update = function (dt) {
     const S = G.S, C = G.C, h = B.hero;
-    if (B.hitStop > 0) { B.hitStop -= dt; dt *= 0.06; }      // 치명타·보스 처치 순간의 짧은 멈춤
+    if (B.hitStop > 0) { B.hitStop -= dt; dt *= 0.06; }      // 치명타와 보스 처치 순간의 짧은 멈춤
     B.t += dt;
 
     // 예약된 효과

@@ -1,17 +1,17 @@
 /* 전투 화면 캔버스 렌더러
-   야외 스테이지는 하늘 → 구름 → 먼 실루엣 → 지면·나무·집 → 캐릭터 → 앞쪽 풀 순서로 겹쳐 그리고(패럴랙스),
+   야외 스테이지는 하늘 → 구름 → 먼 실루엣 → 지면과 나무,집 → 캐릭터 → 앞쪽 풀 순서로 겹쳐 그리고(패럴랙스),
    던전 콘텐츠는 벽과 바닥으로 된 실내 배경을 그린다. */
 (function (G) {
   'use strict';
   const U = G.U, B = G.B, D = G.D;
   const R = (G.R = {});
 
-  // 월드 좌표: 지평선 y=40 · 싸움터(길) y=56~88 · 그 아래 y=88~106은 스킬 슬롯이 얹히는 앞쪽 풀밭.
+  // 월드 좌표: 지평선 y=40, 싸움터(길) y=56~88, 그 아래 y=88~106은 스킬 슬롯이 얹히는 앞쪽 풀밭.
   // 화면은 아래쪽(WORLD_BOT)에 맞춰 붙이고, 높이가 남는 만큼 하늘이 위로 더 보인다 (HUD는 그 하늘 위에 뜬다).
   const TILE = 16, STRIP_COLS = 60, HORIZON = 40;
   const WORLD_BOT = 138;                 // 캔버스 아래 끝에 오는 월드 y
   const DESIGN_H = 250;                  // 보이는 높이의 기준값 — 여기에 가장 가까운 정수 배율을 고른다
-  const OUT_TOP = -8, DG_TOP = -168;      // 지면 스트립(야외 · 던전)이 시작하는 월드 y
+  const OUT_TOP = -8, DG_TOP = -168;      // 지면 스트립(야외, 던전)이 시작하는 월드 y
   const WY = -8, FLOOR_Y = WY + 48;      // 던전 배경용
   let cv, ctx, img, imgW, dpr = 1, cssW = 0, cssH = 0;
   let S = 6, viewH = DESIGN_H, yTop = WORLD_BOT - DESIGN_H;   // S: 아트 1픽셀 = 기기 픽셀 S개 (항상 정수)
@@ -33,13 +33,13 @@
     6: { sky: ['#131842', '#262f72', '#4f5ab0'], orb: ['#fdf6d8', 0.76, 20, 6], moon: true, stars: true, cloud: '#5a66b8', far: 'a', farTint: 'rgba(40,50,130,0.62)', g: 'tt', trees: ['tt_16', 'tt_4', 'tt_28', 'tt_16', 'tt_5'], forest: 0.25, houses: 0.14, roof: 'gray', fences: 0.12, props: ['tt_29', 'tt_17', 'tt_83', 'tt_104'], density: 0.55, mote: 'firefly', tint: ['source-atop', 'rgba(34,44,150,0.5)'], shadow: '15,20,60' },
     7: { sky: ['#63bdff', '#b9e6ff', '#ffe1ee'], orb: ['#fff8c8', 0.24, 20, 6], cloud: '#ffffff', far: 'a', g: 'tt', trees: ['tp_16', 'tp_4', 'tp_28', 'tp_16', 'tp_5', 'tt_16'], forest: 0.35, forestTrees: ['tp_16', 'tp_4', 'tp_28'], houses: 0.1, fences: 0.14, props: ['tt_29', 'tt_17', 'tt_83', 'tp_5'], density: 0.6, mote: 'petal', shadow: '60,80,50' },
   };
-  // 엔딩 뒤 지역: 별빛 설원(눈 + 밤하늘) · 여신의 정원(벚꽃 + 새벽빛)
+  // 엔딩 뒤 지역: 별빛 설원(눈 + 밤하늘), 여신의 정원(벚꽃 + 새벽빛)
   SCENES[8] = Object.assign({}, SCENES[4], { sky: ['#0d1238', '#1d2a66', '#4a5aa8'], orb: ['#fdf6d8', 0.3, 21, 6], moon: true, stars: true, cloud: '#55629f', farTint: 'rgba(40,50,130,0.62)', tint: ['source-atop', 'rgba(34,44,150,0.38)'], shadow: '15,20,60' });
   SCENES[9] = Object.assign({}, SCENES[7], { sky: ['#3a2a78', '#c86aa8', '#ffd9a0'], orb: ['#fff4c0', 0.5, 9, 10], cloud: '#ffc9d8', far: 'b', farTint: 'rgba(110,60,120,0.4)', forest: 0.5, houses: 0, mote: 'firefly', tint: ['source-atop', 'rgba(255,170,120,0.14)'], shadow: '80,50,70' });
-  // 유성 사막(사막 + 밤하늘) · 하늘 끝 마을(첫 마을 + 구름 위 새벽)
+  // 유성 사막(사막 + 밤하늘), 하늘 끝 마을(첫 마을 + 구름 위 새벽)
   SCENES[10] = Object.assign({}, SCENES[3], { sky: ['#1a1040', '#4a2a78', '#c8683a'], orb: ['#ffe9c0', 0.26, 20, 6], moon: true, stars: true, cloud: '#6a4a90', farTint: 'rgba(70,30,90,0.55)', mote: 'ember', tint: ['source-atop', 'rgba(90,40,130,0.34)'], shadow: '40,20,60' });
   SCENES[11] = Object.assign({}, SCENES[0], { sky: ['#6fb8ff', '#bfe6ff', '#fff3c8'], orb: ['#fffbe0', 0.5, 24, 12], cloud: '#ffffff', farTint: 'rgba(255,255,255,0.35)', houses: 0.22, forest: 0, mote: 'petal', tint: ['source-atop', 'rgba(255,240,190,0.12)'], shadow: '70,90,120' });
-  // 어두운 판타지 톤: 배경(하늘 · 지면 · 소품)만 어둡게 눌러 캐릭터와 이펙트가 도드라지게 한다
+  // 어두운 판타지 톤: 배경(하늘, 지면, 소품)만 어둡게 눌러 캐릭터와 이펙트가 도드라지게 한다
   const DARK = 'rgba(16,12,26,0.42)', DARK_SKY = '#120e1e', DARK_SKY_K = 0.45;
   function darken(c, w, h, a) {
     const g = c.getContext('2d');
@@ -47,7 +47,7 @@
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = a || DARK; g.fillRect(0, 0, w, h);
     g.restore();
   }
-  // 던전 분위기 (빛 색 · 어둠 색 · 먼지)
+  // 던전 분위기 (빛 색, 어둠 색, 먼지)
   const DMOOD = {
     2: { light: '255,150,70', dark: '14,8,6', wash: '150,80,30', mote: 'dust' },
     6: { light: '200,120,255', dark: '8,4,18', wash: '110,50,190', mote: 'wisp' },
@@ -101,7 +101,7 @@
     const W = STRIP_COLS * TILE;
     const P = sc.g + '_';
 
-    // 지면 + 나무·집·울타리
+    // 지면 + 나무와 집,울타리
     const [main, g] = mk(W, WORLD_BOT - OUT_TOP);
     g.translate(0, -OUT_TOP);
     const rnd2 = U.rng(9100 + id * 31);
@@ -182,7 +182,7 @@
       }
     }
 
-    // 화면 맨 앞을 스치는 풀·덤불
+    // 화면 맨 앞을 스치는 풀과 덤불
     const fg = mk(640, 18);
     const pre = sc.trees.some((t) => t.indexOf('tp_') === 0) ? 'tp_' : 'tt_', autumn = sc.trees[0] === 'tt_15';
     const fgItems = sc.g === 'tw' ? ['sk_81', 'sk_30', 'sk_31'] : (sc.g === 'ts' ? ['sk_81', 'tt_27', 'tt_17'] : [pre + '5', 'tt_29', 'tt_17', pre + '5', autumn ? 'tt_27' : pre + '28']);
@@ -358,8 +358,15 @@
     const run = h.state === 'run';
     const fi = Math.floor(h.animT * (run ? 11 : 6)) % 4;
     const sk = G.heroSkin(), name = h.hurtT > 0.07 ? sk + '_hit_f0' : sk + '_' + (run ? 'run' : 'idle') + '_f' + fi;
+    // 승급 장식: 날개와 망토는 몸 뒤에, 왕관과 후광은 몸 앞에
+    const look = D.RANK_LOOK[G.S.rank || 0] || [], RO = D.RANK_OFF, rkN = G.S.rank || 0;
+    const sway = run ? Math.round(Math.sin(h.animT * 11)) : 0, hov = Math.round(Math.sin(B.t * 2.4));
+    if (look.indexOf('wing') >= 0) { spr('rk_wing_' + rkN, x + RO.wing[0], y + RO.wing[1] + hov, 1); spr('rk_wing_' + rkN, x - RO.wing[0] - 1, y + RO.wing[1] + hov, 1, true); }
+    if (look.indexOf('cape') >= 0) spr('rk_cape_' + rkN, x + RO.cape[0] - (run ? 1 : 0), y + RO.cape[1] + sway, 1);
     // 공격할 때 몸을 앞으로 기울이며 살짝 늘어난다
     spr(name, x, y, 1, false, 1, false, lunge * 0.14, 1 + lunge * 0.06, 1 - lunge * 0.05);
+    if (look.indexOf('crown') >= 0) spr('rk_crown', x + RO.crown[0], y + RO.crown[1], 1);
+    if (look.indexOf('halo') >= 0) spr('rk_halo', x + RO.halo[0], y + RO.halo[1] + hov, 1);
     if (h.hurtT > 0) spr(name, x, y, 1, false, 0.6, true);
     const wi = G.weaponLook();
     const wf = A['weapon_' + wi];
@@ -712,7 +719,7 @@
     ctx.fillStyle = sc.orb[0];
     ctx.beginPath(); ctx.arc(ox, oy, or, 0, 6.283); ctx.fill();
     if (sc.moon) { ctx.fillStyle = sc.sky[0]; ctx.beginPath(); ctx.arc(ox + or * 0.45, oy - or * 0.2, or * 0.85, 0, 6.283); ctx.fill(); }
-    // 구름 · 먼 실루엣
+    // 구름, 먼 실루엣
     ctx.globalAlpha = sc.moon ? 0.4 : 0.55;
     tileX(st.clouds, B.scroll * 0.04 + B.t * 0.9 + 170, Math.round(yTop + 6), 360);      // 높이 뜬 먼 구름
     ctx.globalAlpha = sc.moon ? 0.7 : 0.95;

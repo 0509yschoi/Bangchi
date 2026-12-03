@@ -13,7 +13,7 @@ if (process.env.SIM) {
   const apply = (dst, src) => { for (const k in src) { if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k])) apply(dst[k], src[k]); else dst[k] = src[k]; } };
   apply(D, ov);
 }
-// OLD=1: 본부 · 세트 · 시너지 · 별명 · 두루마리가 없던 때와 비교
+// OLD=1: 본부, 세트, 시너지, 별명: 두루마리가 없던 때와 비교
 if (process.env.OLD) { D.HQ_UNLOCK = 1e9; D.SET_BONUS = D.SET_BONUS.map(() => 0); D.SYNERGY = []; D.NICK_TIER = 99; D.DUNGEONS.tome.unlock = 1e9; }
 const reach = {}, reachLv = {};
 const SPEED = parseFloat(process.argv[3] || '1');
@@ -68,7 +68,7 @@ function bot() {
     const g = S.gear[tp];
     if (g.eq >= 0) while (A.enhance(tp, g.eq)) { /* enhance */ }
   });
-  // 업적 · 주간 미션 · 별명 · 두루마리
+  // 업적, 주간 미션, 별명: 두루마리
   D.ACH.forEach((x) => { while (A.claimAch(x.k)) { /* */ } });
   D.WEEKLY.forEach((m) => A.claimWeekly(m.k)); A.claimWeeklyBonus();
   if (G.nickOwned('kills') && S.nick !== 'kills') A.nickSet('kills'); else if (!S.nick) { const k = Object.keys(D.NICK).find(G.nickOwned); if (k) A.nickSet(k); }
@@ -91,7 +91,7 @@ function bot() {
   // 재소환: 받을 축복이 가진 축복의 절반 이상이면 (REBIRTH=1 일 때만)
   if (process.env.REBIRTH && B.mode === 'stage' && G.rebirthOpen()) {
     const g = G.rebirthGain();
-    if (g > 0 && g >= Math.max(5, S.rb.pts * (+process.env.RB || 0.5)) && A.rebirth()) { B.init(); console.log(`  재소환 ${S.rb.n}회 @${(t / 60).toFixed(0)}분 · 축복 ${S.rb.pts}`); return; }
+    if (g > 0 && g >= Math.max(5, S.rb.pts * (+process.env.RB || 0.5)) && A.rebirth()) { B.init(); console.log(`  재소환 ${S.rb.n}회 @${(t / 60).toFixed(0)}분, 축복 ${S.rb.pts}`); return; }
   }
   // 승급 시련: 레벨이 되면 도전, 실패하면 전투력이 25% 오른 뒤 다시
   if (B.mode === 'stage' && B.hero.state !== 'dead' && G.rankReady() && G.C.power > (S._rankFail || 0) * 1.25) {
@@ -129,7 +129,7 @@ while (t < HOURS * 3600) {
     const m = marks[mi++];
     const g = S.gear;
     if (process.env.ECON) {
-      // 경제 지표: 분당 골드 수입 · 공격력 1레벨 비용이 수입 몇 분어치인지 · 체력 1레벨
+      // 경제 지표: 분당 골드 수입, 공격력 1레벨 비용이 수입 몇 분어치인지, 체력 1레벨
       const kpm = (S.cnt.kills - (econ.k || 0)) / ((m - (econ.t || 0)) / 60); econ.k = S.cnt.kills; econ.t = m;
       const inc = D.monGold(S.stage) * G.C.goldMul * kpm;
       console.log(`${(m / 60).toFixed(0).padStart(5)}분 | st ${S.stage} | 분당 처치 ${kpm.toFixed(1)} | 분당 골드 ${G.U.fmt(inc)} | 공격력 다음 1레벨 = ${(G.upCost('atk') / inc).toFixed(2)}분 | 체력 = ${(G.upCost('hp') / inc).toFixed(2)}분 | 공Lv ${S.up.atk}`);
@@ -146,7 +146,7 @@ if (process.env.RUSH) {
     S.dg.rush.keys = 2; let done = null; const off = (e) => { if (e.type === 'rush') done = e.rush; }; G.on('dungeonEnd', off);
     if (!B.enterDungeon('rush', 0)) { console.log('러시 입장 실패', B.mode); break; }
     let tt = 0; while (!done && tt < 600) { B.update(0.05); tt += 0.05; }
-    console.log('보스 러시: ' + (done ? done.n + '마리 (' + tt.toFixed(0) + '초) 보상 ' + done.gem + '/' + done.stone : '끝나지 않음') + ' · 최고 스테이지 ' + S.maxStage);
+    console.log('보스 러시: ' + (done ? done.n + '마리 (' + tt.toFixed(0) + '초) 보상 ' + done.gem + '/' + done.stone : '끝나지 않음') + ', 최고 스테이지 ' + S.maxStage);
   }
 }
 console.log('본부 Lv.' + G.hqLevel() + ' ' + JSON.stringify(S.hq));

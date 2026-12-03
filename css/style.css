@@ -201,7 +201,7 @@ button.glass:active { transform: translateY(1px); }
 .bossintro.chapter .bcard small { color: var(--goldtext); }
 @keyframes bcardin { 0% { transform: scale(1.8); opacity: 0; } 60% { opacity: 1; } }
 
-/* 말풍선 — 장면 속 물건이라 도트 그대로: 계단 모서리 · 2px 외곽선 · 픽셀 꼬리 · 각진 그림자 · 픽셀 글꼴 */
+/* 말풍선 — 장면 속 물건이라 도트 그대로: 계단 모서리, 2px 외곽선, 픽셀 꼬리, 각진 그림자, 픽셀 글꼴 */
 .bubble { --bg: #fffaf0; --sh: #e4d6c4; --ln: #2a1c22;
   position: absolute; z-index: 2; width: max-content; max-width: 176px; padding: 5px 9px 7px; pointer-events: none; display: none; transform-origin: 20% 100%;
   font: 12px/16px 'Galmuri11', 'Galmuri9', monospace; color: #2b2026; letter-spacing: 0; -webkit-font-smoothing: none; -moz-osx-font-smoothing: grayscale;
@@ -310,7 +310,7 @@ button.glass:active { transform: translateY(1px); }
 .prog.full .pbar i { background: linear-gradient(180deg, #fff0a8, #e9a32a); }
 .prog.full span { color: var(--goldtext); }
 
-/* ------------------------------------------------------------ 등급 · 아이템 칸 */
+/* ------------------------------------------------------------ 등급, 아이템 칸 */
 .g0 { --gc: var(--g0); --gr: 163, 171, 184; } .g1 { --gc: var(--g1); --gr: 102, 208, 110; } .g2 { --gc: var(--g2); --gr: 85, 168, 255; }
 .g3 { --gc: var(--g3); --gr: 184, 134, 255; } .g4 { --gc: var(--g4); --gr: 255, 176, 46; } .g5 { --gc: var(--g5); --gr: 255, 94, 122; }
 .gname { color: color-mix(in srgb, var(--gc) 80%, #fff); }
@@ -358,7 +358,7 @@ button.glass:active { transform: translateY(1px); }
 .acard.locked, .dcard.locked { opacity: .65; }
 .acard.locked .rname .gname { color: var(--dim); }
 
-/* ------------------------------------------------------------ 던전 · 소환 카드 */
+/* ------------------------------------------------------------ 던전, 소환 카드 */
 .dcard { margin-bottom: 7px; padding: 8px 8px 9px; }
 .dbody { display: flex; gap: 10px; align-items: center; }
 .art { --tc: 110, 90, 130; width: 54px; height: 54px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 0; border: 1px solid #000;
@@ -576,7 +576,7 @@ textarea.save { width: 100%; height: 64px; margin-top: 2px; padding: 8px; backgr
 .setrow.vol input:disabled { opacity: .35; }
 .setrow.vol .vnum { width: 26px; text-align: right; font-size: 10px; font-family: var(--px9); color: var(--sub); font-variant-numeric: tabular-nums; }
 
-/* 편지 · 이름 — 양피지 */
+/* 편지, 이름 — 양피지 */
 .letters { display: flex; flex-direction: column; gap: 8px; }
 .letter { position: relative; padding: 10px 13px 11px; color: #3b2a22; border-radius: 0; border: 1px solid #000;
   background: radial-gradient(ellipse at 50% 0%, #fff8e6, #f0dfbc 75%, #e2c996); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5), inset 0 0 18px rgba(150, 100, 40, .25), 0 2px 0 rgba(0, 0, 0, .4); }
@@ -629,7 +629,7 @@ textarea.save { width: 100%; height: 64px; margin-top: 2px; padding: 8px; backgr
 .titling #top, .titling #stagebox, .titling #sidel, .titling #sider, .titling #skillbar, .titling .bubble { opacity: 0; pointer-events: none; }
 
 /* ============================================================ 도트 마감
-   모든 UI 조각을 픽셀 규칙으로: 계단 모서리(2px 깎기) · 2px 테두리 · 그라데이션 대신 딱 떨어지는 명암 띠 · 픽셀 글꼴 원래 크기 */
+   모든 UI 조각을 픽셀 규칙으로: 계단 모서리(2px 깎기), 2px 테두리, 그라데이션 대신 딱 떨어지는 명암 띠, 픽셀 글꼴 원래 크기 */
 :root { --notch: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
   --notch2: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px)); }
 body { -webkit-font-smoothing: none; -moz-osx-font-smoothing: grayscale; font-smooth: never; letter-spacing: 0; font-synthesis: none; }
@@ -654,7 +654,7 @@ b, strong { font-weight: 700; }
 .sslot.ready { box-shadow: inset 0 0 0 2px var(--gold2); }
 .sslot.locked, .eslot.locked { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .1); }
 
-/* 버튼: 위 밝은 줄 · 면 · 아래 두께 줄 */
+/* 버튼: 위 밝은 줄, 면, 아래 두께 줄 */
 .btn { --b1: #9fd2ff; --b2: #3e8cee; --b3: #2758b0; --s: #10285a; border: 2px solid #000;
   background: linear-gradient(var(--b1) 0 2px, var(--b2) 2px calc(100% - 4px), var(--b3) calc(100% - 4px)); box-shadow: none; }
 .btn.green { --b1: #ffe09a; --b2: #f29a2e; --b3: #c46412; --s: #5c2a04; }
@@ -686,7 +686,7 @@ b, strong { font-weight: 700; }
 .gres .cell.hi { box-shadow: inset 0 0 0 2px rgb(var(--gr)), inset 0 0 0 4px rgba(var(--gr), .4); }
 .slot, .art { border: 2px solid #000; background: radial-gradient(closest-side, rgba(var(--tc), .4) 0 60%, rgba(var(--tc), .12) 60%), #141117; box-shadow: inset 0 0 0 2px rgba(var(--tc), .6); }
 
-/* 막대 · 점 · 칩 */
+/* 막대, 점, 칩 */
 .prog .pbar, .cell .cnt .pbar, .bhp, .btimer, .expbar, .pips i { box-shadow: none; }
 .prog .pbar i { background: linear-gradient(#9fd2ff 0 2px, #3e8cee 2px); }
 .prog.full .pbar i { background: linear-gradient(#fff7c8 0 2px, #e9a32a 2px); }
@@ -728,7 +728,7 @@ b, strong { font-weight: 700; }
 #stagebox, #sidel, #sider { top: calc(var(--safe-t) + 56px); }
 #evchip { top: calc(var(--safe-t) + 112px); }
 
-/* 4열 카드 (스킬 · 동료) */
+/* 4열 카드 (스킬, 동료) */
 .cgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 6px; padding: 4px 2px 2px; }
 .ccard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; min-width: 0; }
 .cicon { position: relative; width: 64px; height: 64px; display: grid; place-items: center; border: 2px solid #0a080c;
@@ -870,7 +870,7 @@ b, strong { font-weight: 700; }
 .acell .ibox, .acell > .spr { height: 36px; display: flex; align-items: center; }
 .acell.d7 b { font-size: 12px; font-family: var(--px11); }
 
-/* 음량 막대: 앞 글자 폭을 고정해 두 막대의 시작 위치 · 길이를 같게 */
+/* 음량 막대: 앞 글자 폭을 고정해 두 막대의 시작 위치, 길이를 같게 */
 .setrow.vol .vlabel { width: 66px; flex: none; }
 .cell .cnt span { width: 26px; flex: none; text-align: right; white-space: nowrap; }
 

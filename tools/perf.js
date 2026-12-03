@@ -21,7 +21,7 @@ const srv = http.createServer((req, res) => { let p = decodeURIComponent(req.url
   const measure = (ms) => page.evaluate((ms) => new Promise((res) => { const d = []; let last = performance.now(); const t0 = last; const f = (t) => { d.push(t - last); last = t; if (t - t0 < ms) requestAnimationFrame(f); else { d.sort((a, b) => a - b); const avg = d.reduce((a, b) => a + b, 0) / d.length; res({ fps: +(1000 / avg).toFixed(1), p95: +d[Math.floor(d.length * 0.95)].toFixed(1), max: +d[d.length - 1].toFixed(1), n: d.length }); } }; requestAnimationFrame(f); }), ms);
   await page.evaluate(() => { window.__t = {}; const wrap = (o, k, n) => { const f = o[k]; o[k] = function () { const t = performance.now(); const r = f.apply(this, arguments); const e = performance.now() - t; const x = (window.__t[n] = window.__t[n] || { s: 0, n: 0, m: 0 }); x.s += e; x.n++; if (e > x.m) x.m = e; return r; }; };
     wrap(G.B, 'update', 'sim'); Object.keys(G.R).forEach((k) => { if (typeof G.R[k] === 'function' && /^(draw|render|frame)$/.test(k)) wrap(G.R, k, 'draw:' + k); }); wrap(G.UI, 'update', 'ui'); if (G.UI.render) wrap(G.UI, 'render', 'uirender'); });
-  console.log('CPU ' + rate + '배 느리게 · 전투(스킬4+동료3+펫)', JSON.stringify(await measure(8000)));
+  console.log('CPU ' + rate + '배 느리게, 전투(스킬4+동료3+펫)', JSON.stringify(await measure(8000)));
   console.log('  내역(ms 평균/최대)', JSON.stringify(await page.evaluate(() => Object.fromEntries(Object.entries(window.__t).map(([k, x]) => [k, (x.s / x.n).toFixed(2) + '/' + x.m.toFixed(1)])))));
   await page.evaluate(() => { G.S.dg.rush.keys = 2; G.B.enterDungeon('rush', 0); });
   console.log('보스 러시', JSON.stringify(await measure(6000)));

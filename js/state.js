@@ -1,4 +1,4 @@
-/* 세이브 데이터 · 능력치 계산 · 성장/소환 등 모든 "행동" */
+/* 세이브 데이터, 능력치 계산, 성장/소환 등 모든 "행동" */
 (function (G) {
   'use strict';
   const D = G.D, U = G.U;
@@ -26,21 +26,21 @@
       col: {},
       pets: { lv: {}, eq: null },
       mail: { list: [], got: {}, notice: 0 },
-      auto: { up: false, gear: false },
+      auto: { up: false, gear: false, rb: false },
       skin: { eq: 'knight_m', own: { knight_m: 1 }, ally: {}, weapon: -1 },
       relic: { lv: {}, n: {} },
       rune: { weapon: [], armor: [], acc: [] },
-      dex: {}, dexGot: {},                                       // 몬스터 도감: 종류별 처치 수
-      story: {},                                     // 본 챕터 스토리      // 각인: 칸마다 [{k, g}, {k, g}]                    // 유물 레벨 · 모은 조각
-      rec: { power: 0, combo: 0, hit: 0, gold: 0, climb: 0 },  // 최고 기록 · 누적 골드
-      runs: [], runStart: Date.now(),                // 지난 원정(재소환 회차) 기록  // 기사 외형            // 자동 강화 · 자동 합성/장착       // 우편함 · 받은 우편 id · 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음) · 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수 · 마지막으로 찍은 날                // 재소환 횟수 · 여신의 축복 · 이번 원정 최고 스테이지
+      dex: {}, dexGot: {}, dexTier: {},                                       // 몬스터 도감: 종류별 처치 수
+      story: {},                                     // 본 챕터 스토리      // 각인: 칸마다 [{k, g}, {k, g}]                    // 유물 레벨, 모은 조각
+      rec: { power: 0, combo: 0, hit: 0, gold: 0, climb: 0 },  // 최고 기록, 누적 골드
+      runs: [], runStart: Date.now(),                // 지난 원정(재소환 회차) 기록  // 기사 외형            // 자동 강화, 자동 합성/장착       // 우편함, 받은 우편 id, 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음), 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수, 마지막으로 찍은 날                // 재소환 횟수, 여신의 축복, 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true, preset: 0, presets: [null, null, null] },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
       summon: { gear: 0, skill: 0, ally: 0 },
       dg: { gold: { lv: 0, keys: 2 }, stone: { lv: 0, keys: 2 }, tower: { lv: 0, keys: 0 }, trial: { lv: 0, keys: 0 }, raid: { lv: 0, keys: 3 }, rush: { lv: 0, keys: 2 }, tome: { lv: 0, keys: 2 } },
-      rush: { wk: '', best: 0, got: 0 },               // 주간 보스 러시: 이번 주 최고 처치 수 · 받은 단계
-      raid: { wk: '', total: 0, best: 0, got: 0 },    // 주간 토벌: 이번 주 누적 점수 · 최고 점수 · 받은 단계
+      rush: { wk: '', best: 0, got: 0 },               // 주간 보스 러시: 이번 주 최고 처치 수, 받은 단계
+      raid: { wk: '', total: 0, best: 0, got: 0 },    // 주간 토벌: 이번 주 누적 점수, 최고 점수, 받은 단계
       rank: 0,                                      // 승급 단계 (칭호)
       quest: { idx: 0 },
       daily: { date: U.today(), c: {}, claimed: {}, bonus: false },
@@ -349,7 +349,7 @@
     });
     return { list, allClaimed: all, bonus: S.daily.bonus };
   };
-  /** 업적 하나의 현재 상태: 받을 단계 · 목표 · 진행 */
+  /** 업적 하나의 현재 상태: 받을 단계, 목표, 진행 */
   G.achState = function (a) {
     const S = G.S, got = S.ach[a.k] || 0, cur = a.get(S), done = got >= a.tiers.length;
     const goal = done ? a.tiers[a.tiers.length - 1] : a.tiers[got];
@@ -391,7 +391,7 @@
     });
     if (G.event().weekend && !m.got[G.weekendKey()]) {
       m.got[G.weekendKey()] = 1;
-      m.list.unshift({ id: G.weekendKey(), title: '주말 축제 선물', from: '여신 사무소', body: '주말 동안 골드 2배 · 경험치 1.5배!\n푹 쉬시면서 용사들도 봐 주세요.', reward: D.WEEKEND_GIFT, t: Date.now() });
+      m.list.unshift({ id: G.weekendKey(), title: '주말 축제 선물', from: '여신 사무소', body: '주말 동안 골드 2배, 경험치 1.5배!\n푹 쉬시면서 용사들도 봐 주세요.', reward: D.WEEKEND_GIFT, t: Date.now() });
       n++;
     }
     if (m.list.length > D.MAIL_KEEP) m.list.length = D.MAIL_KEEP;
@@ -475,7 +475,7 @@
     G.calc();
     return b.n;
   };
-  /** 재소환: 스테이지 · 골드 · 능력치 강화만 처음으로. 레벨 · 특성 · 장비 · 스킬 · 동료 · 다이아 · 던전은 그대로 */
+  /** 재소환: 스테이지, 골드, 능력치 강화만 처음으로. 레벨, 특성, 장비, 스킬, 동료, 다이아, 던전은 그대로 */
   A.claimWeekly = function (k) {
     const st = G.weeklyState(), x = st.list.find((y) => y.m.k === k);
     if (!x || !x.done || x.claimed) return null;
@@ -567,7 +567,7 @@
     G.gain(sum);
     return sum;
   };
-  /** 자동 강화: 공격력을 중심으로 체력 · 회복 · 치명타를 고르게. 산 횟수를 돌려준다 */
+  /** 자동 강화: 공격력을 중심으로 체력, 회복, 치명타를 고르게. 산 횟수를 돌려준다 */
   A.autoUpgrade = function () {
     const S = G.S, has = (k) => S.gold >= G.upCost(k) && S.up[k] < D.UP[k].max;
     let n = 0;
@@ -584,7 +584,7 @@
     }
     return n;
   };
-  /** 자동 합성 · 장착 → 무언가 바뀌었는지 */
+  /** 자동 합성, 장착 → 무언가 바뀌었는지 */
   A.autoGear = function () {
     let changed = false;
     D.GEAR_TYPES.forEach((t) => { if (A.mergeAll(t).total) changed = true; if (A.equipBest(t)) changed = true; });
@@ -859,8 +859,27 @@
     const full = list.every((x) => x.on), got = !!(S.dexGot && S.dexGot.sp);
     return { list, n: list.filter((x) => x.on).length, full, got, ready: full && !got };
   };
-  G.dexClaimable = () => D.CHAPTERS.some((c, i) => G.dexChapter(i).ready) || G.dexSpecial().ready;
-  /** 재소환 안내: good(추천) · ok(괜찮음) · wait(더 가기) · none */
+  /** 처치 수 단계 보상: 받을 수 있는 몬스터 목록 [{k, tier, gem}] */
+  G.dexKillReady = function () {
+    const S = G.S, dex = S.dex || {}, got = S.dexTier || {}, out = [];
+    D.CHAPTERS.forEach((ch) => ch.mobs.forEach((k) => {
+      for (let t = got[k] || 0; t < D.DEX_KILL.length && (dex[k] || 0) >= D.DEX_KILL[t].n; t++) out.push({ k, tier: t + 1, gem: D.DEX_KILL[t].gem });
+    }));
+    return out;
+  };
+  /** 몬스터 k의 다음 처치 목표 (다 받았으면 null) */
+  G.dexKillNext = (k) => D.DEX_KILL[(G.S.dexTier || {})[k] || 0] || null;
+  A.dexKillClaim = function () {
+    const S = G.S, list = G.dexKillReady();
+    if (!list.length) return null;
+    if (!S.dexTier) S.dexTier = {};
+    let gem = 0;
+    list.forEach((x) => { S.dexTier[x.k] = Math.max(S.dexTier[x.k] || 0, x.tier); gem += x.gem; });
+    G.gain({ gem });
+    return { n: list.length, gem };
+  };
+  G.dexClaimable = () => D.CHAPTERS.some((c, i) => G.dexChapter(i).ready) || G.dexSpecial().ready || G.dexKillReady().length > 0;
+  /** 재소환 안내: good(추천), ok(괜찮음), wait(더 가기), none */
   G.rebirthHint = function () {
     const S = G.S, H = D.REBIRTH_HINT, gain = G.rebirthGain(), pts = S.rb.pts;
     if (!G.rebirthOpen()) return { k: 'none', gain: 0 };

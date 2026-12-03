@@ -6,7 +6,7 @@
       --ox72   <0x72 DungeonTilesetII frames 폴더> \
       --dcss   <crawl-tiles releases/Nov-2015 폴더> \
       --kenney <Kenney Audio 폴더> \
-      --kenney2d <Kenney "2D assets" 폴더 (Tiny Town · Tiny Ski · Pixel Platformer · Emote Pack)> \
+      --kenney2d <Kenney "2D assets" 폴더 (Tiny Town, Tiny Ski, Pixel Platformer, Emote Pack)> \
       --font   <Galmuri 서브셋 woff2 폴더> \
       --out    <저장소 루트>
 
@@ -213,7 +213,7 @@ VARIANTS = {
     'big_zombie_ice': ('big_zombie', colorize((150, 200, 255), 0.6, 1.1)),
     'ogre_pink':      ('ogre', hue_shift(-140, 1.1, 1.05)),
     'big_demon_green': ('big_demon', hue_shift(110, 1.1)),
-    # 챕터 9 별빛 설원 · 챕터 10 여신의 정원 전용
+    # 챕터 9 별빛 설원, 챕터 10 여신의 정원 전용
     'skelet_star':    ('skelet', set_hue(265, 1.0, 0.38, 1.05)),
     'wogol_snow':     ('wogol', colorize((215, 232, 255), 0.72, 1.15)),
     'imp_frost':      ('imp', hue_shift(190, 0.9, 1.08)),
@@ -228,7 +228,7 @@ VARIANTS = {
     'orc_shaman_holy': ('orc_shaman', set_hue(48, 0.9, 0.32, 1.25)),
     'big_demon_holy': ('big_demon', set_hue(48, 0.75, 0.32, 1.22)),
     'big_zombie_bloom': ('big_zombie', set_hue(325, 1.0, 0.4, 1.12)),
-    # 챕터 11 유성 사막 · 챕터 12 하늘 끝 마을 전용
+    # 챕터 11 유성 사막, 챕터 12 하늘 끝 마을 전용
     'skelet_ember':   ('skelet', set_hue(18, 1.2, 0.5, 1.08)),
     'chort_star':     ('chort', set_hue(248, 1.1, 0.45, 1.15)),
     'muddy_star':     ('muddy', set_hue(282, 1.1, 0.45, 1.15)),
@@ -259,7 +259,7 @@ for new, fn in SKIN_FN.items():
     sprites[f'{new}_hit_f0'] = map_colors(sprites['knight_m_hit_f0'], fn)
 
 def cloth_shift(deg, sat=1.0, keep=(8, 52)):
-    """옷 색만 바꾼다: 살 · 머리카락 색조(keep 범위)는 그대로 둔다."""
+    """옷 색만 바꾼다: 살, 머리카락 색조(keep 범위)는 그대로 둔다."""
     base = hue_shift(deg, sat)
 
     def fn(r, g, b):
@@ -339,7 +339,7 @@ THEMES = [
     ((80, 55, 135), 0.58, 0.82),              # 6 공허의 회랑
     ((195, 155, 70), 0.45, 1.05),             # 7 황금 신전
 ]
-DUNGEON_THEMES = (2, 6, 7)     # 던전 콘텐츠(광산 · 탑 · 황금 던전)에서만 사용
+DUNGEON_THEMES = (2, 6, 7)     # 던전 콘텐츠(광산, 탑, 황금 던전)에서만 사용
 for ti, th in enumerate(THEMES):
     if ti not in DUNGEON_THEMES:
         continue
@@ -481,7 +481,7 @@ MISC_ICONS = {
     'nav_summon': 'gui/skills/summonings',
     'armour': 'gui/skills/armour',
     'shield': 'gui/skills/shields',
-    # 능력치 · 특성 · 버프용 컬러 글리프 (여백을 잘라내고 크게 표시)
+    # 능력치, 특성, 버프용 컬러 글리프 (여백을 잘라내고 크게 표시)
     'st_atk': 'item/ring/i-slaying',
     'st_regen': 'item/ring/i-regeneration',
     'st_crit': 'item/weapon/brands/i-explosion',
@@ -507,7 +507,7 @@ MISC_ICONS = {
 for k, v in MISC_ICONS.items():
     sprites[f'ic_{k}'] = dc(v)
 
-# 직접 그린 16×16 아이콘 (2배로 키워 32×32): 스킬 두루마리 · 본부 시설
+# 직접 그린 16×16 아이콘 (2배로 키워 32×32): 스킬 두루마리, 본부 시설
 PIX_PAL = {'o': (27, 22, 34), 'P': (226, 200, 150), 'p': (176, 142, 96), 'C': (246, 234, 204), 'c': (214, 196, 160), 'v': (132, 84, 196),
            'W': (240, 240, 244), 'w': (190, 194, 206), 'R': (214, 64, 70), 'Y': (255, 212, 84), 'b': (150, 158, 176), 'T': (52, 150, 160),
            'S': (150, 160, 178), 's': (98, 106, 126), 'V': (126, 86, 190), 'E': (204, 150, 80), 'e': (150, 100, 50), 'B': (110, 78, 50)}
@@ -641,6 +641,70 @@ for k, art in PIX_ICONS.items():
             if ch != '.':
                 im.putpixel((x, y), PIX_PAL[ch] + (255,))
     sprites[f'ic_{k}'] = im.resize((32, 32), Image.NEAREST)
+
+# ---------------------------------------------------------------- 승급 장식 (직접 그린 도트, 원래 크기 그대로)
+# 망토와 날개는 칭호 오라 색으로 물들인다: A 밝은 면, a 중간, d 어두운 면, o 외곽선
+RANK_ART = {
+    'cape': """
+.....oo.
+...ooAAo
+..oAAAAo
+.oAAAaAo
+.oAAaaAo
+oAAAaaAo
+oAAaaaAo
+oAaaaaao
+oaaaaddo
+oaadddo.
+.oooo...
+""",
+    'wing': """
+.......ooo.
+.....ooAAAo
+...ooAAAAAo
+.ooAAAAaAAo
+oAAAAaaAAAo
+.oAAaaAAAo.
+..oAAAaAAo.
+...oAAaAo..
+....oAAao..
+.....oAo...
+......o....
+""",
+    'crown': """
+.o.o.o.
+oYoYoYo
+oYYYYYo
+oyRyRyo
+.ooooo.
+""",
+    'halo': """
+.oooooo.
+oYYYYYYo
+oYo..oYo
+oYYYYYYo
+.oooooo.
+""",
+}
+RANK_AURA = [None, (230, 240, 255), (120, 255, 150), (110, 190, 255), (200, 130, 255), (255, 170, 70), (255, 90, 90), (255, 240, 170)]
+def rank_piece(art, tint):
+    rows = art.strip('\n').split('\n')
+    w = max(len(r) for r in rows)
+    im = Image.new('RGBA', (w, len(rows)), (0, 0, 0, 0))
+    t = tint or (255, 255, 255)
+    pal = {'o': (27, 22, 34), 'A': tuple(min(255, int(c * 0.85 + 38)) for c in t), 'a': tuple(int(c * 0.68) for c in t), 'd': tuple(int(c * 0.45) for c in t),
+           'Y': (255, 212, 84), 'y': (214, 160, 50), 'R': (214, 64, 70)}
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != '.':
+                im.putpixel((x, y), pal[ch] + (255,))
+    return im
+for i, au in enumerate(RANK_AURA):
+    if au:
+        sprites[f'rk_cape_{i}'] = rank_piece(RANK_ART['cape'], au)
+        sprites[f'rk_wing_{i}'] = rank_piece(RANK_ART['wing'], au)
+sprites['rk_crown'] = rank_piece(RANK_ART['crown'], None)
+sprites['rk_halo'] = rank_piece(RANK_ART['halo'], None)
 
 FX = {
     'flame0': 'effect/flame0', 'flame1': 'effect/flame1', 'flame2': 'effect/flame2',
@@ -895,7 +959,7 @@ def kany(name):
 
 
 def measure(src):
-    """평균 · 최대 음량(dB)"""
+    """평균, 최대 음량(dB)"""
     r = subprocess.run(['ffmpeg', '-v', 'info', '-i', src, '-af', 'volumedetect', '-f', 'null', '-'], capture_output=True, text=True)
     mean = float(r.stderr.split('mean_volume: ')[1].split(' dB')[0])
     peak = float(r.stderr.split('max_volume: ')[1].split(' dB')[0])
@@ -943,7 +1007,7 @@ SFX = {
     'roar': ('*', 'creature3', 1.0),                    # 보스 포효
     'stamp': ('Impact Sounds', 'impactWood_heavy_002', 1.0),   # 출석 도장
     'buy': ('RPG Audio', 'handleCoins2', 1.0),          # 상점 구매
-    'page': ('RPG Audio', 'bookFlip2', 1.0),            # 편지 · 일지
+    'page': ('RPG Audio', 'bookFlip2', 1.0),            # 편지, 일지
     'achieve': ('Music Jingles', 'jingles-pizzicato_05', 0.9),
     'rebirth': ('Music Jingles', 'jingles-steel_10', 0.9),
     'build': ('Impact Sounds', 'impactPlank_medium_000', 1.0),   # 본부 증축
@@ -981,7 +1045,7 @@ for key, (pack, name) in MUSIC.items():
                     os.path.join(OUT, 'assets', 'audio', key + '.mp3')], check=True)
 
 # ---------------------------------------------------------------- fonts
-# Galmuri (픽셀 폰트, SIL OFL)를 한글·라틴만 남겨 서브셋한 woff2 를 --font 폴더에 준비해 둔다:
+# Galmuri (픽셀 폰트, SIL OFL)를 한글과 라틴만 남겨 서브셋한 woff2 를 --font 폴더에 준비해 둔다:
 #   pyftsubset Galmuri11.ttf --unicodes="U+0020-007E,U+00A0-00FF,U+2010-2027,U+2190-2199,U+25A0-25FF,U+2605-2606,U+3131-318E,U+AC00-D7A3" \
 #       --flavor=woff2 --output-file=Galmuri11.subset.woff2      (Galmuri11-Bold, Galmuri9, Galmuri14 도 동일)
 for fname in ('Galmuri11', 'Galmuri11-Bold', 'Galmuri9', 'Galmuri14'):

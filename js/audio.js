@@ -1,5 +1,5 @@
 /* 사운드 — 효과음은 WebAudio(내장 base64), 배경음은 <audio> 루프
-   효과음 · 배경음 파일은 빌드할 때 같은 기준 음량으로 맞춰 두었고(tools/build_assets.py),
+   효과음, 배경음 파일은 빌드할 때 같은 기준 음량으로 맞춰 두었고(tools/build_assets.py),
    여기서는 종류별 크기(VOL)와 설정의 음량 슬라이더만 곱한다. */
 (function (G) {
   'use strict';
@@ -120,7 +120,7 @@
     if (bgm) fadeTo(bgm, target(), 0.15);
     duckTimer = setTimeout(() => { duckK = 1; if (bgm) fadeTo(bgm, target(), 0.6); }, sec * 1000);
   };
-  /** 챕터 분위기에 맞는 곡: 노을 · 달밤 챕터는 차분한 곡 */
+  /** 챕터 분위기에 맞는 곡: 노을, 달밤 챕터는 차분한 곡 */
   Au.fieldMusic = function (theme) { return theme === 5 || theme === 6 || theme === 8 || theme === 10 ? 'bgm_night' : 'bgm_main'; };
   Au.refresh = function () { if (bgm && G.S.opt.bgm) bgm.volume = target(); Au.music(wantKey); };
   Au.pause = function () { if (bgm) bgm.pause(); if (ctx && ctx.state === 'running' && ctx.suspend) ctx.suspend(); };
