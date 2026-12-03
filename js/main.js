@@ -10,8 +10,8 @@
   function layout() {
     const g = $('game');
     const w = g.clientWidth, h = g.clientHeight;
-    // 장면은 화면 높이의 44% 안팎 — 폭보다 길어지지는 않게 한다
-    const fh = Math.round(Math.max(220, Math.min(w * 1.02, h * 0.44)));
+    // Keep combat readable while leaving room for the scrollable upgrade panel.
+    const fh = Math.round(Math.max(240, Math.min(w * 1.02, h * 0.46)));
     g.style.setProperty('--fh', fh + 'px');
     R.resize();
   }

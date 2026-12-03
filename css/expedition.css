@@ -1,0 +1,155 @@
+/* Expedition UI: original web styling inspired by compact idle RPG interfaces.
+   All artwork stays in the project's existing, credited atlas. */
+:root {
+  --ink: #f2f1ed; --ink2: #c0c4cd; --sub: #a0a6b2; --dim: #737b88;
+  --bg: #0d1015; --card-a: #252a34; --card-b: #161a22;
+  --line: #343b48; --line2: #59616f; --goldtext: #efd796;
+  --font: 'Pretendard', 'Malgun Gothic', sans-serif;
+}
+body { font: 14px/1.45 var(--font); -webkit-font-smoothing: antialiased; letter-spacing: -.2px; }
+#app { background: radial-gradient(ellipse at top, #253041, #080a0e 65%); }
+#game { max-width: 500px; background: #0d1015; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; outline-offset: -3px; }
+.btn, .glass, .row, .dcard, .statbox, .rw, .slotrow, .tcard, .cell, .slot,
+.sslot, .eslot, .art, .chips, .chip, .modal, .toast, .avatar, .title-start { clip-path: none; border-radius: 4px; }
+.panel, .row, .dcard, .statbox, .rw, .slotrow, .tcard, .acell, .rk, .colstep {
+  background: linear-gradient(110deg, #262c36, #191e27);
+  border: 1px solid #434b59; box-shadow: inset 0 1px #ffffff0d, 0 2px 0 #06080c;
+}
+.glass { background: linear-gradient(#222731ee, #10141ded); border: 1px solid #777a7f; box-shadow: inset 0 0 0 1px #090c12, inset 0 2px #c2c7d126, 0 2px 3px #0008; }
+
+/* The resource rail is separate from the stage and combat controls. */
+#top { gap: 6px; padding: calc(var(--safe-t) + 8px) 8px 12px; background: linear-gradient(#10151ef5 75%, #10151e00); }
+.profile { height: 48px; max-width: 47%; padding: 4px 8px 4px 4px !important; }
+.avatar { width: 34px; height: 38px; background: linear-gradient(#41516a, #1b2230); box-shadow: inset 0 0 0 1px #b5a679; }
+.pname { line-height: 20px; }
+.pname span, .power b, .cur b { font-family: var(--font); font-size: 14px; }
+.pname b, .power em { font: 500 12px var(--font); }
+.power { line-height: 18px; }
+.cur { height: 32px; min-width: 70px; padding: 0 6px; border-color: #555e6d; }
+#cur-gold b { color: #ffe09a; } #cur-gem b { color: #a8e7ff; }
+.menubtn { width: 32px; height: 36px; }
+.topexp { left: 9px; right: 9px; bottom: 0; height: 6px; border: 1px solid #090c12; background: #080b10; }
+.topexp i { background: linear-gradient(#87dcff, #248cc5); }
+.topexp span { display: none; }
+#stagebox { top: calc(var(--safe-t) + 76px); width: min(58%, 272px); padding: 7px 10px; border-color: #8c826b; background: linear-gradient(#252728ed, #131719ec); }
+.stage-head { height: 22px; align-items: center; }
+#t-stage { font: 800 18px var(--font); color: #fff1bc; }
+#t-chapter, #t-bname { font: 500 13px var(--font); }
+.autobtn { font: 800 12px var(--font); min-height: 28px; }
+.pips i { height: 5px; background: #06090e; border-top: 1px solid #3e4550; }
+.pips i.on { background: #e5c47a; border-color: #fff0c6; }
+#sidel, #sider { top: calc(var(--safe-t) + 80px); gap: 9px; }
+.sqbtn { width: 44px; height: 48px; }
+.sqbtn em { font: 800 12px/16px var(--font); color: #f4eee2; text-shadow: 0 1px 2px #000; }
+#evchip { top: calc(var(--safe-t) + 146px); font: 500 12px/18px var(--font); max-width: 58%; }
+#skillbar { left: 0; right: 0; bottom: 0; padding: 10px 10px 8px; gap: 6px; background: linear-gradient(transparent, #080c14e6 38%); border-bottom: 1px solid #80838b; }
+#skillslots { gap: 6px; }
+.sslot, .eslot { width: 46px; height: 46px; border: 1px solid #90949c; background: linear-gradient(145deg, #253341, #0a0f17); box-shadow: inset 0 0 0 2px #090b10, inset 0 0 10px #7b9db025; }
+.sslot.locked, .eslot.locked { border-color: #4f5661; box-shadow: inset 0 0 0 2px #090b10; }
+.togglebtn { width: 44px; height: 46px; }
+.togglebtn b { font: 800 14px var(--font); }
+.togglebtn span { font: 500 12px var(--font); }
+.togglebtn.on { background: linear-gradient(#6c9b72, #315e3b); box-shadow: inset 0 0 0 1px #9ebd8c; }
+
+/* Growth and inventory use a consistent dark metal surface. */
+#sheet { background: #10141c; }
+#sheet::before { background: linear-gradient(90deg, #343b47, #bfc0b6, #343b47); height: 2px; }
+#questbar { min-height: 42px; height: auto; padding: 7px 10px; gap: 8px; background: linear-gradient(#292b29, #1c201f); border-bottom: 1px solid #6b6450; }
+.qtag { font: 800 12px/20px var(--font); padding: 0 7px; border: 1px solid #a79768; background: #4b4530; color: #f6e6ba; clip-path: none; }
+.qtext { font: 500 14px/20px var(--font); }
+.qreward { font: 800 14px var(--font); padding: 4px 7px; background: #121921; border: 1px solid #657183; color: #b7e9ff; }
+#panel-body { padding: 0 10px 20px; }
+.tabs { height: 46px; margin: 0 -10px 10px; padding: 0 8px; gap: 3px; background: #171c25; border-bottom: 1px solid #535b68; }
+.tab { flex: 1; padding: 0 7px; color: #a8b0bd; font: 800 14px var(--font); }
+.tab.on { color: #fff0c8; background: linear-gradient(#54504470, #272a2b); }
+.tab.on::after { left: 0; right: 0; bottom: 0; height: 3px; background: #d8c28c; box-shadow: none; }
+.upgrade-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 10px; }
+.upgrade-tools > span { font-size: 13px; color: #aeb7c5; }
+.chips { padding: 2px; gap: 3px; border: 1px solid #414c5e; background: #080d16; }
+.chip { min-width: 42px; height: 30px; padding: 0 8px; font: 800 13px var(--font); }
+.chip.on { background: linear-gradient(#e7d5a4, #b49b62); color: #211b11; box-shadow: inset 0 1px #fff4cf; }
+.row { min-height: 68px; padding: 8px; margin-bottom: 7px; gap: 10px; }
+.slot { width: 42px; height: 44px; border: 1px solid #637184; box-shadow: inset 0 0 0 2px #0a0e15; }
+.rname { font: 800 14px/20px var(--font); }
+.rname .lv { font: 500 12px var(--font); color: #c8b78f; }
+.rval { font: 800 15px/20px var(--font); margin-top: 4px; }
+.rval u { color: #9ae093; }
+.rval s { font: 500 12px var(--font); color: #7b8b9d; }
+.rsub, .note { font: 500 13px/1.5 var(--font); color: #aeb6c3; }
+.btn { min-width: 88px; min-height: 44px; height: auto; padding: 5px 10px; border: 1px solid #91b9df; background: linear-gradient(#4d89bb, #28537c); box-shadow: inset 0 1px #c7eaff70, inset 0 -3px #071b3455, 0 2px 0 #080b11; font: 800 14px/18px var(--font); text-shadow: 0 1px #0008; }
+.btn small { font: 800 13px/17px var(--font); }
+.btn.green { color: #fff8e1; border-color: #cfae72; background: linear-gradient(#b28a4c, #71532b); }
+.btn.gold { color: #2d230f; border-color: #f5e0a5; background: linear-gradient(#f1d78b, #bb913d); text-shadow: 0 1px #fff7; }
+.btn.gray { background: linear-gradient(#414a58, #252d3a); border-color: #6f7c90; color: #dfe4ed; }
+.btn.red { background: linear-gradient(#ad5a60, #74343d); border-color: #dc9093; }
+.btn.cant { background: linear-gradient(#303743, #202630); color: #929aa8; border-color: #4c5665; box-shadow: inset 0 1px #ffffff0a; text-shadow: none; }
+.btn.max { background: #161d24; color: #a6b6a6; border-color: #354538; }
+.btn.sm { min-height: 36px; height: auto; font: 800 13px var(--font); }
+.btn:active, .btn.pressed { filter: brightness(1.15); background-image: none; }
+.autorow { background: #171e28; border-color: #3b4657; padding: 8px; margin-bottom: 9px; }
+.cell { border-color: #556170; background: linear-gradient(145deg, #29313c, #0e141e); }
+.cell.selected { border-color: #e5d09a; }
+.dcard { padding: 12px; }
+.dname { font: 800 17px/24px var(--font); }
+.dname small, .dcard p, .dcard .meta .keys { font: 500 12px/18px var(--font); }
+.linkbtn { min-height: 32px; font: 800 12px var(--font); }
+.statbox, .statbox b, .rw, .rw b, .setrow, .idetail, .runerow .rname { font-family: var(--font); }
+.rline, .presets em { font: 500 12px/18px var(--font); }
+.runerow { background: #1c202e; border: 1px solid #655679; box-shadow: none; clip-path: none; border-radius: 3px; }
+.presets { padding: 5px 0; }
+.presets span { font: 800 14px var(--font); }
+.pset { width: 36px; height: 32px; font-family: var(--font); border: 1px solid #667389; border-radius: 3px; clip-path: none; }
+.pset.on { background: #827047; color: #fff4cf; }
+.cell .cnt, .cell .label, .cell .enh { font-family: var(--font); }
+.modal { border: 2px solid #b4a077; background: #191f29; box-shadow: inset 0 0 0 2px #080c14, 0 16px 70px #000b; }
+.mhead { background: linear-gradient(#3b414b, #232a34); min-height: 46px; font-family: var(--font); }
+.mhead::after { background: #7c7059; height: 1px; }
+.mbody { padding: 12px; }
+.mclose { border: 1px solid #a97977; background: #6c3a3e; clip-path: none; border-radius: 3px; }
+
+/* Persistent six-way navigation: selection is visible across the whole tile. */
+#nav { height: calc(70px + var(--safe-b)); padding: 4px 4px var(--safe-b); gap: 3px; background: linear-gradient(#252c36, #0d121a); border-top: 1px solid #888b8f; }
+#nav::before { display: none; }
+.navbtn { min-width: 0; margin: 0 0 4px; gap: 3px; padding: 4px 0; border: 1px solid #424b58; border-radius: 3px; font: 800 13px var(--font); color: #b5becb; background: linear-gradient(#252c36, #161c26); }
+.navbtn > span:not(.nico) { line-height: 17px; }
+.navbtn.on { border-color: #d6bd83; color: #fff1cc; background: linear-gradient(#5d5137, #302b22); box-shadow: inset 0 2px #e8d49a; text-shadow: 0 1px #000; }
+.navbtn.on .nico::before { background: none; box-shadow: none; }
+.navbtn.locked { color: #8c94a0; }
+.navbtn.locked .ibox { opacity: .65; }
+/* Compact round notification lights, anchored inside each control. */
+.dot { width: 9px; height: 9px; top: 3px; right: 3px; border-radius: 50%;
+  background: #ff4a48; border: 1px solid #ffafa0;
+  box-shadow: 0 0 0 1px #391c20; clip-path: none; pointer-events: none; }
+.tab .dot { top: 7px; right: 6px; }
+.navbtn .dot { top: 5px; right: 6px; }
+.sqbtn .dot { top: 3px; right: 3px; }
+.nico { height: 30px; }
+#toast-root { bottom: calc(80px + var(--safe-b)); }
+.title-sheet { background: linear-gradient(#1c2431, #0e131c); border-top: 2px solid #b6a078; }
+.title-start { font-family: var(--font); background: linear-gradient(#dec48a, #92703b); border: 1px solid #f1dfa9; color: #21190d; text-shadow: none; }
+.title-sub { color: #ece3cf; }
+@media (max-width: 380px) {
+  #top { gap: 4px; padding-left: 6px; padding-right: 6px; }
+  .profile { gap: 4px; padding-right: 5px !important; }
+  .cur { min-width: 58px; padding: 0 4px; gap: 2px; }
+  .cur b, .pname span { font-size: 13px; }
+  .avatar { width: 28px; }
+  .sslot, .eslot { width: 40px; height: 42px; }
+  #skillslots, #skillbar { gap: 4px; }
+  .togglebtn { width: 38px; height: 42px; }
+  .row { gap: 7px; padding: 7px 6px; }
+  .row .btn { min-width: 78px; padding: 5px 7px; }
+  .rname .lv { margin-left: 4px; }
+  .rval { font-size: 14px; }
+  .tab { font-size: 13px; padding: 0 5px; }
+  .sqbtn { width: 40px; height: 44px; }
+}
+@media (max-height: 650px) {
+  #stagebox { top: calc(var(--safe-t) + 70px); }
+  #sidel, #sider { top: calc(var(--safe-t) + 73px); gap: 4px; }
+  .sqbtn { height: 38px; }
+  #evchip { display: none; }
+  #nav { height: calc(62px + var(--safe-b)); }
+  .row { min-height: 62px; }
+}

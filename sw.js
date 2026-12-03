@@ -1,7 +1,7 @@
 /* 오프라인 실행용 서비스 워커 — 네트워크 우선, 실패 시 캐시 */
-const CACHE = 'bangchi-v44';
+const CACHE = 'bangchi-v46-expedition';
 const FILES = [
-  './', 'index.html', 'css/style.css', 'manifest.webmanifest',
+  './', 'index.html', 'css/style.css', 'css/expedition.css', 'manifest.webmanifest',
   'js/atlas.js', 'js/sfxdata.js', 'js/util.js', 'js/data.js', 'js/state.js', 'js/battle.js', 'js/render.js', 'js/audio.js', 'js/ui.js', 'js/main.js',
   'assets/atlas.png', 'assets/atlas_white.png', 'assets/icon-192.png', 'assets/icon-512.png',
   'assets/fonts/Pretendard-Medium.subset.woff2', 'assets/fonts/Pretendard-ExtraBold.subset.woff2', 'assets/fonts/Galmuri11-Bold.subset.woff2', 'assets/fonts/Galmuri11.subset.woff2', 'assets/fonts/Galmuri9.subset.woff2', 'assets/fonts/Galmuri14.subset.woff2',

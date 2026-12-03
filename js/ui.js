@@ -113,12 +113,12 @@
       '<button class="tab' + (UI.sub.grow === 'trait' ? ' on' : '') + '" data-act="sub" data-arg="grow:trait">특성<i class="dot' + (s.tp > 0 ? ' on' : '') + '"></i></button>' +
       '<button class="tab' + (UI.sub.grow === 'rank' ? ' on' : '') + '" data-act="sub" data-arg="grow:rank">승급<i class="dot' + (G.rankReady() ? ' on' : '') + '"></i></button>' +
       '<button class="tab' + (UI.sub.grow === 'rb' ? ' on' : '') + '" data-act="sub" data-arg="grow:rb">재소환<i class="dot' + (rebirthReady() ? ' on' : '') + '"></i></button>';
-    if (UI.sub.grow === 'up') {
-      h += '<span class="gap"></span><div class="chips">';
-      MULTS.forEach((m) => { h += '<button class="chip' + (mult === m ? ' on' : '') + '" data-act="mult" data-arg="' + m + '">' + (m === 'max' ? '최대' : 'x' + m) + '</button>'; });
-      h += '</div>';
-    }
     h += '</div>';
+    if (UI.sub.grow === 'up') {
+      h += '<div class="upgrade-tools"><span>강화 단위</span><div class="chips" role="group" aria-label="강화 단위">';
+      MULTS.forEach((m) => { h += '<button class="chip' + (mult === m ? ' on' : '') + '" data-act="mult" data-arg="' + m + '">' + (m === 'max' ? '최대' : 'x' + m) + '</button>'; });
+      h += '</div></div>';
+    }
     if (UI.sub.grow === 'up') {
       h += autoRow('up', '자동 강화', '골드가 모이면 공격력 위주로 고르게 올립니다');
       D.UP_ORDER.forEach((k) => {
