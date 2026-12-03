@@ -269,7 +269,7 @@
     h += '<div class="row"><div class="rinfo"><div class="rname">다음 칭호: ' + next.name + '</div>' +
       '<div class="rsub">레벨 ' + next.lv + ' 이상, 시험관 40초 안에 처치</div>' + prog(Math.min(s.lv, next.lv), next.lv, 'Lv.' + s.lv + ' / ' + next.lv) + '</div>' +
       '<button class="btn red' + (can ? '' : ' cant') + '" data-act="rankTry"><small>승급 시련</small>도전</button></div>';
-    h += '<button class="btn gray lookbtn" data-act="looks">모습 모아 보기</button>';
+    h += '<button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">모습 모아 보기' + (G.lookClaimable() ? ' (보상 받기)' : '') + '</button>';
     h += '<p class="note">시련에 실패해도 잃는 것은 없습니다. 더 강해져서 다시 도전하세요.<br>승급하면 다이아 ' + D.RANK_GEM + '을 받고 기사의 모습이 달라집니다.</p>';
     return h;
   }
@@ -899,7 +899,7 @@
       const own = G.skinOwned(sk), on = s.skin.eq === sk.k;
       skins += '<button class="skin' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="skin" data-arg="' + sk.k + '">' + ibox(G.heroSkin(null, sk.k) + '_idle_f0', 40) + '<b>' + sk.name + '</b><span>' + (on ? '착용 중' : own ? '착용하기' : sk.desc) + '</span></button>';
     });
-    skins += '</div><button class="btn gray lookbtn" data-act="looks">모습 모아 보기</button>';
+    skins += '</div><button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">모습 모아 보기' + (G.lookClaimable() ? ' (보상 받기)' : '') + '</button>';
     let nicks = '<p class="attsub">별명: 하나만 달 수 있어요</p><div class="nicks">';
     D.ACH.forEach((a) => {
       const n = D.NICK[a.k], own = G.nickOwned(a.k), on = own && s.nick === a.k;
@@ -1034,6 +1034,7 @@
   /** 모습 모아 보기: 칭호 갑옷, 동료 장비, 펫 장식. 아직 없는 것은 그림자와 조건으로 보인다 */
   function openLooks() {
     const s = S();
+    G.count('looksView');
     let got = 0, all = 0;
     const cell = (on, pic, name, cond) => { all++; if (on) got++; return '<div class="dexc' + (on ? '' : ' no') + '">' + pic + '<b>' + name + '</b><span>' + (on ? '모음' : cond) + '</span></div>'; };
     const sec = (title, cells, n, m) => '<div class="dexhead"><b>' + title + '</b><span>' + n + ' / ' + m + '</span></div><div class="dexgrid">' + cells + '</div>';
@@ -1048,7 +1049,9 @@
     D.PET_ORDER.forEach((k) => { const t = G.petTier(k); n += t;
       D.PET_LOOK[k].forEach((nm, i) => { c += cell(t > i, ibox(G.petSprite(k, i + 1), 48, 2), nm, D.PETS[k].name + ' Lv.' + D.PET_LOOK_LV[i]); }); });
     body += sec('펫 장식', c, n, D.PET_ORDER.length * 3);
-    UI.modal({ key: 'looks', title: '모습 모아 보기', body: '<p class="note" style="margin:0 0 2px">모은 모습 <b>' + got + '</b> / ' + all + '</p>' + body, foot: '<button class="btn gray" data-act="close">확인</button>' });
+    UI.modal({ key: 'looks', title: '모습 모아 보기', body: (() => { const nx = G.lookNext(), can = G.lookClaimable(), lg = s.lookGot || 0;
+        return '<div class="row dexkill"><div class="rinfo"><div class="rname">모은 모습 ' + got + ' / ' + all + '</div><div class="rsub">' + (lg ? '받은 보너스: 공격력, 체력 +' + U.pct(lg * D.LOOK_PER) + '<br>' : '') + (nx ? nx.n + '개를 모으면 다이아와 공격력, 체력 +' + U.pct(D.LOOK_PER) : '모든 보상을 받았어요') + '</div></div>' +
+          (nx ? '<button class="btn' + (can ? ' gold' : ' gray cant') + '" data-act="lookClaim">' + (can ? '<small>받기</small>' : '<small>' + got + ' / ' + nx.n + '</small>') + cost('ic_gem', nx.gem) + '</button>' : '<button class="btn max">완료</button>') + '</div>'; })() + body, foot: '<button class="btn gray" data-act="close">확인</button>' });
   }
   function dexHtml() {
     let total = 0, found = 0, h = '';
@@ -1519,7 +1522,7 @@
     },
     quest() {
       const st = G.questState();
-      if (st.done) { const r = A.claimQuest(); sfx('reward'); UI.toast('의뢰 완료! 다이아 +' + r, 'good'); bump('cur-gem'); UI.dirty = true; B.react('quest'); } else if (st.q.act === 'weekly') openDaily('week');
+      if (st.done) { const r = A.claimQuest(); sfx('reward'); UI.toast('의뢰 완료! 다이아 +' + r, 'good'); bump('cur-gem'); UI.dirty = true; B.react('quest'); } else if (st.q.act === 'weekly') openDaily('week'); else if (st.q.act === 'looks') openLooks();
       else if (st.q.go && G.unlocked(D.NAV.find((n) => n.key === st.q.go).unlock)) { if (st.q.sub) UI.sub[st.q.go] = st.q.sub; ACT.nav(st.q.go); }
       else if (!st.q.go && !UI.modalKey) openDaily('quest');
     },
@@ -1529,6 +1532,7 @@
     settings() { openSettings(); },
     profile() { openProfile(); },
     looks() { openLooks(); },
+    lookClaim() { const g = A.lookClaim(); if (!g) return fail('아직 모자라요'); sfx('reward'); UI.toast('모음 보상! 다이아 +' + U.comma(g) + ', 공격력과 체력 +' + U.pct(D.LOOK_PER), 'good'); bump('cur-gem'); UI.dirty = true; openLooks(); },
     opt(k) { const o = S().opt; o[k] = !o[k]; sfx('click'); if (k === 'bgm') G.Audio.refresh(); refreshModal(); },
     export() { $('save-text').value = G.exportSave(); $('save-text').select(); UI.toast('세이브 코드를 복사해 보관하세요'); },
     import() { if (G.importSave($('save-text').value)) { B.init(); UI.closeModal(true); UI.dirty = true; renderNav(); UI.toast('세이브를 불러왔습니다', 'good'); } else fail('올바른 세이브 코드가 아닙니다'); },

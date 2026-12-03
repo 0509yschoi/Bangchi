@@ -472,7 +472,7 @@
   D.PET_MAX_LV = 50;
   // 펫 장식: 이 레벨마다 하나씩 더해진다
   D.PET_LOOK_LV = [10, 25, 40];
-  D.PET_LOOK = { quokka: ['붉은 목수건', '밀짚모자', '금화 자루'], sheep: ['방울 목걸이', '꽃 화환', '작은 왕관'], hog: ['푸른 목도리', '잠옷 모자', '베개'],
+  D.PET_LOOK = { quokka: ['붉은 목수건', '밀짚모자', '금화 자루'], sheep: ['방울 목걸이', '꽃 화환', '작은 왕관'], hog: ['푸른 목도리', '잠옷 모자', '이불 보따리'],
     frog: ['나비넥타이', '연꽃', '학사모'], firebat: ['흰 뿔', '날개 불꽃', '불꽃 왕관'], angelpig: ['분홍 리본', '큰 날개', '큰 후광'] };
   // 요일 이벤트 (기기 날짜 기준, 0 = 일요일)
   D.EVENTS = [
@@ -651,6 +651,9 @@
     [{ s: 'rk_dwing', o: [-11, -6], pair: true, hov: true }, { s: 'rk_horns', o: [1, -15], front: true }],
     [{ s: 'rk_awing', o: [-11, -6], pair: true, hov: true }, { s: 'rk_halo', o: [1, -22], front: true, hov: true }],
   ];
+  // 모습 모음 보상: 모은 수가 n개가 될 때마다 다이아를 받고 공격력과 체력이 per만큼 오른다
+  D.LOOK_REWARD = [{ n: 10, gem: 200 }, { n: 20, gem: 300 }, { n: 30, gem: 500 }, { n: 40, gem: 800 }, { n: 47, gem: 1500 }];
+  D.LOOK_PER = 0.02;
   D.RANK_ARMOR = ['기본 갑옷', '가죽 갑옷', '강철 갑옷', '십자 투구', '금테 갑옷', '불꽃 갑옷', '용 갑옷', '여신의 갑옷'];
   D.RANK_LOOK_TEXT = ['기본 갑옷', '가죽 갑옷과 목도리', '강철 갑옷과 초록 망토', '십자 투구와 긴 망토', '금테 갑옷과 왕관', '불꽃 갑옷과 큰 왕관', '용 갑옷과 용의 날개', '여신의 갑옷과 천사 날개'];
   D.RANK_MUL = 1.3;                              // (고정 배율은 그대로 — 체감이 줄지 않게)
@@ -706,6 +709,11 @@
     { t: 'cnt', k: 'weeklyClaim', n: 1, r: 200, text: '주간 미션 보상 1개 받기', act: 'weekly' },
     stageQ(50, 300),
     { t: 'cnt', k: 'rushKill', n: 1, r: 300, text: '보스 러시에서 보스 1마리 처치', go: 'dungeon' },
+    // 모습이 바뀌는 재미를 알려 주는 의뢰
+    { t: 'allyStar', n: 1, r: 200, text: '동료 ★1 각성시키기', go: 'ally' },
+    { t: 'petLv', n: 10, r: 200, text: '펫 Lv.10 달성', go: 'ally', sub: 'pet' },
+    { t: 'cnt', k: 'looksView', n: 1, r: 100, text: '모습 모아 보기 살펴보기', act: 'looks' },
+    { t: 'look', n: 10, r: 300, text: '모습 10개 모으기', act: 'looks' },
   ];
   /** 가이드 퀘스트가 끝난 뒤 반복 생성되는 목표 */
   D.guideAt = function (idx) {

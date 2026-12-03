@@ -1202,7 +1202,7 @@ PET_ART = {
     'hog': [
         (1, 1, 5, 6, "bb.\nbbb\n.bb\n.bb\n..b"),                                                 # 푸른 목도리
         (2, 1, 1, -1, "......ww\n.....bww\n...bbb..\n..bbcb..\n.bbcbbb.\nwwwwwww."),             # 잠옷 모자
-        (3, 1, 10, 1, ".wwwwww.\nwCCCCCCw\nwCcCCcCw\n.wwwwww."),                                 # 등에 얹은 베개
+        (3, 1, 11, -3, "..r.r.\n.rrrr.\nrrwrrr\nrwrrwr\nrrrwrr\n.rrrr."),                         # 등에 멘 이불 보따리
     ],
     'frog': [
         (1, 1, 6, 9, "r.r\nrrr\nr.r"),                                                           # 나비넥타이
@@ -1217,7 +1217,7 @@ PET_ART = {
     ],
     'angelpig': [
         (1, 1, 5, 9, "p.p\nppp\np.p"),                                                           # 분홍 리본
-        (2, 1, 8, -2, "..ww.....\n.wwww.ww.\nwwCwwwwww\n.wwwCwww.\n..wwwww..\n...www..."),       # 큰 날개
+        (2, 1, 9, -5, "......ww.\n....wwCw.\n...wCwCw.\n..wCwCww.\n.wCwCww..\nwwCwww...\nwCwww....\n.www....."),       # 큰 날개
         (3, 1, 16, -4, ".y.\nywy\n.y."),                                                         # 별빛
         (3, 1, -3, 3, ".y.\nywy\n.y."),
         (3, 1, 2, -3, ".yyyyyyy.\nyy.....yy\n.yyyyyyy."),                                        # 큰 후광

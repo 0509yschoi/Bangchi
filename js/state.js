@@ -237,6 +237,7 @@
     if (nk) { if (nk.bonus === 'exp') nickExp = nk.v; else rel[nk.bonus] += nk.v; }
     C.dexN = Object.keys(S.dexGot || {}).length;
     rel.atk += C.dexN * D.DEX_REWARD.per; rel.hp += C.dexN * D.DEX_REWARD.per;
+    rel.atk += (S.lookGot || 0) * D.LOOK_PER; rel.hp += (S.lookGot || 0) * D.LOOK_PER;
     const sg = G.setGrade();
     C.set = { grade: sg, bonus: sg >= 0 ? D.SET_BONUS[sg] : 0 };
     rel.atk += C.set.bonus; rel.hp += C.set.bonus;
@@ -336,6 +337,9 @@
     else if (q.t === 'summonAll') cur = S.summon.gear + S.summon.skill + S.summon.ally;
     else if (q.t === 'cnt') cur = S.cnt[q.k] || 0;
     else if (q.t === 'set') cur = G.setGrade() >= q.g ? 1 : 0;
+    else if (q.t === 'allyStar') cur = D.ALLY_ORDER.reduce((m, k) => Math.max(m, D.allyStars(S.allies.lv[k] || 0)), 0);
+    else if (q.t === 'petLv') cur = D.PET_ORDER.reduce((m, k) => Math.max(m, S.pets.lv[k] || 0), 0);
+    else if (q.t === 'look') cur = G.lookCount();
     return { q, cur: Math.min(cur, q.n), need: q.n, done: cur >= q.n };
   };
   G.dailyState = function () {
@@ -407,6 +411,10 @@
   /** 주말마다 한 번 오는 선물 우편의 이름표 (그 주 토요일 날짜) */
   G.weekendKey = () => { const d = new Date(); if (d.getDay() === 0) d.setDate(d.getDate() - 1); return 'wk' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   G.noticeNew = () => D.NOTICES[0].id > (G.S.mail.notice || 0);
+  /** 모은 모습 수: 칭호 갑옷 + 동료 장비 + 펫 장식 */
+  G.lookCount = () => Math.min(G.S.rank || 0, 7) + 1 + D.ALLY_ORDER.reduce((n, k) => n + G.allyTier(k), 0) + D.PET_ORDER.reduce((n, k) => n + G.petTier(k), 0);
+  G.lookNext = () => D.LOOK_REWARD[G.S.lookGot || 0] || null;
+  G.lookClaimable = () => { const x = G.lookNext(); return !!x && G.lookCount() >= x.n; };
   /** 펫 장식 단계 0~3 */
   G.petTier = (k) => { const lv = (G.S && G.S.pets.lv[k]) || 0; return D.PET_LOOK_LV.filter((n) => lv >= n).length; };
   G.petSprite = (k, tier) => { const t = tier == null ? G.petTier(k) : tier; return 'pet_' + k + (t > 0 ? '_s' + t : ''); };
@@ -541,6 +549,13 @@
     return gain;
   };
   /** 출석 도장: 오늘 처음이면 이번 주 다음 칸 보상을 받는다 */
+  /** 모습 모음 보상 받기 */
+  A.lookClaim = function () {
+    if (!G.lookClaimable()) return 0;
+    const x = G.lookNext();
+    G.S.lookGot = (G.S.lookGot || 0) + 1; G.gain({ gem: x.gem }); G.calc();
+    return x.gem;
+  };
   A.petAdopt = function (k) {
     const S = G.S, p = D.PETS[k];
     if (!p || S.pets.lv[k] || !G.unlocked(p.unlock) || S.gem < p.gem) return false;
