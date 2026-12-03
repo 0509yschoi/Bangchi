@@ -113,7 +113,7 @@
       '<button class="tab' + (UI.sub.grow === 'trait' ? ' on' : '') + '" data-act="sub" data-arg="grow:trait">특성<i class="dot' + (s.tp > 0 ? ' on' : '') + '"></i></button>' +
       '<button class="tab' + (UI.sub.grow === 'rank' ? ' on' : '') + '" data-act="sub" data-arg="grow:rank">승급<i class="dot' + (G.rankReady() ? ' on' : '') + '"></i></button>' +
       '<button class="tab' + (UI.sub.grow === 'rb' ? ' on' : '') + '" data-act="sub" data-arg="grow:rb">재소환<i class="dot' + (rebirthReady() ? ' on' : '') + '"></i></button>';
-    h += '<button class="tab' + (UI.sub.grow === 'hq' ? ' on' : '') + '" data-act="sub" data-arg="grow:hq">본부</button>';
+    h += '<button class="tab' + (UI.sub.grow === 'hq' ? ' on' : '') + '" data-act="sub" data-arg="grow:hq">본부' + newTag('hq') + '</button>';
     h += '</div>';
     if (UI.sub.grow === 'up') {
       h += '<div class="upgrade-tools"><span>강화 단위</span><div class="chips" role="group" aria-label="강화 단위">';
@@ -193,6 +193,7 @@
     if (r.gem) p.push(sico('ic_gem') + U.comma(r.gem));
     if (r.stone) p.push(sico('ic_stone') + U.comma(r.stone));
     if (r.gold) p.push(sico('ic_gold') + U.fmt(r.gold));
+    if (r.scroll) p.push(sico('ic_scroll') + U.comma(r.scroll));
     return p.join(' ');
   }
   function openMail(tab) {
@@ -510,6 +511,11 @@
         '<p class="mtext" style="text-align:left">' + d.desc + '</p><div class="statbox"><div>효과<b>' + skillDesc(key) + '</b></div>' +
         '<div>보유 효과 · 공격력<b>+' + U.pct(D.SKILL_OWN[d.grade] * Math.max(1, lv)) + (lv && lv < D.SKILL_MAX_LV ? ' <u>▶ +' + U.pct(D.SKILL_OWN[d.grade] * (lv + 1)) + '</u>' : '') + '</b></div>' +
         (lv ? '<div>레벨업 재료<b>' + sk.n[key] + ' / ' + D.skillNeed(lv) + '</b></div>' : '') + '</div>';
+      if (lv && lv < D.SKILL_MAX_LV && G.unlocked(D.DUNGEONS.tome.unlock)) {
+        const c = D.scrollCost(key), full = sk.n[key] >= D.skillNeed(lv);
+        body += '<div class="row scrollrow"><div class="slot t-purple">' + ibox('ic_scroll', 30) + '</div><div class="rinfo"><div class="rname">스킬 두루마리<span class="lv">보유 ' + U.comma(S().scroll) + '</span></div><div class="rsub">' + c + '개로 재료 1개를 채웁니다</div></div>' +
+          '<button class="btn green sm' + (!full && S().scroll >= c ? '' : ' cant') + '" data-act="skillScroll" data-arg="' + key + '" data-hold="1">재료 +1</button></div>';
+      }
       let foot;
       if (!lv) foot = '<button class="btn gray" data-act="close">확인</button>';
       else foot = (eqd ? '<button class="btn gray" data-act="skillUnequip" data-arg="' + key + '">해제</button>' : '<button class="btn green" data-act="skillEquip" data-arg="' + key + '">장착</button>') +
@@ -618,6 +624,7 @@
     if (r.gold) h += '<span>' + sico('ic_gold') + U.fmt(r.gold) + '</span>';
     if (r.gem) h += '<span>' + sico('ic_gem') + U.fmt(r.gem) + '</span>';
     if (r.stone) h += '<span>' + sico('ic_stone') + U.fmt(r.stone) + '</span>';
+    if (r.scroll) h += '<span>' + sico('ic_scroll') + U.fmt(r.scroll) + '</span>';
     return h;
   }
   function raidCard() {
@@ -625,7 +632,7 @@
     G.raidWeek();
     const next = r.got < D.RAID_TIERS.length ? D.RAID_TIERS[r.got] : null, prev = r.got ? D.RAID_TIERS[r.got - 1] : 0;
     let h = '<div class="dcard raid' + (open ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(G.raidBoss() + '_idle_f0', 54) + '</div>' +
-      '<div class="rinfo"><div class="dname">' + def.name + '<small>이번 주 · ' + D.MOBS[G.raidBoss()].name + '</small></div>' +
+      '<div class="rinfo"><div class="dname">' + def.name + newTag('raid') + '<small>이번 주 · ' + D.MOBS[G.raidBoss()].name + '</small></div>' +
       '<p>' + (open ? '45초 동안 거대 보스에게 준 피해가 점수가 됩니다. 이번 주 누적 점수 단계마다 다이아와 유물 조각!' : lockText(def.unlock)) + '</p>';
     if (open) {
       h += prog(next ? r.total - prev : 1, next ? next - prev : 1, next ? '누적 ' + U.comma(r.total) + ' / ' + U.comma(next) : '이번 주 완료!') +
@@ -640,7 +647,7 @@
     G.rushWeek();
     const T = D.RUSH_TIERS, next = r.got < T.length ? T[r.got] : null, prev = r.got ? T[r.got - 1] : 0;
     let h = '<div class="dcard raid rush' + (open ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 54) + '</div>' +
-      '<div class="rinfo"><div class="dname">' + def.name + '<small>주간 도전</small></div>' +
+      '<div class="rinfo"><div class="dname">' + def.name + newTag('rush') + '<small>주간 도전</small></div>' +
       '<p>' + (open ? def.time + '초 안에 점점 강해지는 보스를 연달아 처치! 한 마리마다 +' + D.RUSH.bonus + '초. 주간 최고 기록 단계마다 다이아 · 강화석' : lockText(def.unlock)) + '</p>';
     if (open) {
       h += prog(next ? Math.max(0, r.best - prev) : 1, next ? next - prev : 1, next ? '최고 ' + r.best + ' / ' + next + '마리' : '이번 주 완료!') +
@@ -658,7 +665,7 @@
       const r = D.dungeonReward(k, next);
       if (r.gold) r.gold = Math.floor(r.gold * G.C.goldMul);
       h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48) + '</div>' +
-        '<div class="rinfo"><div class="dname">' + def.name + '<small>' + (unlocked ? (k === 'tower' ? next + '층' : 'Lv.' + next) : '잠김') + '</small></div>' +
+        '<div class="rinfo"><div class="dname">' + def.name + newTag(k) + '<small>' + (unlocked ? (k === 'tower' ? next + '층' : 'Lv.' + next) : '잠김') + '</small></div>' +
         '<p>' + (unlocked ? def.desc : lockText(def.unlock)) + '</p>';
       if (unlocked) {
         h += '<div class="meta">' + rewardLine(r) + (def.keys ? '<span class="keys' + (st.keys > 0 ? '' : ' none') + '">입장 ' + st.keys + '회</span>' : '') + '</div>';
@@ -672,7 +679,7 @@
       }
       h += '</div></div>';
     });
-    h += '<p class="note">황금 던전·강화석 광산의 입장 횟수는 매일 충전됩니다.<br>실패하면 횟수가 차감되지 않습니다. 소탕은 클리어한 최고 단계 보상을 바로 받습니다.</p>';
+    h += '<p class="note">황금 던전 · 강화석 광산 · 마법 서고의 입장 횟수는 매일 충전됩니다.<br>실패하면 횟수가 차감되지 않습니다. 소탕은 클리어한 최고 단계 보상을 바로 받습니다.</p>';
     return h;
   }
 
@@ -800,8 +807,20 @@
     if (tab) UI.missionTab = tab;
     const render = () => {
       const st = G.dailyState();
-      let h = '<div class="tabs mtabs"><button class="tab' + (UI.missionTab !== 'ach' ? ' on' : '') + '" data-act="missionTab" data-arg="daily">일일 미션<i class="dot' + (G.dailyClaimable() ? ' on' : '') + '"></i></button>' +
+      let h = '<div class="tabs mtabs"><button class="tab' + ((UI.missionTab !== 'ach' && UI.missionTab !== 'week') ? ' on' : '') + '" data-act="missionTab" data-arg="daily">일일<i class="dot' + (G.dailyClaimable() ? ' on' : '') + '"></i></button>' +
+        '<button class="tab' + (UI.missionTab === 'week' ? ' on' : '') + '" data-act="missionTab" data-arg="week">주간<i class="dot' + (G.weeklyClaimable() ? ' on' : '') + '"></i></button>' +
         '<button class="tab' + (UI.missionTab === 'ach' ? ' on' : '') + '" data-act="missionTab" data-arg="ach">업적<i class="dot' + (G.achClaimable() ? ' on' : '') + '"></i></button></div>';
+      if (UI.missionTab === 'week') {
+        const w = G.weeklyState();
+        h += '<p class="attsub">매주 월요일에 새로 시작합니다</p>';
+        w.list.forEach((x) => {
+          h += '<div class="row mission' + (x.claimed ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">' + x.m.text + '</div>' + prog(x.cur, x.m.n, U.fmt(x.cur) + '/' + U.fmt(x.m.n)) + '</div>' +
+            (x.claimed ? '<button class="btn max">완료</button>' : '<button class="btn wk' + (x.done ? ' gold' : ' gray cant') + '" data-act="weeklyClaim" data-arg="' + x.m.k + '">' + cost('ic_gem', x.m.r.gem) + (x.m.r.scroll ? '<small>두루마리 +' + x.m.r.scroll + '</small>' : '') + '</button>') + '</div>';
+        });
+        h += '<div class="row mission bonus' + (w.bonus ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">주간 미션 전부 완료 보너스</div><div class="rsub">유물 조각 ' + D.WEEKLY_BONUS.relic + '개 포함</div></div>' +
+          (w.bonus ? '<button class="btn max">완료</button>' : '<button class="btn' + (w.allClaimed ? ' gold' : ' gray cant') + '" data-act="weeklyBonus">' + cost('ic_gem', D.WEEKLY_BONUS.gem) + '</button>') + '</div>';
+        return h;
+      }
       if (UI.missionTab === 'ach') {
         // 받을 수 있는 것 → 진행 중 → 다 끝난 것 순서
         const list = D.ACH.map(G.achState).sort((x, y) => (y.ready - x.ready) || (x.done - y.done));
@@ -868,12 +887,31 @@
     if (!s.runs.length) h += '<p class="note">재소환하면 지난 원정이 여기에 쌓여 비교할 수 있어요.</p>';
     UI.modal({ key: 'records', title: '명예의 전당', body: h, foot: '<button class="btn gray" data-act="profile">돌아가기</button><button class="btn gray" data-act="close">닫기</button>' });
   }
+  // ============================================================ 기능 안내 · NEW 표시
+  const newTag = (k) => (S().newFeat[k] ? '<em class="newtag">NEW</em>' : '');
+  /** 지금 보고 있는 화면의 NEW 표시를 지운다 (다른 화면으로 넘어갈 때) */
+  function clearNew() {
+    const nf = S().newFeat;
+    D.FEATURES.forEach((f) => { if (nf[f.k] && f.tab === UI.tab && (!f.sub || UI.sub[f.tab] === f.sub)) delete nf[f.k]; });
+  }
+  function openFeatures() {
+    const now = G.cleared();
+    let h = '<p class="attsub">무엇이 언제 어디에 열리는지 한눈에</p>';
+    D.FEATURES.forEach((f) => {
+      const open = now >= f.unlock;
+      h += '<div class="row feat' + (open ? '' : ' locked') + '"><div class="rinfo"><div class="rname">' + f.name + newTag(f.k) + '<span class="lv">' + f.where + '</span></div>' +
+        '<div class="rsub">' + (open ? f.desc : lockText(f.unlock)) + '</div></div>' +
+        (open && f.tab ? '<button class="btn gray sm" data-act="goFeat" data-arg="' + f.k + '">가기</button>' : open ? '' : spr('ic_lock', 2)) + '</div>';
+    });
+    UI.modal({ key: 'features', title: '기능 안내', body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' });
+  }
   function openSettings() {
     const render = () => {
       const o = S().opt;
       const sw = (k, label) => '<div class="setrow">' + label + '<button class="switch' + (o[k] ? ' on' : '') + '" data-act="opt" data-arg="' + k + '"></button></div>';
       const vol = (k, sk, label) => '<div class="setrow vol"><span class="vlabel">' + label + '</span><input type="range" min="0" max="100" step="5" value="' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '" data-vol="' + k + '"' + (o[sk] ? '' : ' disabled') + '><span class="vnum">' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '</span><button class="switch' + (o[sk] ? ' on' : '') + '" data-act="opt" data-arg="' + sk + '"></button></div>';
-      return '<div class="setrow">기사 이름 · ' + esc(S().heroName) + '<button class="btn gray sm" data-act="rename">바꾸기</button></div>' +
+      return '<div class="setrow">기능 안내 (언제 무엇이 열리나)<button class="btn gray sm" data-act="features">보기</button></div>' +
+        '<div class="setrow">기사 이름 · ' + esc(S().heroName) + '<button class="btn gray sm" data-act="rename">바꾸기</button></div>' +
         '<div class="setrow">홈 화면에 추가 (앱처럼 하기)<button class="btn gray sm" data-act="install">방법</button></div>' +
         vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') + sw('guide', '초보 안내 (버튼 짚어 주기)') +
         '<div class="setrow" style="border:0;padding-bottom:4px">세이브 데이터</div>' +
@@ -1009,6 +1047,7 @@
       if (r.gold) rw += '<div class="rw">' + ibox('ic_ingot', 40) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>';
       if (r.gem) rw += '<div class="rw">' + ibox('ic_gem', 32) + '<b>' + U.fmt(r.gem) + '</b><span>다이아</span></div>';
       if (r.stone) rw += '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>';
+      if (r.scroll) rw += '<div class="rw">' + ibox('ic_scroll', 32) + '<b>' + U.fmt(r.scroll) + '</b><span>두루마리</span></div>';
       UI.modal({ key: 'dgres', title: def.name + ' 클리어!', silent: true, body: '<div class="rays">' + ibox(def.icon, 48) + '</div><p class="mtext">' + (e.type === 'tower' ? '<b>' + e.lv + '층</b>을 돌파했습니다.' : '<b>Lv.' + e.lv + '</b> 클리어!') + '</p><div class="rewards">' + rw + '</div>',
         foot: '<button class="btn gray" data-act="close">확인</button>' + ((!def.keys || S().dg[e.type].keys > 0) ? '<button class="btn red" data-act="dgEnter" data-arg="' + e.type + '">다음 단계</button>' : '') });
     } else {
@@ -1039,6 +1078,7 @@
   function dotFor(key) {
     const s = S();
     if (!G.unlocked(D.NAV.find((n) => n.key === key).unlock)) return false;
+    if (D.FEATURES.some((f) => f.tab === key && s.newFeat[f.k])) return true;
     switch (key) {
       case 'grow': return s.tp > 0 || rebirthReady() || G.rankReady();
       case 'gear': return D.GEAR_TYPES.some(gearDot) || relicDot();
@@ -1060,7 +1100,7 @@
   }
   function updateDots() {
     D.NAV.forEach((n) => { const el = $('dot-' + n.key); if (el) el.classList.toggle('on', dotFor(n.key)); });
-    $('btn-daily').querySelector('.dot').classList.toggle('on', G.dailyClaimable() || G.achClaimable());
+    $('btn-daily').querySelector('.dot').classList.toggle('on', G.dailyClaimable() || G.achClaimable() || G.weeklyClaimable());
     $('btn-journal').querySelector('.dot').classList.toggle('on', S().journalNew > 0);
     $('btn-attend').querySelector('.dot').classList.toggle('on', G.attendCan());
     $('btn-mail').querySelector('.dot').classList.toggle('on', G.mailCount() > 0 || G.noticeNew());
@@ -1218,10 +1258,10 @@
     nav(arg) {
       const n = D.NAV.find((x) => x.key === arg);
       if (!G.unlocked(n.unlock)) return fail(lockText(n.unlock));
-      if (UI.tab !== arg) { UI.tab = arg; $('panel').scrollTop = 0; const pb = $('panel-body'); pb.classList.remove('swap'); void pb.offsetWidth; pb.classList.add('swap'); }
+      if (UI.tab !== arg) { clearNew(); UI.tab = arg; $('panel').scrollTop = 0; const pb = $('panel-body'); pb.classList.remove('swap'); void pb.offsetWidth; pb.classList.add('swap'); }
       UI.dirty = true; renderNav(); sfx('tab');
     },
-    sub(arg) { const p = arg.split(':'); UI.sub[p[0]] = p[1]; UI.dirty = true; sfx('tab'); },
+    sub(arg) { const p = arg.split(':'); clearNew(); UI.sub[p[0]] = p[1]; UI.dirty = true; sfx('tab'); },
     mult(arg) { S().opt.mult = arg === 'max' ? 'max' : +arg; UI.dirty = true; sfx('tab'); },
     up(k) {
       const n = A.upgradeN(k, S().opt.mult || 1);
@@ -1260,6 +1300,29 @@
     skillUnequip(key) { if (A.skillUnequip(key)) { sfx('cloth'); UI.dirty = true; refreshModal(); } },
     skillUp(key) { if (A.skillLevelUp(key)) { sfx('confirm'); UI.toast(D.SKILLS[key].name + ' Lv.' + S().skills.lv[key], 'good'); UI.dirty = true; refreshModal(); } else fail('같은 스킬이 더 필요합니다'); },
     synergy() { openSynergy(); },
+    skillScroll(key) {
+      const sk = S().skills;
+      if (sk.n[key] >= D.skillNeed(sk.lv[key])) { fail('재료가 다 찼어요. 레벨업 하세요'); return false; }
+      if (!A.skillScroll(key)) { fail('두루마리가 부족합니다 (던전 › 마법 서고)'); return false; }
+      sfx('upgrade'); UI.dirty = true; refreshModal(); return true;
+    },
+    weeklyClaim(k) {
+      const r = A.claimWeekly(k);
+      if (!r) return fail('아직 목표에 닿지 않았어요');
+      sfx('reward'); bump('cur-gem'); UI.toast('주간 미션 완료 · 다이아 +' + r.gem + (r.scroll ? ' · 두루마리 +' + r.scroll : ''), 'good'); refreshModal(); updateDots();
+    },
+    weeklyBonus() {
+      const r = A.claimWeeklyBonus();
+      if (!r) return fail('주간 미션을 모두 완료해야 해요');
+      sfx('jackpot'); bump('cur-gem'); UI.toast('주간 보너스 · 다이아 +' + r.gem + ' · 유물 조각 +' + D.WEEKLY_BONUS.relic, 'good'); refreshModal(); updateDots();
+    },
+    features() { openFeatures(); },
+    goFeat(k) {
+      const f = D.FEATURES.find((x) => x.k === k);
+      if (!f || !f.tab) return;
+      if (!G.unlocked(D.NAV.find((n) => n.key === f.tab).unlock)) return fail(lockText(D.NAV.find((n) => n.key === f.tab).unlock));
+      UI.closeModal(true); UI.tab = f.tab; if (f.sub) UI.sub[f.tab] = f.sub; $('panel').scrollTop = 0; UI.dirty = true; renderNav(); sfx('tab');
+    },
     nick(k) { if (!G.nickOwned(k)) return fail('업적 ' + D.NICK_TIER + '단계를 받으면 얻어요'); A.nickSet(k); sfx('equip'); UI.dirty = true; refreshModal(); },
     offlineX2() { if (UI.offlineClaim) UI.offlineClaim(true); },
     allyDeploy(key) { if (A.allyDeploy(key)) { B.syncAllies(); sfx('equip'); UI.toast(D.ALLIES[key].name + ' 출전!', 'good'); UI.dirty = true; refreshModal(); setTimeout(() => G.emit('say', key, D.ALLIES[key].talk.hi), 250); } else fail(G.allySlotsOpen() ? '빈 자리가 없습니다. 먼저 동료를 쉬게 하세요' : lockText(D.ALLY_SLOT_UNLOCK[0])); },
@@ -1288,7 +1351,7 @@
       if (st.lv <= 0) return fail('먼저 한 번 클리어해야 소탕할 수 있습니다');
       const r = B.sweep(k);
       if (!r) return fail('오늘의 입장 횟수를 모두 사용했습니다');
-      sfx('reward'); UI.toast('소탕 완료 · ' + (r.gold ? '골드 +' + U.fmt(r.gold) : '강화석 +' + U.fmt(r.stone)), 'good'); UI.dirty = true;
+      sfx('reward'); UI.toast('소탕 완료 · ' + (r.gold ? '골드 +' + U.fmt(r.gold) : r.scroll ? '두루마리 +' + r.scroll : '강화석 +' + U.fmt(r.stone)), 'good'); UI.dirty = true;
     },
     summon(arg) {
       const p = arg.split(':'), n = +p[1];
@@ -1680,7 +1743,7 @@
       D.NAV.forEach((n) => { if (n.unlock > lastCleared && n.unlock <= now) UI.toast('새 메뉴 해금 · ' + n.name, 'good'); });
       D.SKILL_SLOT_UNLOCK.forEach((u, i) => { if (i > 0 && u > lastCleared && u <= now) UI.toast('스킬 슬롯 ' + (i + 1) + ' 해금', 'good'); });
       D.ALLY_SLOT_UNLOCK.forEach((u, i) => { if (i > 0 && u > lastCleared && u <= now) UI.toast('동료 출전 슬롯 ' + (i + 1) + ' 해금', 'good'); });
-      D.DUNGEON_ORDER.forEach((k) => { const u = D.DUNGEONS[k].unlock; if (u > lastCleared && u <= now) UI.toast('던전 해금 · ' + D.DUNGEONS[k].name, 'good'); });
+      D.FEATURES.forEach((f) => { if (f.unlock > lastCleared && f.unlock <= now) { S().newFeat[f.k] = 1; UI.toast('새 기능 · ' + f.name + ' (' + f.where + ')', 'good'); } });
       lastCleared = now;
       UI.dirty = true;
     });

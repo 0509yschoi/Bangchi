@@ -17,6 +17,9 @@
       stage: 1, maxStage: 1, autoBoss: true,
       rb: { n: 0, pts: 0, best: 1 },
       hq: {},
+      scroll: 0,
+      weekly: { wk: '', c: {}, claimed: {}, bonus: false },
+      newFeat: {},
       nick: '',
       att: { n: 0, last: '' },
       ach: {},
@@ -34,7 +37,7 @@
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true, preset: 0, presets: [null, null, null] },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
       summon: { gear: 0, skill: 0, ally: 0 },
-      dg: { gold: { lv: 0, keys: 2 }, stone: { lv: 0, keys: 2 }, tower: { lv: 0, keys: 0 }, trial: { lv: 0, keys: 0 }, raid: { lv: 0, keys: 3 }, rush: { lv: 0, keys: 2 } },
+      dg: { gold: { lv: 0, keys: 2 }, stone: { lv: 0, keys: 2 }, tower: { lv: 0, keys: 0 }, trial: { lv: 0, keys: 0 }, raid: { lv: 0, keys: 3 }, rush: { lv: 0, keys: 2 }, tome: { lv: 0, keys: 2 } },
       rush: { wk: '', best: 0, got: 0 },               // 주간 보스 러시: 이번 주 최고 처치 수 · 받은 단계
       raid: { wk: '', total: 0, best: 0, got: 0 },    // 주간 토벌: 이번 주 누적 점수 · 최고 점수 · 받은 단계
       rank: 0,                                      // 승급 단계 (칭호)
@@ -266,7 +269,22 @@
     S.cnt[k] = (S.cnt[k] || 0) + n;
     const dk = k === 'dg_enter' ? 'dungeon' : k;
     S.daily.c[dk] = (S.daily.c[dk] || 0) + n;
+    G.weekTick();
+    S.weekly.c[dk] = (S.weekly.c[dk] || 0) + n;
   };
+  // ------------------------------------------------------------ 주간 미션
+  G.weekTick = function () { const w = G.S.weekly, k = G.weekOf(); if (w.wk !== k) { w.wk = k; w.c = {}; w.claimed = {}; w.bonus = false; } };
+  G.weeklyState = function () {
+    const S = G.S; G.weekTick();
+    let all = true;
+    const list = D.WEEKLY.map((m) => {
+      const cur = Math.min(m.n, m.get ? m.get(S) : (S.weekly.c[m.k] || 0)), done = cur >= m.n, claimed = !!S.weekly.claimed[m.k];
+      if (!claimed) all = false;
+      return { m, cur, done, claimed };
+    });
+    return { list, allClaimed: all, bonus: S.weekly.bonus };
+  };
+  G.weeklyClaimable = function () { const st = G.weeklyState(); return st.list.some((x) => x.done && !x.claimed) || (st.allClaimed && !st.bonus); };
   G.addExp = function (amount) {
     const S = G.S;
     S.exp += amount;
@@ -282,6 +300,7 @@
     const S = G.S;
     if (r.gold) { S.gold += r.gold; S.rec.gold += r.gold; }
     if (r.gem) S.gem += r.gem;
+    if (r.scroll) S.scroll += r.scroll;
     if (r.stone) S.stone += r.stone;
     if (r.exp) G.addExp(r.exp);
   };
@@ -446,6 +465,26 @@
     return b.n;
   };
   /** 재소환: 스테이지 · 골드 · 능력치 강화만 처음으로. 레벨 · 특성 · 장비 · 스킬 · 동료 · 다이아 · 던전은 그대로 */
+  A.claimWeekly = function (k) {
+    const st = G.weeklyState(), x = st.list.find((y) => y.m.k === k);
+    if (!x || !x.done || x.claimed) return null;
+    G.S.weekly.claimed[k] = 1; G.gain(x.m.r);
+    return x.m.r;
+  };
+  A.claimWeeklyBonus = function () {
+    const st = G.weeklyState();
+    if (!st.allClaimed || st.bonus) return null;
+    G.S.weekly.bonus = true; G.gain({ gem: D.WEEKLY_BONUS.gem });
+    return { gem: D.WEEKLY_BONUS.gem, relic: G.dropRelic(D.WEEKLY_BONUS.relic) };
+  };
+  /** 스킬 두루마리: 레벨업 재료 1개를 대신한다 */
+  D.scrollCost = (key) => D.SCROLL_COST[D.SKILLS[key].grade];
+  A.skillScroll = function (key) {
+    const S = G.S, sk = S.skills, lv = sk.lv[key];
+    if (!lv || lv >= D.SKILL_MAX_LV || sk.n[key] >= D.skillNeed(lv) || S.scroll < D.scrollCost(key)) return false;
+    S.scroll -= D.scrollCost(key); sk.n[key] = (sk.n[key] || 0) + 1;
+    return true;
+  };
   /** 원정대 본부 시설 강화 */
   /** 세트 등급: 장착한 세 부위 중 가장 낮은 등급 (하나라도 비면 -1) */
   G.setGrade = () => D.GEAR_TYPES.reduce((m, t) => { const e = G.S.gear[t].eq; return Math.min(m, e >= 0 ? D.gearGrade(e) : -1); }, 9);
@@ -802,6 +841,7 @@
     const S = G.S, st = G.dailyState();
     if (!st.allClaimed || S.daily.bonus) return 0;
     S.daily.bonus = true;
+    G.count('dailyBonus');
     S.gem += D.DAILY_BONUS;
     return D.DAILY_BONUS;
   };

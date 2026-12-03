@@ -291,6 +291,9 @@
     } else if (type === 'raid') {
       B.dg.total = 1; B.dg.dmg = 0; B.dg.unit = D.monHp(S.maxStage);
       spawnBoss(G.raidBoss(), S.maxStage, 1e7, 1.6, '거대 ' + D.MOBS[G.raidBoss()].name, 2.2);
+    } else if (type === 'tome') {
+      B.dg.total = 1;
+      spawnBoss('big_zombie_dark', B.dg.stage, 26, 2.2, '서고의 사서', 1.45);
     } else if (type === 'rush') {
       B.dg.total = 1e9; B.dg.n = 0;
       rushNext();

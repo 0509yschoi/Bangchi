@@ -449,6 +449,7 @@
   D.HQ_UNLOCK = 30; D.HQ_MAX = 50; D.HQ_Q = 1.45;
   D.hqCost = (k, lv) => Math.ceil(D.HQ[k].cost * Math.pow(D.HQ_Q, lv) / 1000) * 1000;
   D.NOTICES = [
+    { id: 14, title: '주간 미션 · 마법 서고 · 기능 안내', body: '미션 창에 한 주짜리 주간 미션이 생겼습니다.\n던전 탭의 마법 서고(2-20 클리어 후)에서 스킬 두루마리를 얻어 원하는 스킬을 올리세요.\n설정 › 기능 안내에서 무엇이 언제 어디에 열리는지 볼 수 있어요.' },
     { id: 13, title: '별명 · 동료 시너지 · 방치 보상 2배', body: '업적을 3단계까지 받으면 별명을 얻습니다. 프로필에서 하나를 달면 작은 보너스!\n짝이 맞는 동료를 함께 출전시키면 시너지가 발동합니다(동료 탭).\n돌아왔을 때 다이아 100으로 방치 보상을 2배로 받을 수 있어요.' },
     { id: 12, title: '장비 세트 효과', body: '무기 · 방어구 · 장신구를 같은 등급 이상으로 맞춰 장착하면 공격력 · 체력이 오릅니다.\n장비 탭에서 지금 세트 등급을 확인하세요.' },
     { id: 11, title: '보스 러시', body: '던전 탭에 주간 도전 보스 러시가 열렸습니다(스테이지 3-10 클리어 후).\n60초 안에 점점 강해지는 보스를 연달아 쓰러뜨리고, 이번 주 최고 기록 단계마다 다이아와 강화석을 받으세요.' },
@@ -528,7 +529,13 @@
       desc: '층마다 기다리는 수호자를 쓰러뜨리세요. 첫 클리어 보상으로 다이아를 얻습니다.', rewardIcon: 'ic_gem',
       stageOf: (lv) => lv * 5 + 15,
     },
+    tome: {
+      name: '마법 서고', icon: 'ic_book', unlock: 40, keys: 2, time: 30, theme: 6,
+      desc: '서고를 지키는 사서를 쓰러뜨리고 스킬 두루마리를 얻으세요. 두루마리는 원하는 스킬의 레벨업 재료가 됩니다.', rewardIcon: 'ic_scroll',
+      stageOf: (lv) => lv * 6 + 30,
+    },
   };
+  D.SCROLL_COST = [1, 1, 2, 3, 5, 8];           // 스킬 등급별: 레벨업 재료 1개를 대신하는 데 드는 두루마리
   // 주간 거대 보스 토벌: 45초 동안 준 피해가 점수. 점수는 '지금 최고 스테이지 몬스터 체력' 몇 마리분인지로 잰다
   D.DUNGEONS.raid = { name: '거대 보스 토벌', icon: 'big_demon_frost_idle_f0', unlock: 30, keys: 3, time: 45, theme: 6, desc: '', rewardIcon: 'ic_gem', stageOf: () => G.S.maxStage };
   D.RAID_TIERS = [60, 150, 300, 600, 1000, 1600, 2500];
@@ -553,13 +560,14 @@
   ];
   D.RANK_MUL = 1.3;                              // (고정 배율은 그대로 — 체감이 줄지 않게)
   D.RANK_GEM = 300;
-  D.DUNGEON_ORDER = ['gold', 'stone', 'tower'];
+  D.DUNGEON_ORDER = ['gold', 'stone', 'tome', 'tower'];
   D.dungeonReward = function (type, lv) {
     if (type === 'trial') return { gem: D.RANK_GEM };
     if (type === 'raid' || type === 'rush') return {};
     const ev = G.event();
     if (type === 'gold') return { gold: D.monGold(lv * 6 + 12) * 350 * (ev.goldDg || 1) };
     if (type === 'stone') return { stone: (30 + lv * 15) * (ev.stone || 1) };
+    if (type === 'tome') return { scroll: 2 + Math.floor(lv / 3) };
     return { gem: lv % 5 === 0 ? 400 : 150, stone: 10 + lv * 2 };
   };
   D.TOWER_BOSSES = ['big_zombie', 'ogre', 'big_demon', 'ogre_frost', 'big_zombie_dark', 'ogre_red', 'big_demon_void', 'ogre_gold', 'big_demon_frost'];
@@ -617,6 +625,36 @@
     { k: 'bless', n: 50, r: 100, text: '여신의 손길 50회 (전투 화면 터치)' },
   ];
   D.DAILY_BONUS = 300;
+  // 주간 미션: 월요일에 초기화. get이 있으면 그 값으로, 없으면 이번 주 누적 횟수로 잰다
+  D.WEEKLY = [
+    { k: 'kills', n: 5000, r: { gem: 200 }, text: '몬스터 5,000마리 처치' },
+    { k: 'boss', n: 80, r: { gem: 200 }, text: '보스 80회 처치' },
+    { k: 'upgrade', n: 1000, r: { gem: 150 }, text: '능력치 강화 1,000회' },
+    { k: 'summon', n: 110, r: { gem: 200 }, text: '소환 110회' },
+    { k: 'dungeon', n: 20, r: { gem: 200, scroll: 3 }, text: '던전 20회 입장' },
+    { k: 'dailyBonus', n: 5, r: { gem: 300 }, text: '일일 미션 전부 완료 5일' },
+    { k: 'rush', n: 8, r: { gem: 200, scroll: 3 }, text: '보스 러시 8마리 기록', get: (S) => { G.rushWeek(); return S.rush.best; } },
+    { k: 'raid', n: 3, r: { gem: 200, scroll: 3 }, text: '거대 보스 토벌 3단계', get: (S) => { G.raidWeek(); return S.raid.got; } },
+  ];
+  D.WEEKLY_BONUS = { gem: 500, relic: 5 };
+  // 기능 안내: 언제 무엇이 어디에 열리는지 (설정 › 기능 안내, 새로 열리면 NEW 표시)
+  D.FEATURES = [
+    { k: 'weekly', unlock: 0, name: '주간 미션', where: '미션 › 주간', desc: '한 주짜리 큰 목표. 다이아 · 두루마리 · 유물 조각' },
+    { k: 'set', unlock: 0, name: '장비 세트 효과', where: '장비', tab: 'gear', desc: '세 부위 등급을 맞추면 공격력 · 체력 증가' },
+    { k: 'nick', unlock: 0, name: '별명', where: '프로필', desc: '업적 3단계에서 획득. 하나를 달면 보너스' },
+    { k: 'autoGear', unlock: 10, name: '자동 합성 · 장착', where: '장비', tab: 'gear', desc: '장비를 알아서 합성하고 더 좋은 것을 장착' },
+    { k: 'syn', unlock: 30, name: '동료 시너지', where: '동료', tab: 'ally', desc: '짝이 맞는 동료를 함께 출전시키면 발동' },
+    { k: 'gold', unlock: 15, name: '황금 던전', where: '던전', tab: 'dungeon', desc: '황금 미믹을 잡고 골드 획득' },
+    { k: 'stone', unlock: 20, name: '강화석 광산', where: '던전', tab: 'dungeon', desc: '장비 강화에 쓰는 강화석 획득' },
+    { k: 'rune', unlock: 20, name: '룬 각인', where: '장비', tab: 'gear', desc: '다이아로 장비 부위마다 추가 옵션' },
+    { k: 'autoUp', unlock: 20, name: '자동 강화', where: '성장 › 능력치', tab: 'grow', sub: 'up', desc: '골드가 모이면 능력치를 알아서 강화' },
+    { k: 'tower', unlock: 25, name: '시련의 탑', where: '던전', tab: 'dungeon', desc: '층마다 다이아와 유물 조각' },
+    { k: 'hq', unlock: 30, name: '원정대 본부', where: '성장 › 본부', tab: 'grow', sub: 'hq', desc: '골드로 시설을 키워 영구 보너스. 재소환해도 유지' },
+    { k: 'raid', unlock: 30, name: '거대 보스 토벌', where: '던전', tab: 'dungeon', desc: '주간 누적 점수로 다이아 · 유물 조각' },
+    { k: 'tome', unlock: 40, name: '마법 서고', where: '던전', tab: 'dungeon', desc: '원하는 스킬을 올리는 두루마리 획득' },
+    { k: 'rush', unlock: 50, name: '보스 러시', where: '던전', tab: 'dungeon', desc: '보스를 연달아 처치하는 주간 도전' },
+    { k: 'rb', unlock: 60, name: '재소환', where: '성장 › 재소환', tab: 'grow', sub: 'rb', desc: '처음부터 다시 걷고 여신의 축복을 받기' },
+  ];
 
   D.NAV = [
     { key: 'grow', name: '성장', icon: 'ic_nav_hero', unlock: 0 },
