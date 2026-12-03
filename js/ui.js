@@ -1413,7 +1413,7 @@
       const a = D.ACH.find((x) => x.k === k), r = A.claimAch(k);
       if (!r) return fail('아직 목표에 닿지 않았어요');
       sfx('achieve'); bump('cur-gem'); UI.toast('업적 달성 · ' + a.name + ' · 다이아 +' + U.comma(r), 'good');
-      if (S().ach[k] === D.NICK_TIER) { UI.toast('별명 획득 · ' + D.NICK[k].name + ', 'good'); if (!S().nick) A.nickSet(k); }
+      if (S().ach[k] === D.NICK_TIER) { UI.toast('별명 획득 · ' + D.NICK[k].name, 'good'); if (!S().nick) A.nickSet(k); }
       refreshModal(); updateDots(); B.react('quest');
     },
     shopBuy(k) {
