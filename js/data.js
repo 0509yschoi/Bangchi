@@ -298,6 +298,21 @@
     orc_shaman_holy: { name: '정원 사제', hp: 0.9, atk: 1.3, spd: 36, ranged: 'sting' },
     big_demon_holy: { name: '정원 수호자', big: true },
     big_zombie_bloom: { name: '꽃잠 거인', big: true },
+    // 챕터 11 · 12 전용
+    skelet_ember: { name: '불씨 해골', hp: 1.1, atk: 1.2, spd: 40 },
+    chort_star: { name: '별똥 악마', hp: 1.2, atk: 1.3, spd: 46 },
+    muddy_star: { name: '유성 진흙', hp: 1.5, atk: 0.9, spd: 30 },
+    orc_ember: { name: '모래불 전사', hp: 1.3, atk: 1.2, spd: 38 },
+    necro_star: { name: '별 점쟁이', hp: 0.9, atk: 1.4, spd: 34, ranged: 'dart' },
+    ogre_ember: { name: '유성 골렘', big: true },
+    big_demon_star: { name: '밤하늘 마왕', big: true },
+    tiny_zombie_sky: { name: '구름 꼬마', hp: 0.9, atk: 1, spd: 48 },
+    wogol_sky: { name: '바람 워골', hp: 1.2, atk: 1.1, spd: 44 },
+    zombie_cloud: { name: '안개 좀비', hp: 1.4, atk: 1, spd: 32 },
+    chort_sky: { name: '하늘 악마', hp: 1.2, atk: 1.3, spd: 46 },
+    necro_cloud: { name: '구름 사제', hp: 0.9, atk: 1.4, spd: 34, ranged: 'dart' },
+    big_zombie_sky: { name: '구름 거인', big: true },
+    ogre_sky: { name: '하늘지기 오우거', big: true },
   };
 
   // theme: 야외 배경 번호 (render.js 의 SCENES)
@@ -314,6 +329,8 @@
     // 엔딩 뒤의 길
     { name: '별빛 설원', theme: 8, mobs: ['skelet_star', 'wogol_snow', 'imp_frost', 'masked_orc_frost', 'orc_shaman_star'], boss: 'big_zombie_star', boss2: 'ogre_star' },
     { name: '여신의 정원', theme: 9, mobs: ['goblin_bloom', 'imp_gold', 'swampy_gold', 'masked_orc_holy', 'orc_shaman_holy'], boss: 'big_demon_holy', boss2: 'big_zombie_bloom' },
+    { name: '유성 사막', theme: 10, mobs: ['skelet_ember', 'chort_star', 'muddy_star', 'orc_ember', 'necro_star'], boss: 'ogre_ember', boss2: 'big_demon_star' },
+    { name: '하늘 끝 마을', theme: 11, mobs: ['tiny_zombie_sky', 'wogol_sky', 'zombie_cloud', 'chort_sky', 'necro_cloud'], boss: 'big_zombie_sky', boss2: 'ogre_sky' },
   ];
   D.STAGES_PER_CHAPTER = 20;
   D.KILLS_PER_STAGE = 10;
@@ -377,6 +394,8 @@
     [['hero', '사막 끝에 여신님 신전이 있대!'], ['goddess', '…용사들아, 정말 미안해. 깜빡했어.'], ['hero', '여, 여신님 목소리다!!'], ['goddess', '조금만 더 와 줘. 이번엔 꼭 지켜볼게.']],
     [['hero', '신전 너머에도 길이 있었네. 밤하늘에 별이 가득해.'], ['goddess', '보고 있어. 이번엔 진짜로.'], ['wizzard_f', '흥, 눈밭은 내 구역이야. 따라오기나 해.'], ['boss', '여신의 눈길이 닿지 않던 곳에 잘도 왔구나.']],
     [['hero', '여기가… 여신님의 정원?'], ['goddess', '어서 와. 내가 가꾸다가 깜빡한 정원이야.'], ['lizard_m', '…먹어도 되는 꽃인가.'], ['goddess', '가르, 그건 안 돼! …후후, 끝까지 와 줘서 고마워.']],
+    [['hero', '정원 밖은 또 사막이야. 그런데 하늘에서 별이 떨어져!'], ['wizzard_m', '에잉, 유성이구먼. 소원이나 빌어 두거라.'], ['hero', '여신님이 다시는 깜빡하지 않게 해 주세요.'], ['goddess', '…다 들려. 안 깜빡해!']],
+    [['hero', '구름 위에 마을이 있어. 우리 마을이랑 닮았네.'], ['goddess', '너희가 떠나온 곳이 그리울까 봐, 똑같이 지어 봤어.'], ['elf_f', '여신님, 저희 집도 있어요?!'], ['goddess', '물론이지. 자, 마지막 문지기만 넘으면 돼.']],
   ];
   // 엔딩: 황금 사막 보스를 처음 쓰러뜨렸을 때
   D.ENDING = [
@@ -470,6 +489,7 @@
   D.HQ_UNLOCK = 30; D.HQ_MAX = 50; D.HQ_Q = 1.45;
   D.hqCost = (k, lv) => Math.ceil(D.HQ[k].cost * Math.pow(D.HQ_Q, lv) / 1000) * 1000;
   D.NOTICES = [
+    { id: 17, title: '새 지역 · 몬스터 도감 · 의뢰 목록', body: '여신의 정원 너머에 유성 사막(챕터 11)과 하늘 끝 마을(챕터 12)이 열렸습니다.\n일지에 만난 몬스터를 모아 보는 도감이 생겼어요.\n미션 창의 의뢰 탭에서 다음 의뢰와 보상을 미리 볼 수 있습니다.' },
     { id: 16, title: '새 지역 · 새 아이콘', body: '황금 사막 너머에 별빛 설원(챕터 9)과 여신의 정원(챕터 10)이 열렸습니다.\n스킬 두루마리와 본부 시설 아이콘을 새로 그렸어요.' },
     { id: 15, title: '외형 · 탑 연속 등반', body: '동료가 Lv.10이 되면 다른 색 옷을 입힐 수 있어요(동료 정보).\n프로필에서 가진 무기 중 마음에 드는 모양을 골라 들 수 있습니다.\n시련의 탑에 연속 등반이 생겼습니다. 막힐 때까지 알아서 올라갑니다.' },
     { id: 14, title: '주간 미션 · 마법 서고 · 기능 안내', body: '미션 창에 한 주짜리 주간 미션이 생겼습니다.\n던전 탭의 마법 서고(2-20 클리어 후)에서 스킬 두루마리를 얻어 원하는 스킬을 올리세요.\n설정 › 기능 안내에서 무엇이 언제 어디에 열리는지 볼 수 있어요.' },

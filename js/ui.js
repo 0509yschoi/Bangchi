@@ -815,9 +815,11 @@
     if (tab) UI.missionTab = tab;
     const render = () => {
       const st = G.dailyState();
-      let h = '<div class="tabs mtabs"><button class="tab' + ((UI.missionTab !== 'ach' && UI.missionTab !== 'week') ? ' on' : '') + '" data-act="missionTab" data-arg="daily">일일<i class="dot' + (G.dailyClaimable() ? ' on' : '') + '"></i></button>' +
+      let h = '<div class="tabs mtabs"><button class="tab' + ((UI.missionTab !== 'ach' && UI.missionTab !== 'week' && UI.missionTab !== 'quest') ? ' on' : '') + '" data-act="missionTab" data-arg="daily">일일<i class="dot' + (G.dailyClaimable() ? ' on' : '') + '"></i></button>' +
         '<button class="tab' + (UI.missionTab === 'week' ? ' on' : '') + '" data-act="missionTab" data-arg="week">주간<i class="dot' + (G.weeklyClaimable() ? ' on' : '') + '"></i></button>' +
-        '<button class="tab' + (UI.missionTab === 'ach' ? ' on' : '') + '" data-act="missionTab" data-arg="ach">업적<i class="dot' + (G.achClaimable() ? ' on' : '') + '"></i></button></div>';
+        '<button class="tab' + (UI.missionTab === 'ach' ? ' on' : '') + '" data-act="missionTab" data-arg="ach">업적<i class="dot' + (G.achClaimable() ? ' on' : '') + '"></i></button>' +
+        '<button class="tab' + (UI.missionTab === 'quest' ? ' on' : '') + '" data-act="missionTab" data-arg="quest">의뢰<i class="dot' + (G.questState().done ? ' on' : '') + '"></i></button></div>';
+      if (UI.missionTab === 'quest') return h + questListHtml();
       if (UI.missionTab === 'week') {
         const w = G.weeklyState();
         h += '<p class="attsub">매주 월요일에 새로 시작합니다</p>';
@@ -997,13 +999,44 @@
     UI.namingFirst = !!first;
     setTimeout(() => { const el = $('name-input'); if (el && !first) { el.focus(); el.select(); } }, 50);
   };
+  /** 몬스터 도감: 챕터별로 만난 몬스터와 처치 수. 예전 저장은 지나온 스테이지로 만난 것을 채운다 */
+  function dexHtml() {
+    const s = S(), dex = s.dex || {}, top = s.maxStage, per = D.STAGES_PER_CHAPTER, N = D.CHAPTERS.length;
+    const met = (ci, at) => top > ci * per + at;                      // 그 챕터의 at번째 스테이지에 닿았는가
+    let total = 0, found = 0, h = '';
+    D.CHAPTERS.forEach((ch, ci) => {
+      const list = ch.mobs.map((k, i) => [k, met(ci, i < 3 ? 0 : i === 3 ? 7 : 13)])
+        .concat([[ch.boss, top > (ci + 1) * per], [ch.boss2, top > (ci + 1 + N) * per]]);
+      let cells = '', n = 0;
+      list.forEach(([k, seen]) => {
+        const kills = dex[k] || 0, on = seen || kills > 0, big = D.MOBS[k].big;
+        total++; if (on) { found++; n++; }
+        cells += '<div class="dexc' + (on ? '' : ' no') + (big ? ' big' : '') + '">' + ibox(k + '_idle_f0', 48) + '<b>' + (on ? D.MOBS[k].name : '???') + '</b><span>' + (on ? (kills ? '처치 ' + U.fmt(kills) : big ? '보스' : '만남') : big ? '보스' : '미발견') + '</span></div>';
+      });
+      h += '<div class="dexhead"><b>' + (ci + 1) + '장 · ' + ch.name + '</b><span>' + n + ' / ' + list.length + '</span></div><div class="dexgrid">' + cells + '</div>';
+    });
+    return '<p class="attsub">만난 몬스터 <b>' + found + '</b> / ' + total + ' · 두 번째 보스는 다음 바퀴에서 만납니다</p>' + h;
+  }
+  /** 의뢰 목록: 지금 의뢰와 다음 의뢰들 */
+  function questListHtml() {
+    const st = G.questState(), idx = S().quest.idx;
+    let h = '<p class="attsub">의뢰는 순서대로 하나씩 진행됩니다</p>';
+    h += '<div class="row mission qnow"><div class="rinfo"><div class="rname">' + st.q.text + '<span class="lv">진행 중</span></div>' + prog(Math.min(st.cur, st.need), st.need, U.fmt(Math.min(st.cur, st.need)) + '/' + U.fmt(st.need)) + '</div>' +
+      '<button class="btn' + (st.done ? ' gold' : ' gray') + '" data-act="questGo">' + (st.done ? cost('ic_gem', st.q.r) : '<small>바로 가기</small>' + cost('ic_gem', st.q.r)) + '</button></div>';
+    for (let i = 1; i <= 6; i++) {
+      const q = D.guideAt(idx + i);
+      h += '<div class="row mission qnext"><div class="rinfo"><div class="rname"><span class="qno">' + i + '</span>' + q.text + '</div></div><span class="qrw">' + cost('ic_gem', q.r) + '</span></div>';
+    }
+    return h;
+  }
   function openJournal(tab) {
     const s = S();
     if (tab) UI.journalTab = tab;
     s.journalNew = 0;
     updateDots();
     const list = s.journal;
-    const tabs = '<div class="tabs mtabs"><button class="tab' + (UI.journalTab !== 'story' ? ' on' : '') + '" data-act="journalTab" data-arg="letters">편지</button><button class="tab' + (UI.journalTab === 'story' ? ' on' : '') + '" data-act="journalTab" data-arg="story">이야기</button></div>';
+    const tabs = '<div class="tabs mtabs"><button class="tab' + (UI.journalTab !== 'story' && UI.journalTab !== 'dex' ? ' on' : '') + '" data-act="journalTab" data-arg="letters">편지</button><button class="tab' + (UI.journalTab === 'story' ? ' on' : '') + '" data-act="journalTab" data-arg="story">이야기</button><button class="tab' + (UI.journalTab === 'dex' ? ' on' : '') + '" data-act="journalTab" data-arg="dex">도감</button></div>';
+    if (UI.journalTab === 'dex') { UI.modal({ key: 'journal', title: '방치 일지 · 도감', body: tabs + dexHtml(), silent: true }); return; }
     if (UI.journalTab === 'story') {
       // 지나온 지역(최고 스테이지 기준)과 이미 본 이야기는 다시 볼 수 있다
       const reached = Math.min(7, Math.floor((s.maxStage - 1) / D.STAGES_PER_CHAPTER));
@@ -1400,10 +1433,17 @@
       showSummon(p[0], res);
     },
     rates(k) { openRates(k); },
+    questGo() {
+      const st = G.questState();
+      if (st.done) { ACT.quest(); refreshModal(); return; }
+      if (!st.q.go && !st.q.act) { UI.toast('전투를 계속하면 채워집니다'); return; }
+      UI.closeModal(true); ACT.quest();
+    },
     quest() {
       const st = G.questState();
       if (st.done) { const r = A.claimQuest(); sfx('reward'); UI.toast('의뢰 완료! 다이아 +' + r, 'good'); bump('cur-gem'); UI.dirty = true; B.react('quest'); } else if (st.q.act === 'weekly') openDaily('week');
       else if (st.q.go && G.unlocked(D.NAV.find((n) => n.key === st.q.go).unlock)) { if (st.q.sub) UI.sub[st.q.go] = st.q.sub; ACT.nav(st.q.go); }
+      else if (!st.q.go && !UI.modalKey) openDaily('quest');
     },
     daily() { openDaily(); },
     dailyClaim(k) { const r = A.claimDaily(k); if (r) { sfx('reward'); bump('cur-gem'); refreshModal(); UI.dirty = true; } else fail('아직 완료하지 않았습니다'); },

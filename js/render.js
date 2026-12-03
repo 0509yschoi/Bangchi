@@ -36,6 +36,9 @@
   // 엔딩 뒤 지역: 별빛 설원(눈 + 밤하늘) · 여신의 정원(벚꽃 + 새벽빛)
   SCENES[8] = Object.assign({}, SCENES[4], { sky: ['#0d1238', '#1d2a66', '#4a5aa8'], orb: ['#fdf6d8', 0.3, 21, 6], moon: true, stars: true, cloud: '#55629f', farTint: 'rgba(40,50,130,0.62)', tint: ['source-atop', 'rgba(34,44,150,0.38)'], shadow: '15,20,60' });
   SCENES[9] = Object.assign({}, SCENES[7], { sky: ['#3a2a78', '#c86aa8', '#ffd9a0'], orb: ['#fff4c0', 0.5, 9, 10], cloud: '#ffc9d8', far: 'b', farTint: 'rgba(110,60,120,0.4)', forest: 0.5, houses: 0, mote: 'firefly', tint: ['source-atop', 'rgba(255,170,120,0.14)'], shadow: '80,50,70' });
+  // 유성 사막(사막 + 밤하늘) · 하늘 끝 마을(첫 마을 + 구름 위 새벽)
+  SCENES[10] = Object.assign({}, SCENES[3], { sky: ['#1a1040', '#4a2a78', '#c8683a'], orb: ['#ffe9c0', 0.26, 20, 6], moon: true, stars: true, cloud: '#6a4a90', farTint: 'rgba(70,30,90,0.55)', mote: 'ember', tint: ['source-atop', 'rgba(90,40,130,0.34)'], shadow: '40,20,60' });
+  SCENES[11] = Object.assign({}, SCENES[0], { sky: ['#6fb8ff', '#bfe6ff', '#fff3c8'], orb: ['#fffbe0', 0.5, 24, 12], cloud: '#ffffff', farTint: 'rgba(255,255,255,0.35)', houses: 0.22, forest: 0, mote: 'petal', tint: ['source-atop', 'rgba(255,240,190,0.12)'], shadow: '70,90,120' });
   // 어두운 판타지 톤: 배경(하늘 · 지면 · 소품)만 어둡게 눌러 캐릭터와 이펙트가 도드라지게 한다
   const DARK = 'rgba(16,12,26,0.42)', DARK_SKY = '#120e1e', DARK_SKY_K = 0.45;
   function darken(c, w, h, a) {

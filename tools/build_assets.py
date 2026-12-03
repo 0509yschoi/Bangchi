@@ -228,6 +228,21 @@ VARIANTS = {
     'orc_shaman_holy': ('orc_shaman', set_hue(48, 0.9, 0.32, 1.25)),
     'big_demon_holy': ('big_demon', set_hue(48, 0.75, 0.32, 1.22)),
     'big_zombie_bloom': ('big_zombie', set_hue(325, 1.0, 0.4, 1.12)),
+    # 챕터 11 유성 사막 · 챕터 12 하늘 끝 마을 전용
+    'skelet_ember':   ('skelet', set_hue(18, 1.2, 0.5, 1.08)),
+    'chort_star':     ('chort', set_hue(248, 1.1, 0.45, 1.15)),
+    'muddy_star':     ('muddy', set_hue(282, 1.1, 0.45, 1.15)),
+    'orc_ember':      ('orc_warrior', set_hue(10, 1.2, 0.45, 1.1)),
+    'necro_star':     ('necromancer', set_hue(205, 1.1, 0.45, 1.15)),
+    'ogre_ember':     ('ogre', set_hue(16, 1.35, 0.5, 1.12)),
+    'big_demon_star': ('big_demon', set_hue(250, 1.1, 0.45, 1.12)),
+    'tiny_zombie_sky': ('tiny_zombie', set_hue(192, 0.9, 0.4, 1.3)),
+    'wogol_sky':      ('wogol', set_hue(210, 0.8, 0.35, 1.3)),
+    'zombie_cloud':   ('zombie', colorize((240, 246, 255), 0.78, 1.25)),
+    'chort_sky':      ('chort', set_hue(178, 0.9, 0.4, 1.25)),
+    'necro_cloud':    ('necromancer', colorize((255, 240, 205), 0.7, 1.25)),
+    'big_zombie_sky': ('big_zombie', colorize((235, 244, 255), 0.8, 1.25)),
+    'ogre_sky':       ('ogre', set_hue(195, 0.85, 0.35, 1.28)),
 }
 # 기사 외형(스킨): 갑옷 색만 바꾼다 (맞을 때 그림까지)
 SKIN_FN = {
