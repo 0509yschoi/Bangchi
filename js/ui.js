@@ -268,7 +268,7 @@
     if (!next) return h + '<p class="note">가장 높은 칭호에 올랐습니다. 여신님도 자랑스러워하실 거예요.</p>';
     const can = s.lv >= next.lv;
     h += '<div class="row"><div class="rinfo"><div class="rname">다음 칭호: ' + next.name + '</div>' +
-      '<div class="rsub">레벨 ' + next.lv + ' 이상, 시험관을 40초 안에 쓰러뜨리기</div>' + prog(Math.min(s.lv, next.lv), next.lv, 'Lv.' + s.lv + ' / ' + next.lv) + '</div>' +
+      '<div class="rsub">레벨 ' + next.lv + ' 이상, 시험관 40초 안에 처치</div>' + prog(Math.min(s.lv, next.lv), next.lv, 'Lv.' + s.lv + ' / ' + next.lv) + '</div>' +
       '<button class="btn red' + (can ? '' : ' cant') + '" data-act="rankTry"><small>승급 시련</small>도전</button></div>';
     h += '<p class="note">시련에 실패해도 잃는 것은 없습니다. 더 강해져서 다시 도전하세요.<br>승급하면 다이아 ' + D.RANK_GEM + '을 받고 기사의 모습이 달라집니다.</p>';
     return h;
@@ -1049,7 +1049,7 @@
     h += '<div class="dexhead"><b>특별편: 던전의 상대</b><span>' + sp.n + ' / ' + sp.list.length + '</span>' +
       (sp.got ? '<em class="dexgot">보상 받음</em>' : '<button class="btn sm dexbtn' + (sp.ready ? ' gold' : ' gray cant') + '" data-act="dexClaim" data-arg="sp">' + cost('ic_gem', D.DEX_REWARD.gem) + '</button>') + '</div><div class="dexgrid">' + sc + '</div>';
     const kr = G.dexKillReady(), kgem = kr.reduce((a, x) => a + x.gem, 0);
-    h = '<div class="row dexkill"><div class="rinfo"><div class="rname">처치 보상</div><div class="rsub">' + D.DEX_KILL.map((t) => U.comma(t.n) + '마리').join(', ') + '째에 다이아</div></div>' +
+    h = '<div class="row dexkill"><div class="rinfo"><div class="rname">처치 보상</div><div class="rsub">' + D.DEX_KILL.map((t) => U.comma(t.n)).join(', ') + '마리째에 다이아</div></div>' +
       '<button class="btn' + (kr.length ? ' gold' : ' gray cant') + '" data-act="dexKill">' + (kr.length ? '<small>' + kr.length + '개 모두 받기</small>' + cost('ic_gem', kgem) : '<small>받을 보상 없음</small>') + '</button></div>' + h;
     return '<p class="attsub">만난 몬스터 <b>' + found + '</b> / ' + total + ', 도감 보너스 공격력과 체력 <b>+' + G.C.dexN + '%</b></p>' +
       '<p class="note">챕터의 몬스터 다섯과 첫 보스를 모두 만나면 다이아를 받고 공격력과 체력이 1% 오릅니다. 두 번째 보스는 다음 바퀴에서 만납니다.</p>' + h;
