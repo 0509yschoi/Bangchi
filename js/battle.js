@@ -291,6 +291,9 @@
     } else if (type === 'raid') {
       B.dg.total = 1; B.dg.dmg = 0; B.dg.unit = D.monHp(S.maxStage);
       spawnBoss(G.raidBoss(), S.maxStage, 1e7, 1.6, '거대 ' + D.MOBS[G.raidBoss()].name, 2.2);
+    } else if (type === 'rush') {
+      B.dg.total = 1e9; B.dg.n = 0;
+      rushNext();
     } else if (type === 'trial') {
       B.dg.total = 1;
       const rk = D.RANKS[lv];
@@ -306,6 +309,14 @@
     return true;
   };
 
+  /** 보스 러시: 다음 보스 등장 (n번째, 0부터) */
+  function rushNext() {
+    const R = D.RUSH, n = B.dg.n, key = D.TOWER_BOSSES[n % D.TOWER_BOSSES.length];
+    const stage = Math.max(5, B.dg.stage - R.back + n * R.step);
+    spawnBoss(key, stage, R.hp, R.atk, (n + 1) + '번째 · ' + D.MOBS[key].name, 1.45);
+    if (n > 0) { B.boss.drop = { t: 0, dur: 0.36 }; G.emit('rushnext', n + 1); }
+  }
+
   function grantDungeon(type, lv) {
     const r = D.dungeonReward(type, lv);
     if (r.gold) r.gold = Math.floor(r.gold * G.C.goldMul);
@@ -315,7 +326,7 @@
 
   function endDungeon(win) {
     const S = G.S, dg = B.dg;
-    let reward = null, raid = null;
+    let reward = null, raid = null, rush = null;
     if (dg.type === 'raid') {
       // 토벌은 실패가 없다: 준 피해만큼 점수
       win = true;
@@ -328,6 +339,16 @@
         raid.gem += rw.gem; raid.relic = raid.relic.concat(G.dropRelic(rw.relic)); r.got++;
       }
       if (raid.gem) G.gain({ gem: raid.gem });
+    }
+    if (dg.type === 'rush') {
+      // 러시도 실패가 없다: 잡은 수가 기록
+      win = true;
+      G.rushWeek();
+      const r = S.rush, n = dg.killed;
+      rush = { n, best: Math.max(r.best, n), isBest: n > r.best, gem: 0, stone: 0 };
+      r.best = rush.best; dg.lv = n;
+      while (r.got < D.RUSH_TIERS.length && r.best >= D.RUSH_TIERS[r.got]) { const rw = D.RUSH_REWARD[r.got]; rush.gem += rw.gem; rush.stone += rw.stone; r.got++; }
+      if (rush.gem) G.gain({ gem: rush.gem, stone: rush.stone });
     }
     if (win) {
       const def = D.DUNGEONS[dg.type];
@@ -343,7 +364,7 @@
     }
     clearMobs(true);
     B.hero.hp = G.C.hp; B.hero.state = 'run'; B.hero.deadT = 0;
-    G.emit('dungeonEnd', { win, type: dg.type, lv: dg.lv, reward, raid });
+    G.emit('dungeonEnd', { win, type: dg.type, lv: dg.lv, reward, raid, rush });
     B.startStage();
     B.spawnT = 1.0;
     G.save();
@@ -427,7 +448,11 @@
       after(0.7, () => { if (B.mode === 'boss') stageClear(); });
     } else if (B.mode === 'dungeon') {
       B.dg.killed++;
-      if (B.dg.killed >= B.dg.total) {
+      if (B.dg.type === 'rush') {
+        B.shake = 0.35; B.flash = 0.14; B.dg.n++;
+        B.timeLeft = Math.min(B.timeMax, B.timeLeft + D.RUSH.bonus);
+        after(0.6, () => { if (B.mode === 'dungeon' && B.dg.type === 'rush') rushNext(); });
+      } else if (B.dg.killed >= B.dg.total) {
         B.shake = 0.4; B.flash = 0.16;
         after(0.7, () => { if (B.mode === 'dungeon') endDungeon(true); });
       }

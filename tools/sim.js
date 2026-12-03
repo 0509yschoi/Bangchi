@@ -125,5 +125,14 @@ while (t < HOURS * 3600) {
 }
 console.log('10스테이지 단위 도달 시각: ' + Object.keys(reach).map((k) => k + ':' + (reach[k] < 3600 ? (reach[k] / 60).toFixed(1) + 'm' : (reach[k] / 3600).toFixed(1) + 'h')).join('  '));
 console.log('승급 실패 ' + (stat.rankFail || 0) + ' | 보스 실패(시간/사망) ' + stat.failTime + '/' + stat.failDead + ' 후퇴 ' + stat.retreat + ' | 퀘스트 ' + S.quest.idx + ' | 소환 ' + JSON.stringify(S.summon) + ' | 던전 ' + S.dg.gold.lv + '/' + S.dg.stone.lv + '/' + S.dg.tower.lv);
+if (process.env.RUSH) {
+  for (let i = 0; i < 3; i++) {
+    for (let g = 0; g < 4000 && B.mode !== 'stage'; g++) B.update(0.05);
+    S.dg.rush.keys = 2; let done = null; const off = (e) => { if (e.type === 'rush') done = e.rush; }; G.on('dungeonEnd', off);
+    if (!B.enterDungeon('rush', 0)) { console.log('러시 입장 실패', B.mode); break; }
+    let tt = 0; while (!done && tt < 600) { B.update(0.05); tt += 0.05; }
+    console.log('보스 러시: ' + (done ? done.n + '마리 (' + tt.toFixed(0) + '초) 보상 ' + done.gem + '/' + done.stone : '끝나지 않음') + ' · 최고 스테이지 ' + S.maxStage);
+  }
+}
 console.log('본부 Lv.' + G.hqLevel() + ' ' + JSON.stringify(S.hq));
 console.log('sim wall time', ((Date.now() - wall) / 1000).toFixed(1) + 's');

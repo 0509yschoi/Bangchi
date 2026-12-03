@@ -33,7 +33,8 @@
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true, preset: 0, presets: [null, null, null] },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
       summon: { gear: 0, skill: 0, ally: 0 },
-      dg: { gold: { lv: 0, keys: 2 }, stone: { lv: 0, keys: 2 }, tower: { lv: 0, keys: 0 }, trial: { lv: 0, keys: 0 }, raid: { lv: 0, keys: 3 } },
+      dg: { gold: { lv: 0, keys: 2 }, stone: { lv: 0, keys: 2 }, tower: { lv: 0, keys: 0 }, trial: { lv: 0, keys: 0 }, raid: { lv: 0, keys: 3 }, rush: { lv: 0, keys: 2 } },
+      rush: { wk: '', best: 0, got: 0 },               // 주간 보스 러시: 이번 주 최고 처치 수 · 받은 단계
       raid: { wk: '', total: 0, best: 0, got: 0 },    // 주간 토벌: 이번 주 누적 점수 · 최고 점수 · 받은 단계
       rank: 0,                                      // 승급 단계 (칭호)
       quest: { idx: 0 },
@@ -281,6 +282,7 @@
     S.daily = { date: today, c: {}, claimed: {}, bonus: false };
     S.dg.raid.keys = Math.max(S.dg.raid.keys, D.DUNGEONS.raid.keys);
     G.raidWeek();
+    S.dg.rush.keys = Math.max(S.dg.rush.keys, D.DUNGEONS.rush.keys);
     D.DUNGEON_ORDER.forEach((k) => {
       const def = D.DUNGEONS[k];
       if (def.keys) S.dg[k].keys = Math.max(S.dg[k].keys, def.keys);
@@ -333,6 +335,7 @@
   /** 이번 주 월요일 날짜 */
   G.weekOf = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   G.raidWeek = function () { const r = G.S.raid, w = G.weekOf(); if (r.wk !== w) { r.wk = w; r.total = 0; r.best = 0; r.got = 0; } };
+  G.rushWeek = function () { const r = G.S.rush, w = G.weekOf(); if (r.wk !== w) { r.wk = w; r.best = 0; r.got = 0; } };
   G.raidBoss = () => D.RAID_BOSSES[Math.abs(G.weekOf().split('-').reduce((a, b) => a + +b, 0)) % D.RAID_BOSSES.length];
   G.colClaimable = () => D.COL.some((c) => G.colState(c).ready);
   /** 조건을 새로 만족한 우편을 우편함에 넣는다. 넣은 수를 돌려준다 */

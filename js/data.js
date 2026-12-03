@@ -437,6 +437,7 @@
   D.HQ_UNLOCK = 30; D.HQ_MAX = 50; D.HQ_Q = 1.45;
   D.hqCost = (k, lv) => Math.ceil(D.HQ[k].cost * Math.pow(D.HQ_Q, lv) / 1000) * 1000;
   D.NOTICES = [
+    { id: 11, title: '보스 러시', body: '던전 탭에 주간 도전 보스 러시가 열렸습니다(스테이지 3-10 클리어 후).\n60초 안에 점점 강해지는 보스를 연달아 쓰러뜨리고, 이번 주 최고 기록 단계마다 다이아와 강화석을 받으세요.' },
     { id: 10, title: '원정대 본부', body: '성장 탭 › 본부에서 골드로 훈련장 · 의무실 같은 시설을 키우세요.\n본부는 재소환해도 그대로 남습니다.' },
     { id: 9, title: '동료 각성 · 펫', body: '동료가 Lv.5 · 10 · 20 · 30 · 40에 각성해 별과 오라가 생깁니다.\n동료 탭 › 펫에서 기사를 따라다니는 작은 친구를 데려가세요.' },
     { id: 8, title: '도트 화면 개편', body: '버튼 · 창 · 말풍선을 모두 도트 스타일로 다시 그렸습니다.' },
@@ -505,6 +506,11 @@
   D.RAID_TIERS = [60, 150, 300, 600, 1000, 1600, 2500];
   D.RAID_REWARD = [{ gem: 200, relic: 1 }, { gem: 300, relic: 2 }, { gem: 400, relic: 2 }, { gem: 500, relic: 3 }, { gem: 700, relic: 3 }, { gem: 900, relic: 4 }, { gem: 1200, relic: 5 }];
   D.RAID_BOSSES = ['big_demon_frost', 'big_demon_void', 'ogre_gold', 'big_zombie_dark'];
+  // 주간 보스 러시: 한 번의 제한 시간 안에 점점 강해지는 보스를 몇 마리나 잡는지. 이번 주 최고 기록 단계마다 보상
+  D.DUNGEONS.rush = { name: '보스 러시', icon: 'ogre_red_idle_f0', unlock: 50, keys: 2, time: 60, theme: 6, desc: '', rewardIcon: 'ic_gem', stageOf: () => G.S.maxStage };
+  D.RUSH = { back: 24, step: 3, hp: 14, atk: 2, bonus: 5 };   // 최고 스테이지보다 back만큼 약한 보스부터, 한 마리마다 step 스테이지씩 강해지고 처치하면 bonus초 추가
+  D.RUSH_TIERS = [2, 4, 6, 8, 10, 12, 14];
+  D.RUSH_REWARD = [{ gem: 150, stone: 100 }, { gem: 200, stone: 150 }, { gem: 300, stone: 200 }, { gem: 400, stone: 300 }, { gem: 500, stone: 400 }, { gem: 700, stone: 500 }, { gem: 1000, stone: 800 }];
   // 승급 시련: 던전 목록에는 없고 성장 탭의 '승급'에서 들어간다
   D.DUNGEONS.trial = { name: '승급 시련', icon: 'ic_nav_hero', unlock: 0, keys: 0, time: 40, theme: 6, desc: '', rewardIcon: 'ic_gem', stageOf: (r) => D.RANKS[r].stage };
   // 승급: 레벨을 채우고 시련을 이기면 칭호가 오르고 공격력 · 체력이 RANK_MUL 배
@@ -522,7 +528,7 @@
   D.DUNGEON_ORDER = ['gold', 'stone', 'tower'];
   D.dungeonReward = function (type, lv) {
     if (type === 'trial') return { gem: D.RANK_GEM };
-    if (type === 'raid') return {};
+    if (type === 'raid' || type === 'rush') return {};
     const ev = G.event();
     if (type === 'gold') return { gold: D.monGold(lv * 6 + 12) * 350 * (ev.goldDg || 1) };
     if (type === 'stone') return { stone: (30 + lv * 15) * (ev.stone || 1) };
