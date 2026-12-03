@@ -730,7 +730,7 @@
       const def = D.SUMMON[k], unlocked = G.unlocked(def.unlock), p = G.summonProgress(k);
       h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48, def.icon.indexOf('weapon_') === 0 ? 2 : 0) + '</div>' +
         '<div class="rinfo"><div class="dname">' + def.name + '<small>' + (unlocked ? '소환 Lv.' + p.lv : '잠김') + '</small></div>' +
-        '<p>' + (unlocked ? def.sub + (k === 'gear' && G.pityLeft() > 0 ? '<br><span class="pity">' + (G.pityLeft() === 1 ? '다음 소환은 영웅 확정' : G.pityLeft() + '회 안에 영웅 확정') + '</span>' : '') : lockText(def.unlock)) + '</p>' +
+        '<p>' + (unlocked ? def.sub + (G.pityLeft(k) > 0 ? '<br><span class="pity">' + (G.pityLeft(k) === 1 ? '다음 소환은 ' + gname(D.SUMMON_PITY[k].grade) + ' 확정' : G.pityLeft(k) + '회 안에 ' + gname(D.SUMMON_PITY[k].grade) + ' 확정') + '</span>' : '') : lockText(def.unlock)) + '</p>' +
         '<div class="sumlv">' + prog(p.cur, p.need, p.max ? '최대' : p.cur + ' / ' + p.need) + '<button class="linkbtn" data-act="rates" data-arg="' + k + '">확률표</button></div></div></div>';
       if (unlocked) {
         h += '<div class="sumbtns">';
@@ -803,7 +803,8 @@
       h += '<tr' + (i + 1 === lv ? ' class="now"' : '') + '><td>' + (i + 1) + '</td>' + row.map((v) => '<td>' + (v ? v + '%' : '-') + '</td>').join('') + '</tr>';
     });
     h += '</table>';
-    if (kind === 'gear') h += '<p class="credits">같은 등급 안의 단계 확률 — 4등급 ' + def.tier[0] + '%, 3등급 ' + def.tier[1] + '%, 2등급 ' + def.tier[2] + '%, 1등급 ' + def.tier[3] + '%<br>무기, 방어구, 장신구는 같은 확률로 등장합니다.<br>영웅 등급이 나올 수 있는 소환 레벨부터, ' + D.SUMMON_PITY + '회 동안 영웅 이상이 없으면 다음 한 번은 영웅 확정입니다. 가장 약한 부위로 나옵니다.</p>';
+    if (kind === 'gear') h += '<p class="credits">같은 등급 안의 단계 확률 — 4등급 ' + def.tier[0] + '%, 3등급 ' + def.tier[1] + '%, 2등급 ' + def.tier[2] + '%, 1등급 ' + def.tier[3] + '%<br>무기, 방어구, 장신구는 같은 확률로 등장합니다.</p>';
+    { const g = gname(D.SUMMON_PITY[kind].grade); h += '<p class="credits">' + g + ' 등급이 나올 수 있는 소환 레벨부터, ' + D.SUMMON_PITY.n + '회 동안 ' + g + ' 이상이 없으면 다음 한 번은 ' + g + ' 확정입니다. ' + (kind === 'gear' ? '가장 약한 부위로 나옵니다.' : '아직 없는 것부터 나옵니다.') + '</p>'; }
     UI.modal({ key: 'rates', title: def.name + ' 확률표', body: h, foot: '<button class="btn gray" data-act="close">확인</button>' });
   }
   function showSummon(kind, res) {
@@ -829,7 +830,7 @@
     });
     if (list.length > 35) h += '</div><div class="gtally">' + gcount.map((n, g) => (n ? '<span class="gname g' + g + '">' + gname(g) + ' ' + n + '</span>' : '')).join('') + '</div><div>';
     h += '</div><p class="gsum">' + (list.length > 35 ? list.length + '회 소환, ' : '') + '최고 등급 <b class="gname g' + hi + '">' + gname(hi) + '</b>' + (news ? ', 신규 <b>' + news + '</b>종' : '') +
-      (list.some((r) => r.pity) ? '<br><span class="pity">영웅 확정으로 나온 장비가 들어 있어요</span>' : '') +
+      (list.some((r) => r.pity) ? '<br><span class="pity">' + gname(D.SUMMON_PITY[kind].grade) + ' 확정으로 나온 ' + (kind === 'gear' ? '장비가' : kind === 'skill' ? '스킬이' : '동료가') + ' 들어 있어요</span>' : '') +
       (res.lvAfter > res.lvBefore ? '<br><b>소환 레벨 상승! Lv.' + res.lvAfter + '</b>' : '') + '</p>';
     const c = D.SUMMON_COST[list.length];
     const foot = '<button class="btn gray" data-act="close">확인</button><button class="btn' + cant('gem', c) + '" data-act="summon" data-arg="' + kind + ':' + list.length + '"' + need('gem', c) + '><small>한 번 더</small>' + cost('ic_gem', c) + '</button>';

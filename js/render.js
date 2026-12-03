@@ -330,6 +330,19 @@
       const nm = G.heroSkin() + '_run_f1';
       for (let i = 0; i < h.trail.length; i += 2) { const tr = h.trail[i]; spr(nm, tr.x, y, 1, false, 0.5 * (1 - tr.t / 0.22), true); }
     }
+    // 여신의 응원: 단계가 높을수록 많은 하트가 기사 곁에서 떠오른다
+    const cheer = dead ? 0 : G.cheerStep();
+    if (cheer) {
+      const n = cheer >= 7 ? 3 : cheer >= 4 ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        const u = (B.t * 0.45 + i / n + 0.13 * i) % 1, hx = Math.round(h.x + [-14, 9, -3][i] + Math.sin(u * 6 + i * 2) * 1.5), hy = Math.round(y - (i === 2 ? 30 : 10) - u * 18);
+        ctx.globalAlpha = Math.sin(u * 3.14) * 0.9;
+        ctx.fillStyle = '#3a1020'; ctx.fillRect(hx - 1, hy, 7, 3); ctx.fillRect(hx, hy - 1, 5, 5); ctx.fillRect(hx + 1, hy + 3, 3, 2);
+        ctx.fillStyle = '#ff7a9c'; ctx.fillRect(hx, hy, 2, 2); ctx.fillRect(hx + 3, hy, 2, 2); ctx.fillRect(hx, hy + 1, 5, 1); ctx.fillRect(hx + 1, hy + 2, 3, 1); ctx.fillRect(hx + 2, hy + 3, 1, 1);
+        ctx.fillStyle = '#ffd0dc'; ctx.fillRect(hx, hy, 1, 1);
+      }
+      ctx.globalAlpha = 1;
+    }
     // 승급 오라: 칭호마다 색이 다른 빛이 발밑에서 피어오른다
     const rk = D.RANKS[G.S.rank || 0];
     if (rk && rk.aura && !dead) {

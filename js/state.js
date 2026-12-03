@@ -784,15 +784,22 @@
     S.gem -= cost;
     const lvBefore = G.summonLevel(kind);
     const results = [];
-    const pityOn = kind === 'gear' && D.SUMMON[kind].rates[lvBefore - 1][3] > 0;
+    const P = D.SUMMON_PITY[kind], pityOn = D.SUMMON[kind].rates[lvBefore - 1][P.at] > 0;
+    const pk = kind === 'gear' ? 'pity' : kind === 'skill' ? 'pityS' : 'pityA';      // 장비는 예전 세이브와 같은 자리를 쓴다
     for (let i = 0; i < count; i++) {
       let r;
-      if (pityOn && (S.pity || 0) >= D.SUMMON_PITY) {
-        // 운이 나빴던 만큼 받쳐 준다: 영웅 등급 확정, 가장 약한 부위로
-        const best = (tp) => S.gear[tp].own.lastIndexOf(1), low = Math.min.apply(null, D.GEAR_TYPES.map(best));
-        r = { kind, type: U.pick(D.GEAR_TYPES.filter((tp) => best(tp) === low)), i: 12 + U.weighted(D.SUMMON.gear.tier), grade: 3, pity: true };
+      if (pityOn && (S[pk] || 0) >= D.SUMMON_PITY.n) {
+        // 운이 나빴던 만큼 받쳐 준다
+        if (kind === 'gear') {
+          const best = (tp) => S.gear[tp].own.lastIndexOf(1), low = Math.min.apply(null, D.GEAR_TYPES.map(best));
+          r = { kind, type: U.pick(D.GEAR_TYPES.filter((tp) => best(tp) === low)), i: 12 + U.weighted(D.SUMMON.gear.tier), grade: 3, pity: true };
+        } else {
+          const box = kind === 'skill' ? S.skills : S.allies, all = (kind === 'skill' ? D.SKILL_ORDER : D.ALLY_ORDER).filter((k) => (kind === 'skill' ? D.SKILLS : D.ALLIES)[k].grade === P.grade);
+          const fresh = all.filter((k) => !box.lv[k]);
+          r = { kind, key: U.pick(fresh.length ? fresh : all), grade: P.grade, pity: true };
+        }
       } else r = rollOne(kind, lvBefore);
-      if (pityOn) S.pity = r.grade >= 3 ? 0 : (S.pity || 0) + 1;
+      if (pityOn) S[pk] = r.grade >= P.grade ? 0 : (S[pk] || 0) + 1;
       applyResult(r);
       results.push(r);
     }
@@ -803,7 +810,7 @@
   };
 
   /** 장비 소환에서 영웅 확정까지 남은 횟수 (영웅이 아직 나올 수 없는 소환 레벨이면 -1) */
-  G.pityLeft = () => (D.SUMMON.gear.rates[G.summonLevel('gear') - 1][3] > 0 ? Math.max(1, D.SUMMON_PITY - (G.S.pity || 0) + 1) : -1);
+  G.pityLeft = (kind) => { const k = kind || 'gear', P = D.SUMMON_PITY[k], n = G.S[k === 'gear' ? 'pity' : k === 'skill' ? 'pityS' : 'pityA'] || 0; return D.SUMMON[k].rates[G.summonLevel(k) - 1][P.at] > 0 ? Math.max(1, D.SUMMON_PITY.n - n + 1) : -1; };
 
   A.skillLevelUp = function (key) {
     const sk = G.S.skills, lv = sk.lv[key];
