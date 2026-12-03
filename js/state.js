@@ -238,6 +238,7 @@
     C.dexN = Object.keys(S.dexGot || {}).length;
     rel.atk += C.dexN * D.DEX_REWARD.per; rel.hp += C.dexN * D.DEX_REWARD.per;
     rel.atk += (S.lookGot || 0) * D.LOOK_PER; rel.hp += (S.lookGot || 0) * D.LOOK_PER;
+    { const ch = G.cheerStep() * D.CHEER.per; rel.atk += ch; rel.hp += ch; }
     const sg = G.setGrade();
     C.set = { grade: sg, bonus: sg >= 0 ? D.SET_BONUS[sg] : 0 };
     rel.atk += C.set.bonus; rel.hp += C.set.bonus;
@@ -413,6 +414,8 @@
   G.noticeNew = () => D.NOTICES[0].id > (G.S.mail.notice || 0);
   /** 모은 모습 수: 칭호 갑옷 + 동료 장비 + 펫 장식 */
   G.lookCount = () => Math.min(G.S.rank || 0, 7) + 1 + D.ALLY_ORDER.reduce((n, k) => n + G.allyTier(k), 0) + D.PET_ORDER.reduce((n, k) => n + G.petTier(k), 0);
+  /** 여신의 응원 단계 (0..max) */
+  G.cheerStep = () => Math.min(D.CHEER.max, Math.floor(((G.S && G.S.cheerT) || 0) / D.CHEER.step));
   G.lookNext = () => D.LOOK_REWARD[G.S.lookGot || 0] || null;
   G.lookClaimable = () => { const x = G.lookNext(); return !!x && G.lookCount() >= x.n; };
   /** 펫 장식 단계 0~3 */
@@ -541,7 +544,7 @@
     S.runs.unshift({ n: S.rb.n + 1, best: S.rb.best, start: S.runStart || S.created, end: Date.now(), gain, lv: S.lv });
     if (S.runs.length > 20) S.runs.length = 20;
     S.runStart = Date.now();
-    S.rb.pts += gain; S.rb.n++; S.rb.best = 1;
+    S.rb.pts += gain; S.rb.n++; S.rb.best = 1; S.cheerT = 0;
     S.stage = 1; S.gold = 0;
     Object.keys(S.up).forEach((k) => { S.up[k] = 0; });
     G.calc();
@@ -780,8 +783,15 @@
     S.gem -= cost;
     const lvBefore = G.summonLevel(kind);
     const results = [];
+    const pityOn = kind === 'gear' && D.SUMMON[kind].rates[lvBefore - 1][3] > 0;
     for (let i = 0; i < count; i++) {
-      const r = rollOne(kind, lvBefore);
+      let r;
+      if (pityOn && (S.pity || 0) >= D.SUMMON_PITY) {
+        // 운이 나빴던 만큼 받쳐 준다: 영웅 등급 확정, 가장 약한 부위로
+        const best = (tp) => S.gear[tp].own.lastIndexOf(1), low = Math.min.apply(null, D.GEAR_TYPES.map(best));
+        r = { kind, type: U.pick(D.GEAR_TYPES.filter((tp) => best(tp) === low)), i: 12 + U.weighted(D.SUMMON.gear.tier), grade: 3, pity: true };
+      } else r = rollOne(kind, lvBefore);
+      if (pityOn) S.pity = r.grade >= 3 ? 0 : (S.pity || 0) + 1;
       applyResult(r);
       results.push(r);
     }
@@ -790,6 +800,9 @@
     G.calc();
     return { results, lvBefore, lvAfter: G.summonLevel(kind) };
   };
+
+  /** 장비 소환에서 영웅 확정까지 남은 횟수 (영웅이 아직 나올 수 없는 소환 레벨이면 -1) */
+  G.pityLeft = () => (D.SUMMON.gear.rates[G.summonLevel('gear') - 1][3] > 0 ? Math.max(1, D.SUMMON_PITY - (G.S.pity || 0) + 1) : -1);
 
   A.skillLevelUp = function (key) {
     const sk = G.S.skills, lv = sk.lv[key];

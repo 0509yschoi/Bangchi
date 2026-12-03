@@ -245,7 +245,13 @@
     G.count('boss');
     const prevTheme = D.chapterOf(S.stage).theme;
     S.stage++;
-    if (S.rb.best < S.stage) S.rb.best = S.stage;
+    if (S.rb.best < S.stage) {
+      S.rb.best = S.stage;
+      // 기록을 넘었다: 응원이 조금 줄어든다
+      const c0 = G.cheerStep();
+      if (c0) { S.cheerT = Math.max(0, (c0 - D.CHEER.clear) * D.CHEER.step); G.calc(); }
+      else S.cheerT = 0;
+    }
     B.kills = 0;
     B.hero.hp = G.C.hp;
     sfx('clear');
@@ -896,6 +902,12 @@
     if (B.shake > 0) B.shake -= dt * (B.intro > 0 ? 1 : 0);
     if (B.flash > 0 && B.intro > 0) B.flash -= dt;
     if (B.intro > 0) { updateIntro(dt); return; }
+    // 여신의 응원: 이번 원정의 최고 기록 근처에 막혀 있는 동안만 쌓인다 (후퇴해서 힘을 기르는 동안도 포함)
+    if (B.mode === 'stage' && S.stage >= S.rb.best - 3 && S.rb.best > 10) {
+      const c0 = G.cheerStep();
+      S.cheerT = (S.cheerT || 0) + dt;
+      if (c0 < D.CHEER.max && G.cheerStep() > c0) { G.calc(); G.emit('cheer', G.cheerStep()); }
+    }
 
     // 쿨다운 / 버프
     for (const k in B.cd) if (B.cd[k] > 0) B.cd[k] -= dt;

@@ -3,6 +3,8 @@
    간단한 봇이 실제 게임 로직(js/*.js)으로 플레이하며 시간대별 진행도를 출력합니다. */
 const path = require('path');
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+// SEED=숫자: 난수를 고정해 같은 판을 다시 돌려 볼 수 있다 (운에 따른 편차를 가려낼 때)
+if (process.env.SEED) { let s = (+process.env.SEED) >>> 0; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let x = s; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
 for (const f of ['util', 'data', 'state', 'battle']) require(path.join(__dirname, '..', 'js', f + '.js'));
 const G = globalThis.G, D = G.D, B = G.B, A = G.A;
 
@@ -126,7 +128,11 @@ while (t < HOURS * 3600) {
   t += dt;
   if (t >= nextBot) { bot(); nextBot = t + 1; }
   const dec = Math.floor(S.maxStage / 10) * 10;
-  if (dec > 0 && reach[dec] === undefined) { reach[dec] = t; reachLv[dec] = S.lv; }
+  if (dec > 0 && reach[dec] === undefined) {
+    reach[dec] = t; reachLv[dec] = S.lv;
+    // DIAG=1: 170 이후 10스테이지마다 무엇이 얼마나 쌓였는지 한 줄로 남긴다
+    if (process.env.DIAG && dec >= 170) console.log(`  [${dec}] ${(t / 3600).toFixed(1)}h Lv.${S.lv} 칭호 ${S.rank} 재소환 ${S.rb.n}회 축복 ${S.rb.pts} | 장비 ${S.gear.weapon.eq}/${S.gear.armor.eq}/${S.gear.acc.eq} | 소환 ${S.summon.gear}/${S.summon.skill}/${S.summon.ally} | 동료 ${S.allies.slots.filter(Boolean).map((k) => k + '★' + ((S.allies.star || {})[k] || 0)).join(',')} | 스킬 ${S.skills.slots.filter(Boolean).join(',')} | 실패 ${stat.failTime}/${stat.failDead} 후퇴 ${stat.retreat} | 다이아 ${S.gem}`);
+  }
   if (Math.floor(t / 86400) > day) { day++; S.daily.date = 'x'; G.dailyTick(); }
   if (mi < marks.length && t >= marks[mi]) {
     const m = marks[mi++];

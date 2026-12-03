@@ -406,20 +406,103 @@
     drawEmote(h.emote, h.x, h.y - 31);
   }
 
-  /** 펫: 기사 뒤를 통통 뛰며 따라온다 (나는 펫은 파닥이며 떠 있다) */
+  /** 펫: 기사 뒤를 따라오며 저마다 버릇이 하나씩 있다 (보는 재미만, 능력치와는 무관)
+      복실이는 떨어진 골드로 달려가고, 뭉게는 가끔 높이 뛰고, 꿀꿀이는 싸움이 길어지면 졸고,
+      퐁당은 크게 뛰어서 다니고, 불씨는 불똥을 쏘고, 천사꿀은 반짝인다 */
+  const PS = R.pet = { k: null, lt: 0, ox: 0, idle: 0, cd: 3, jt: -1, spark: null, tw: -1 };
   function drawPet() {
     const k = G.S.pets && G.S.pets.eq;
     if (!k || !G.S.pets.lv[k]) return;
     const p = D.PETS[k], h = B.hero, run = h.state === 'run' || B.attracting;
-    const px = h.x - 13 + Math.sin(B.t * 1.3) * 1.5, py = h.y + 6;
-    if (p.fly) {
-      const fy = py - 12 + Math.sin(B.t * 4) * 2;
-      shadow(px, py, 4, 0.18);
-      spr(G.petSprite(k) + (Math.floor(B.t * 7) % 2 ? '_w' : ''), px, fy, 1, true);
-    } else {
-      const hop = run ? Math.abs(Math.sin(B.t * 9)) * 2.5 : Math.abs(Math.sin(B.t * 2.5)) * 0.8;
+    if (PS.k !== k) { PS.k = k; PS.ox = 0; PS.idle = 0; PS.cd = 3; PS.jt = -1; PS.spark = null; PS.tw = -1; }
+    const dt = Math.max(0, Math.min(0.1, B.t - PS.lt)); PS.lt = B.t;
+    PS.idle = run ? 0 : PS.idle + dt;
+    PS.cd -= dt;
+    const bx = h.x - 13 + Math.sin(B.t * 1.3) * 1.5, py = h.y + 6;
+    const name = G.petSprite(k);
+
+    if (k === 'quokka') {
+      // 바닥에 떨어진 골드가 있으면 그쪽으로 달려간다
+      let tx = 0;
+      for (const c of B.coins) if (c.phase < 2 && c.x > bx) { const d = Math.min(46, c.x - bx - 4); if (d > tx) tx = d; }
+      const sp = tx > PS.ox ? 110 : 70, moving = Math.abs(tx - PS.ox) > 1;
+      PS.ox += Math.max(-sp * dt, Math.min(sp * dt, tx - PS.ox));
+      const px = bx + PS.ox, go = run || moving, hop = go ? Math.abs(Math.sin(B.t * (moving ? 13 : 9))) * 2.5 : Math.abs(Math.sin(B.t * 2.5)) * 0.8;
       shadow(px, py, 5, 0.24);
-      spr(G.petSprite(k) + (run && Math.floor(B.t * 8) % 2 ? '_w' : ''), px, py - hop, 1, true, 1, false, 0, 1 + (hop < 0.3 ? 0.06 : 0), 1 - (hop < 0.3 ? 0.06 : 0));
+      spr(name + (go && Math.floor(B.t * (moving ? 12 : 8)) % 2 ? '_w' : ''), px, py - hop, 1, !(moving && tx < PS.ox));
+      return;
+    }
+    if (k === 'firebat') {
+      const fy = py - 12 + Math.sin(B.t * 4) * 2;
+      // 가끔 가까운 적에게 작은 불똥을 쏜다
+      if (PS.cd <= 0 && !PS.spark) {
+        let m = null;
+        for (const q of B.mobs) if (q.hp > 0 && q.x > bx && q.x < bx + 110 && (!m || q.x < m.x)) m = q;
+        if (m) { PS.spark = { t: 0, x: bx + 5, y: fy - 4, tx: m.x - 2, ty: m.y - 8 }; PS.cd = 3.5 + Math.random() * 2.5; } else PS.cd = 0.5;
+      }
+      shadow(bx, py, 4, 0.18);
+      spr(name + (Math.floor(B.t * 7) % 2 ? '_w' : ''), bx - (PS.spark && PS.spark.t < 0.12 ? 1 : 0), fy, 1, true);
+      if (PS.spark) {
+        const q = PS.spark; q.t += dt;
+        const u = q.t / 0.45;
+        if (u < 1) {
+          const x = Math.round(q.x + (q.tx - q.x) * u), y = Math.round(q.y + (q.ty - q.y) * u - Math.sin(u * 3.14) * 14);
+          glow(x, y, 7, '255,170,60', 0.6);
+          ctx.fillStyle = '#ff7a2a'; ctx.fillRect(x - 2, y - 1, 4, 3); ctx.fillRect(x - 1, y - 2, 2, 5); ctx.fillRect(x - 4, y, 2, 1);
+          ctx.fillStyle = '#fff2a0'; ctx.fillRect(x - 1, y - 1, 2, 2);
+        } else if (u < 1.6) {
+          const r = 2 + (u - 1) * 12; ctx.fillStyle = 'rgba(255,200,90,' + Math.min(1, (1.6 - u) * 2) + ')';
+          for (let a = 0; a < 6; a++) ctx.fillRect(Math.round(q.tx + Math.cos(a * 1.05) * r), Math.round(q.ty + Math.sin(a * 1.05) * r), 2, 2);
+        } else PS.spark = null;
+      }
+      return;
+    }
+    if (k === 'hog' && PS.idle > 1.8) {
+      // 싸움이 길어지면 엎드려 존다
+      const br = Math.sin(B.t * 2) * 0.03;
+      shadow(bx, py, 6, 0.24);
+      spr(name, bx, py + 1, 1, true, 1, false, 0, 1.1 + br, 0.82 - br);
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 2; i++) {
+        const u = (B.t * 0.6 + i * 0.5) % 1, zx = Math.round(bx - 9 - u * 5 - i), zy = Math.round(py - 11 - u * 10), z = i ? 3 : 4;
+        ctx.globalAlpha = Math.sin(u * 3.14);
+        ctx.fillRect(zx, zy, z, 1); ctx.fillRect(zx, zy + z - 1, z, 1);
+        for (let d = 1; d < z - 1; d++) ctx.fillRect(zx + z - 1 - d, zy + d, 1, 1);
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
+    let hop, sx = 1, sy = 1, walk = run && Math.floor(B.t * 8) % 2;
+    if (k === 'frog') {
+      // 걷지 않고 크게 뛰어서 다닌다
+      const u = (B.t * (run ? 1.7 : 0.45)) % 1, air = run ? 0.62 : 0.22;
+      hop = u < air ? Math.sin(u / air * 3.14) * (run ? 7 : 5) : 0;
+      walk = hop > 0.5;
+      if (!walk) { const w = run ? 0.08 : 0.04; sx = 1 + w; sy = 1 - w; }
+    } else {
+      hop = run ? Math.abs(Math.sin(B.t * 9)) * 2.5 : Math.abs(Math.sin(B.t * 2.5)) * 0.8;
+      if (hop < 0.3) { sx = 1.06; sy = 0.94; }
+    }
+    if (k === 'sheep') {
+      // 가끔 신이 나서 높이 뛴다
+      if (PS.cd <= 0 && PS.jt < 0) { PS.jt = 0; PS.cd = 5 + Math.random() * 4; }
+      if (PS.jt >= 0) { PS.jt += dt; const u = PS.jt / 0.55; if (u >= 1) PS.jt = -1; else { hop = Math.sin(u * 3.14) * 11; sx = 1 - Math.sin(u * 3.14) * 0.08; sy = 1 + Math.sin(u * 3.14) * 0.1; walk = Math.floor(u * 6) % 2; } }
+    }
+    if (k === 'angelpig') {
+      // 가끔 후광이 반짝이며 살짝 떠오른다
+      if (PS.cd <= 0 && PS.tw < 0) { PS.tw = 0; PS.cd = 5 + Math.random() * 3; }
+      if (PS.tw >= 0) { PS.tw += dt; if (PS.tw >= 1.2) PS.tw = -1; else hop += Math.sin(PS.tw / 1.2 * 3.14) * 4; }
+    }
+    shadow(bx, py, 5 - Math.min(2, hop * 0.15), 0.24);
+    spr(name + (walk ? '_w' : ''), bx, py - hop, 1, true, 1, false, 0, sx, sy);
+    if (k === 'angelpig' && PS.tw >= 0) {
+      const u = PS.tw / 1.2;
+      glow(bx, py - hop - 10, 12, '255,240,170', 0.35 * Math.sin(u * 3.14));
+      ctx.fillStyle = '#fff6c0';
+      for (let i = 0; i < 4; i++) {
+        const a = i * 1.57 + u * 2, r = 7 + u * 5, x = Math.round(bx + Math.cos(a) * r), y = Math.round(py - hop - 9 + Math.sin(a) * r * 0.7);
+        if (Math.floor(u * 10 + i) % 2) { ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); } else ctx.fillRect(x, y, 1, 1);
+      }
     }
   }
 

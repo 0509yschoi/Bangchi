@@ -591,6 +591,13 @@
     });
     UI.modal({ key: 'synergy', title: '동료 시너지', body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' });
   }
+  /** 모습이 바뀌는 순간: 옛 모습이 빛에 싸였다가 새 모습으로 바뀐다 (승급 장면과 같은 방식) */
+  function lookScene(o) {
+    UI.modal({ key: 'lookup', title: o.title, silent: true, onClose: o.back || null,
+      body: '<div class="rays rkup" style="--au:' + (o.au || '255,220,140') + '"><div class="rkold">' + spr(o.from, o.sc || 3) + '</div><i class="rkflash"></i><div class="rknew">' + spr(o.to, o.sc || 3) + '</div></div><p class="mtext">' + o.text + '</p>',
+      foot: '<button class="btn gold" data-act="close">' + (o.ok || '멋져요!') + '</button>' });
+    sfx('rebirth'); setTimeout(() => { if (UI.modalKey === 'lookup') { sfx('equip'); B.confetti(40); } }, 900);
+  }
   function openAlly(key) {
     const render = () => {
       const d = D.ALLIES[key], al = S().allies, lv = al.lv[key], out = al.slots.indexOf(key) >= 0, st = lv ? D.allyStars(lv) : 0;
@@ -723,7 +730,7 @@
       const def = D.SUMMON[k], unlocked = G.unlocked(def.unlock), p = G.summonProgress(k);
       h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48, def.icon.indexOf('weapon_') === 0 ? 2 : 0) + '</div>' +
         '<div class="rinfo"><div class="dname">' + def.name + '<small>' + (unlocked ? '소환 Lv.' + p.lv : '잠김') + '</small></div>' +
-        '<p>' + (unlocked ? def.sub : lockText(def.unlock)) + '</p>' +
+        '<p>' + (unlocked ? def.sub + (k === 'gear' && G.pityLeft() > 0 ? '<br><span class="pity">' + (G.pityLeft() === 1 ? '다음 소환은 영웅 확정' : G.pityLeft() + '회 안에 영웅 확정') + '</span>' : '') : lockText(def.unlock)) + '</p>' +
         '<div class="sumlv">' + prog(p.cur, p.need, p.max ? '최대' : p.cur + ' / ' + p.need) + '<button class="linkbtn" data-act="rates" data-arg="' + k + '">확률표</button></div></div></div>';
       if (unlocked) {
         h += '<div class="sumbtns">';
@@ -796,7 +803,7 @@
       h += '<tr' + (i + 1 === lv ? ' class="now"' : '') + '><td>' + (i + 1) + '</td>' + row.map((v) => '<td>' + (v ? v + '%' : '-') + '</td>').join('') + '</tr>';
     });
     h += '</table>';
-    if (kind === 'gear') h += '<p class="credits">같은 등급 안의 단계 확률 — 4등급 ' + def.tier[0] + '%, 3등급 ' + def.tier[1] + '%, 2등급 ' + def.tier[2] + '%, 1등급 ' + def.tier[3] + '%<br>무기, 방어구, 장신구는 같은 확률로 등장합니다.</p>';
+    if (kind === 'gear') h += '<p class="credits">같은 등급 안의 단계 확률 — 4등급 ' + def.tier[0] + '%, 3등급 ' + def.tier[1] + '%, 2등급 ' + def.tier[2] + '%, 1등급 ' + def.tier[3] + '%<br>무기, 방어구, 장신구는 같은 확률로 등장합니다.<br>영웅 등급이 나올 수 있는 소환 레벨부터, ' + D.SUMMON_PITY + '회 동안 영웅 이상이 없으면 다음 한 번은 영웅 확정입니다. 가장 약한 부위로 나옵니다.</p>';
     UI.modal({ key: 'rates', title: def.name + ' 확률표', body: h, foot: '<button class="btn gray" data-act="close">확인</button>' });
   }
   function showSummon(kind, res) {
@@ -892,6 +899,7 @@
       ['최종 피해', '+' + U.pct(C.final - 1)], ['골드 획득', '+' + U.pct(C.goldMul - 1)], ['경험치 획득', '+' + U.pct(C.expMul - 1)],
       ['최고 스테이지', D.stageLabel(s.maxStage)], ['누적 처치', U.comma(s.cnt.kills)],
       ['재소환', s.rb.n + '회, 축복 ' + U.comma(s.rb.pts)],
+      ['여신의 응원', G.cheerStep() ? '공격력과 체력 +' + U.pct(G.cheerStep() * D.CHEER.per) : '없음'],
       ['여신의 손길', U.comma(s.cnt.bless || 0) + '회'], ['총 방치 시간', U.time(s.idle.total)], ['최장 방치 기록', U.time(s.idle.longest)],
     ];
     let skins = '<div class="skins">';
@@ -1471,7 +1479,11 @@
       if (!A.allyLevelUp(key)) return fail('같은 동료가 더 필요합니다');
       const lv = S().allies.lv[key], st = D.allyStars(lv), li = D.ALLY_LOOK_STARS.indexOf(st);
       UI.dirty = true; refreshModal();
-      if (st > before && li >= 0) setTimeout(() => UI.toast(D.ALLIES[key].name + ': ' + D.ALLY_LOOK[key][li] + ' 장착!', 'good'), 900);
+      if (st > before && li >= 0) {
+        const nm = D.ALLIES[key].name, it = D.ALLY_LOOK[key][li];
+        lookScene({ title: '★' + st + ' 각성!', from: G.allySkin(key, li) + '_idle_f0', to: G.allySkin(key, li + 1) + '_idle_f0', au: '255,215,120', back: () => openAlly(key),
+          text: U.josa(nm, '이/가') + ' <b>' + it + '</b>' + U.josa(it, '을/를').slice(it.length) + ' 갖췄어요.<br>피해 +10%' });
+      }
       if (st > before) {
         // 각성!
         sfx('jackpot'); UI.banner('★' + st + ' 각성', 'gold', D.ALLIES[key].name + ' 피해 +10%');
@@ -1633,7 +1645,7 @@
       setTimeout(() => G.emit('say', 'hero', U.pick(['귀여워! 같이 가자, ' + p.name + '!', p.name + ', 잘 부탁해!'])), 300);
     },
     petEquip(k) { if (A.petEquip(k)) { sfx('equip'); UI.dirty = true; UI.toast(D.PETS[k].name + ': ' + D.PETS[k].talk, 'good'); } },
-    petUp(k) { const bt = G.petTier(k); if (A.petLevelUp(k)) { sfx('upgrade'); UI.dirty = true; const t = G.petTier(k); if (t > bt) { sfx('equip'); UI.toast(D.PETS[k].name + ': ' + D.PET_LOOK[k][t - 1] + ' 장착!', 'good'); } return true; } fail(S().pets.lv[k] >= D.PET_MAX_LV ? '최대 레벨입니다' : '골드가 부족합니다'); return false; },
+    petUp(k) { const bt = G.petTier(k); if (A.petLevelUp(k)) { sfx('upgrade'); UI.dirty = true; const t = G.petTier(k); if (t > bt) { const it = D.PET_LOOK[k][t - 1]; stopHold(); lookScene({ title: D.PETS[k].name + ' Lv.' + S().pets.lv[k], from: G.petSprite(k, t - 1), to: G.petSprite(k, t), au: '150,230,255', sc: 4, ok: '귀여워요!', text: U.josa(D.PETS[k].name, '이/가') + ' <b>' + it + '</b>' + U.josa(it, '을/를').slice(it.length) + ' 얻었어요.' }); } return true; } fail(S().pets.lv[k] >= D.PET_MAX_LV ? '최대 레벨입니다' : '골드가 부족합니다'); return false; },
     colClaim(k) {
       const c = D.COL.find((x) => x.k === k), r = A.claimCol(k);
       if (!r) return fail('아직 더 모아야 해요');
@@ -1813,6 +1825,7 @@
     UI.afkStep++;
   }
 
+  UI.act = (name, arg) => ACT[name](arg);
   // ------------------------------------------------------------ 입력 (탭 + 길게 누르기)
   let hold = null;
   function reapplyPressed() {
@@ -1955,6 +1968,7 @@
       timers[who] = setTimeout(() => el.classList.remove('on'), 2600);
     });
     G.on('bossfail', (why) => { UI.banner('도전 실패', 'red', why === 'time' ? '시간 초과 — 더 강해져서 다시 도전하세요' : '쓰러졌습니다 — 체력을 강화하세요'); UI.dirty = true; });
+    G.on('cheer', (n) => { UI.toast('여신의 응원 ' + n + '단계: 공격력과 체력 +' + U.pct(n * D.CHEER.per), 'good'); sfx('buff'); B.emote(B.hero, 'heart', 1.6); if (n === 1) G.emit('say', 'hero', '어, 힘이 나요. 여신님이 보고 계신가?'); UI.dirty = true; });
     G.on('retreat', () => { UI.banner('후퇴', 'blue', '체력을 강화한 뒤 다시 도전하세요'); UI.dirty = true; });
     G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, '레벨 업!', 'level'); B.levelFx(); sfx('levelup'); if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
     G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : type === 'raid' ? '45초 동안 최대한 많은 피해를!' : type === 'rush' ? '시간 안에 최대한 많은 보스를!' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
