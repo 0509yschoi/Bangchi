@@ -42,6 +42,12 @@ function bot() {
     if (G.upCost('gold') < S.gold * 0.15) bought = A.upgrade('gold') || bought;
     if (!bought) break;
   }
+  // 본부
+  if (G.hqOpen()) for (let guard = 0; guard < 50; guard++) {
+    let k = null, c = Infinity;
+    D.HQ_ORDER.forEach((x) => { const lv = S.hq[x] || 0; if (lv < D.HQ_MAX && D.hqCost(x, lv) < c) { c = D.hqCost(x, lv); k = x; } });
+    if (!k || c > S.gold * (process.env.HQ ? +process.env.HQ : 0.4) || !A.hqUp(k)) break;
+  }
   // 특성
   while (S.tp > 0) {
     const k = S.traits.agi < 80 && S.traits.agi < S.traits.str * 0.5 ? 'agi' : (S.traits.vit < S.traits.str * 0.4 ? 'vit' : (S.traits.luk < S.traits.str * 0.3 ? 'luk' : 'str'));
@@ -119,4 +125,5 @@ while (t < HOURS * 3600) {
 }
 console.log('10스테이지 단위 도달 시각: ' + Object.keys(reach).map((k) => k + ':' + (reach[k] < 3600 ? (reach[k] / 60).toFixed(1) + 'm' : (reach[k] / 3600).toFixed(1) + 'h')).join('  '));
 console.log('승급 실패 ' + (stat.rankFail || 0) + ' | 보스 실패(시간/사망) ' + stat.failTime + '/' + stat.failDead + ' 후퇴 ' + stat.retreat + ' | 퀘스트 ' + S.quest.idx + ' | 소환 ' + JSON.stringify(S.summon) + ' | 던전 ' + S.dg.gold.lv + '/' + S.dg.stone.lv + '/' + S.dg.tower.lv);
+console.log('본부 Lv.' + G.hqLevel() + ' ' + JSON.stringify(S.hq));
 console.log('sim wall time', ((Date.now() - wall) / 1000).toFixed(1) + 's');

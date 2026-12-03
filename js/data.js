@@ -424,7 +424,20 @@
   }
   D.MAIL_KEEP = 30;
   // 공지: 새로 생긴 것들 (위가 최신)
+  // 원정대 본부: 골드로 시설을 키운다. 재소환해도 사라지지 않는다
+  D.HQ = {
+    train: { name: '훈련장', icon: 'ic_st_atk', tone: 'red', bonus: 'atk', label: '공격력', per: 0.015, cost: 20000 },
+    clinic: { name: '의무실', icon: 'ic_potion', tone: 'green', bonus: 'hp', label: '체력', per: 0.015, cost: 20000 },
+    library: { name: '서고', icon: 'ic_book', tone: 'teal', bonus: 'exp', label: '경험치', per: 0.015, cost: 30000 },
+    forge: { name: '대장간', icon: 'ic_st_fire', tone: 'orange', bonus: 'boss', label: '보스 피해', per: 0.015, cost: 30000 },
+    war: { name: '작전실', icon: 'ic_scroll', tone: 'purple', bonus: 'skill', label: '스킬 피해', per: 0.015, cost: 30000 },
+    camp: { name: '야영지', icon: 'ic_dg_tower', tone: 'yellow', bonus: 'idle', label: '방치 보상', per: 0.015, cost: 30000 },
+  };
+  D.HQ_ORDER = ['train', 'clinic', 'library', 'forge', 'war', 'camp'];
+  D.HQ_UNLOCK = 30; D.HQ_MAX = 50; D.HQ_Q = 1.45;
+  D.hqCost = (k, lv) => Math.ceil(D.HQ[k].cost * Math.pow(D.HQ_Q, lv) / 1000) * 1000;
   D.NOTICES = [
+    { id: 10, title: '원정대 본부', body: '성장 탭 › 본부에서 골드로 훈련장 · 의무실 같은 시설을 키우세요.\n본부는 재소환해도 그대로 남습니다.' },
     { id: 9, title: '동료 각성 · 펫', body: '동료가 Lv.5 · 10 · 20 · 30 · 40에 각성해 별과 오라가 생깁니다.\n동료 탭 › 펫에서 기사를 따라다니는 작은 친구를 데려가세요.' },
     { id: 8, title: '도트 화면 개편', body: '버튼 · 창 · 말풍선을 모두 도트 스타일로 다시 그렸습니다.' },
     { id: 7, title: '승급', body: '레벨을 채우고 시험관을 이기면 칭호가 오르고 공격력 · 체력이 1.3배가 됩니다.\n성장 탭 › 승급' },

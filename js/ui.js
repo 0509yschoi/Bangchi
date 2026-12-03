@@ -113,6 +113,7 @@
       '<button class="tab' + (UI.sub.grow === 'trait' ? ' on' : '') + '" data-act="sub" data-arg="grow:trait">특성<i class="dot' + (s.tp > 0 ? ' on' : '') + '"></i></button>' +
       '<button class="tab' + (UI.sub.grow === 'rank' ? ' on' : '') + '" data-act="sub" data-arg="grow:rank">승급<i class="dot' + (G.rankReady() ? ' on' : '') + '"></i></button>' +
       '<button class="tab' + (UI.sub.grow === 'rb' ? ' on' : '') + '" data-act="sub" data-arg="grow:rb">재소환<i class="dot' + (rebirthReady() ? ' on' : '') + '"></i></button>';
+    h += '<button class="tab' + (UI.sub.grow === 'hq' ? ' on' : '') + '" data-act="sub" data-arg="grow:hq">본부</button>';
     h += '</div>';
     if (UI.sub.grow === 'up') {
       h += '<div class="upgrade-tools"><span>강화 단위</span><div class="chips" role="group" aria-label="강화 단위">';
@@ -132,6 +133,8 @@
           '</div>';
       });
       h += '<p class="note">버튼을 길게 누르면 연속으로 강화합니다.</p>';
+    } else if (UI.sub.grow === 'hq') {
+      h += renderHq();
     } else if (UI.sub.grow === 'rb') {
       h += renderRebirth();
     } else if (UI.sub.grow === 'rank') {
@@ -152,6 +155,24 @@
       });
     }
     return h;
+  }
+
+  // ============================================================ 원정대 본부
+  function renderHq() {
+    const s = S(), total = G.hqLevel(), full = D.HQ_ORDER.length * D.HQ_MAX;
+    let h = '<div class="hqhead"><div class="hqmark">' + ibox('ic_nav_shield', 36) + '</div><div class="hqinfo"><b>원정대 본부 <em>Lv.' + total + '</em></b>' +
+      '<span>골드로 시설을 키웁니다 · 재소환해도 유지</span><div class="hqbar"><i style="width:' + (total / full * 100).toFixed(1) + '%"></i></div></div></div>';
+    if (!G.hqOpen()) return h + '<div class="row"><div class="rinfo"><div class="rname">아직 본부를 세울 수 없어요</div><div class="rsub">' + lockText(D.HQ_UNLOCK) + '</div></div></div>';
+    D.HQ_ORDER.forEach((k) => {
+      const d = D.HQ[k], lv = s.hq[k] || 0, max = lv >= D.HQ_MAX, c = D.hqCost(k, lv);
+      h += '<div class="row' + (UI.flashKey === k ? ' flash' : '') + '"><div class="slot t-' + d.tone + '">' + ibox(d.icon, 30) + '</div>' +
+        '<div class="rinfo"><div class="rname">' + d.name + '<span class="lv">Lv.' + lv + '</span></div>' +
+        '<div class="rval"><span class="hql">' + d.label + ' </span><b>+' + U.pct(d.per * lv) + '</b>' + (max ? '' : ARR + '<u>+' + U.pct(d.per * (lv + 1)) + '</u>') + '</div></div>' +
+        (max ? '<button class="btn max">최대</button>'
+          : '<button class="btn green' + (s.gold >= c ? '' : ' cant') + '" data-act="hqUp" data-arg="' + k + '" data-hold="1"' + need('gold', c) + '><small>증축</small>' + cost('ic_gold', c) + '</button>') +
+        '</div>';
+    });
+    return h + '<p class="note">재소환하면 골드는 사라지지만 본부는 남습니다.<br>재소환 전에 남은 골드를 본부에 써 두세요.</p>';
   }
 
   // ============================================================ 요일 이벤트
@@ -263,7 +284,7 @@
       '<div>이번 원정 최고 스테이지<b>' + D.stageLabel(s.rb.best) + '</b></div>' +
       '<div>재소환 횟수<b>' + s.rb.n + '회</b></div></div>';
     h += '<button class="btn gold rbbtn' + (gain > 0 ? '' : ' cant') + '" data-act="rebirth"><small>재소환하고 축복 받기</small><span class="cost">✦ +' + U.comma(gain) + '</span></button>';
-    h += '<p class="note">초기화: 스테이지 · 골드 · 능력치 강화<br>유지: 레벨 · 특성 · 장비 · 스킬 · 동료 · 다이아 · 던전 기록<br>' +
+    h += '<p class="note">초기화: 스테이지 · 골드 · 능력치 강화<br>유지: 본부 · 레벨 · 특성 · 장비 · 스킬 · 동료 · 다이아 · 던전 기록<br>' +
       (gain > 0 ? '더 멀리 갈수록 받는 축복이 늘어납니다.' : D.stageLabel(RB.unlock + 1) + '보다 멀리 가야 축복을 받을 수 있어요.') + '</p>';
     return h;
   }
@@ -1140,6 +1161,11 @@
       const n = A.upgradeN(k, S().opt.mult || 1);
       if (n) { sfx('upgrade'); UI.flashKey = k; UI.dirty = true; B.react('upgrade'); return true; }
       if (S().up[k] < D.UP[k].max) fail('골드가 부족합니다');
+      return false;
+    },
+    hqUp(k) {
+      if (A.hqUp(k)) { sfx('upgrade'); UI.flashKey = k; UI.dirty = true; B.react('upgrade'); return true; }
+      if ((S().hq[k] || 0) < D.HQ_MAX) fail('골드가 부족합니다');
       return false;
     },
     trait(arg) { const p = arg.split(':'); if (A.trait(p[0], +p[1])) { sfx('upgrade'); UI.flashKey = p[0]; UI.dirty = true; return true; } fail(S().tp > 0 ? '더 올릴 수 없습니다' : '특성 포인트가 없습니다'); return false; },

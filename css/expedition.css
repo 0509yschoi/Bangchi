@@ -166,3 +166,14 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
 .topexp { left: 0; right: 0; }
 .dcard.raid .prog { max-width: none; }
 .dcard.raid .prog span { width: 118px; white-space: nowrap; }
+
+/* ------------------------------------------------------------ 원정대 본부 */
+.hqhead { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 10px 12px; border: 1px solid #56606f; border-radius: 6px; background: linear-gradient(#2b3340, #1a202a); box-shadow: inset 0 1px 0 #ffffff14; }
+.hqmark { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #b89a55; background: radial-gradient(#3b4658, #171c25); }
+.hqinfo { flex: 1; min-width: 0; }
+.hqinfo b { display: block; font: 800 15px/20px var(--font); color: #f3ecd8; }
+.hqinfo b em { font-style: normal; color: #ffd76a; margin-left: 4px; }
+.hqinfo span { display: block; font: 500 11px/16px var(--font); color: #a9b3c2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hqbar { height: 6px; margin-top: 5px; border-radius: 3px; background: #0c1016; overflow: hidden; }
+.hqbar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #c9973a, #ffd76a); }
+@media (max-width: 350px) { .hql { display: none; } }

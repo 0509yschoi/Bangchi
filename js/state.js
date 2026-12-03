@@ -16,6 +16,7 @@
       up: { atk: 0, hp: 0, regen: 0, critC: 0, critD: 0, gold: 0 },
       stage: 1, maxStage: 1, autoBoss: true,
       rb: { n: 0, pts: 0, best: 1 },
+      hq: {},
       att: { n: 0, last: '' },
       ach: {},
       col: {},
@@ -216,6 +217,10 @@
     C.rankMul = Math.pow(D.RANK_MUL, S.rank || 0);
     const rel = { atk: 0, hp: 0, gold: 0, aspd: 0, boss: 0, skill: 0, ally: 0, idle: 0 };
     D.RELIC_ORDER.forEach((k) => { const lv = S.relic.lv[k] || 0; if (lv) rel[D.RELICS[k].bonus] += D.RELICS[k].per * lv; });
+    const hq = { atk: 0, hp: 0, exp: 0, boss: 0, skill: 0, idle: 0 };
+    D.HQ_ORDER.forEach((k) => { hq[D.HQ[k].bonus] = D.HQ[k].per * (S.hq[k] || 0); });
+    C.hq = hq;
+    rel.atk += hq.atk; rel.hp += hq.hp; rel.boss += hq.boss; rel.skill += hq.skill; rel.idle += hq.idle;
     let runeCritD = 0;
     D.GEAR_TYPES.forEach((t) => (S.rune[t] || []).forEach((r) => { const v = G.runeValue(r); if (r.k === 'critD') runeCritD += v; else rel[r.k] += v; }));
     C.relic = rel;
@@ -234,7 +239,7 @@
     C.final = 1 + eq.acc + ao.final;
     C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (1 + colB.gold) * (1 + pet.gold) * (1 + rel.gold) * (G.event().gold || 1) * (G.buffOn('gold') ? 2 : 1);
     C.goldMulBase = C.goldMul / (G.buffOn('gold') ? 2 : 1);
-    C.expMul = (1 + tr.luk * D.TRAITS.luk.per) * (1 + pet.exp) * (G.event().exp || 1);
+    C.expMul = (1 + tr.luk * D.TRAITS.luk.per) * (1 + pet.exp) * (1 + hq.exp) * (G.event().exp || 1);
     C.eq = eq; C.own = own; C.skillOwn = skillOwn; C.allyOwn = ao;
     C.power = C.atk * C.final * (1 + C.critC * (C.critD - 1)) * C.aspd + C.hp * 0.25;
     if (S.rec && C.power > S.rec.power) S.rec.power = C.power;
@@ -427,6 +432,18 @@
     return b.n;
   };
   /** 재소환: 스테이지 · 골드 · 능력치 강화만 처음으로. 레벨 · 특성 · 장비 · 스킬 · 동료 · 다이아 · 던전은 그대로 */
+  /** 원정대 본부 시설 강화 */
+  G.hqOpen = () => G.unlocked(D.HQ_UNLOCK);
+  G.hqLevel = () => D.HQ_ORDER.reduce((a, k) => a + (G.S.hq[k] || 0), 0);
+  A.hqUp = function (k) {
+    const S = G.S, lv = S.hq[k] || 0;
+    if (!D.HQ[k] || !G.hqOpen() || lv >= D.HQ_MAX) return false;
+    const c = D.hqCost(k, lv);
+    if (S.gold < c) return false;
+    S.gold -= c; S.hq[k] = lv + 1;
+    G.calc();
+    return true;
+  };
   A.rebirth = function () {
     const S = G.S, gain = G.rebirthGain();
     if (!G.rebirthOpen() || gain <= 0) return 0;
