@@ -643,68 +643,157 @@ for k, art in PIX_ICONS.items():
     sprites[f'ic_{k}'] = im.resize((32, 32), Image.NEAREST)
 
 # ---------------------------------------------------------------- 승급 장식 (직접 그린 도트, 원래 크기 그대로)
-# 망토와 날개는 칭호 오라 색으로 물들인다: A 밝은 면, a 중간, d 어두운 면, o 외곽선
+# 칭호마다 모양이 다른 장식: 목도리, 짧은 망토, 긴 망토, 왕의 망토, 불꽃 망토, 용 날개, 천사 날개, 왕관, 큰 왕관, 뿔, 후광
 RANK_ART = {
-    'cape': """
-.....oo.
-...ooAAo
-..oAAAAo
-.oAAAaAo
-.oAAaaAo
-oAAAaaAo
-oAAaaaAo
-oAaaaaao
-oaaaaddo
-oaadddo.
-.oooo...
-""",
-    'wing': """
-.......ooo.
-.....ooAAAo
-...ooAAAAAo
-.ooAAAAaAAo
-oAAAAaaAAAo
-.oAAaaAAAo.
-..oAAAaAAo.
-...oAAaAo..
-....oAAao..
-.....oAo...
-......o....
-""",
-    'crown': """
+    'scarf': ({'o': (27, 22, 34), 'R': (226, 72, 78), 'r': (160, 44, 58)}, """
+......oo
+..ooooRo
+.oRRRRRo
+oRRrrRo.
+.orro...
+..oo....
+"""),
+    'cape_s': ({'o': (27, 22, 34), 'G': (104, 208, 118), 'g': (62, 156, 86), 'd': (38, 104, 64)}, """
+....oo.
+..ooGGo
+.oGGGgo
+.oGGggo
+oGGgggo
+oGgggdo
+ogggddo
+.ooooo.
+"""),
+    'cape_l': ({'o': (27, 22, 34), 'B': (96, 168, 250), 'b': (58, 112, 204), 'd': (38, 74, 150), 'Y': (255, 212, 84), 'y': (214, 160, 50)}, """
+......oo.
+....ooBBo
+...oBBBBo
+..oBBBbBo
+..oBBbbBo
+.oBBBbbBo
+.oBBbbbBo
+oBBBbbbBo
+oBBbbbbbo
+oBbbbbddo
+oYYYYYYYo
+oyyyyyyo.
+.oooooo..
+"""),
+    'cape_k': ({'o': (27, 22, 34), 'P': (178, 112, 240), 'p': (124, 70, 190), 'd': (84, 44, 140), 'W': (246, 244, 250), 'w': (200, 200, 216)}, """
+.....ooo.
+...ooWWWo
+..oWWwWWo
+..oPPPpPo
+..oPPppPo
+.oPPPppPo
+.oPPpppPo
+oPPPpppPo
+oPPpppppo
+oPpppppdo
+oWoWoWoWo
+oWWwWWwo.
+.oooooo..
+"""),
+    'flame_0': ({'o': (27, 22, 34), 'Y': (255, 232, 120), 'O': (255, 158, 54), 'R': (228, 70, 48)}, """
+.......oo.
+.....ooYYo
+....oYYYYo
+...oYYOOYo
+.o.oYOOOYo
+oOooOOOOOo
+oOOOOORROo
+.oOORRRROo
+oOORRRRRo.
+.oORRoRRo.
+oRRRo.oRo.
+.oRo...o..
+..o.......
+"""),
+    'flame_1': ({'o': (27, 22, 34), 'Y': (255, 232, 120), 'O': (255, 158, 54), 'R': (228, 70, 48)}, """
+.......oo.
+.....ooYYo
+....oYYYYo
+...oYYOOYo
+...oYOOOYo
+.ooOOOOOOo
+oOOOOORROo
+oOOORRRROo
+.oORRRRRo.
+oORRoRRRo.
+.oRo.oRRo.
+..o...oRo.
+.......o..
+"""),
+    'dwing': ({'o': (27, 22, 34), 'k': (70, 40, 56), 'R': (196, 52, 64), 'r': (136, 34, 52)}, """
+..o..........
+.oko...oo....
+.okkooookko..
+okRkkRRRRkko.
+okRRkRRRRRkko
+.okRRkRRRRRko
+.okRRRkRRRRko
+..okRRkrRRRko
+..okrRRkrRrko
+...okrRkorko.
+....oko.o.o..
+.....o.......
+"""),
+    'awing': ({'o': (27, 22, 34), 'W': (252, 252, 255), 'L': (176, 208, 244), 'Y': (255, 226, 130)}, """
+....ooo.....
+..ooWWWoo...
+.oWWWWWWWo..
+oWWWWWWWWWo.
+oWWLWWWLWWWo
+oWLWWWLWWWYo
+.oWWLWWWLWYo
+.oLWWLWWWLWo
+..oWLWWLWWo.
+..oLWoWLWo..
+...oWo.oWo..
+....o...o...
+"""),
+    'crown': ({'o': (27, 22, 34), 'Y': (255, 212, 84), 'y': (214, 160, 50), 'R': (214, 64, 70)}, """
 .o.o.o.
 oYoYoYo
 oYYYYYo
 oyRyRyo
 .ooooo.
-""",
-    'halo': """
-.oooooo.
-oYYYYYYo
-oYo..oYo
-oYYYYYYo
-.oooooo.
-""",
+"""),
+    'crown_b': ({'o': (27, 22, 34), 'Y': (255, 220, 96), 'y': (214, 160, 50), 'R': (232, 70, 70), 'B': (90, 190, 255)}, """
+.o..o..o.
+oYo.Yo.Yo
+oYYoYoYYo
+oYYYYYYYo
+oYRYBYRYo
+oyyyyyyyo
+.ooooooo.
+"""),
+    'horns': ({'o': (27, 22, 34), 'C': (244, 236, 214), 'c': (190, 176, 150)}, """
+oo.........oo
+oCo.......oCo
+oCCo.....oCCo
+.oCco...ocCo.
+..occo.occo..
+...oo...oo...
+"""),
+    'halo': ({'o': (27, 22, 34), 'Y': (255, 236, 150), 'y': (255, 204, 84)}, """
+..oooooo..
+.oYYYYYYo.
+oYyo..oyYo
+.oYYYYYYo.
+..oooooo..
+"""),
 }
-RANK_AURA = [None, (230, 240, 255), (120, 255, 150), (110, 190, 255), (200, 130, 255), (255, 170, 70), (255, 90, 90), (255, 240, 170)]
-def rank_piece(art, tint):
+def rank_piece(pal, art):
     rows = art.strip('\n').split('\n')
     w = max(len(r) for r in rows)
     im = Image.new('RGBA', (w, len(rows)), (0, 0, 0, 0))
-    t = tint or (255, 255, 255)
-    pal = {'o': (27, 22, 34), 'A': tuple(min(255, int(c * 0.85 + 38)) for c in t), 'a': tuple(int(c * 0.68) for c in t), 'd': tuple(int(c * 0.45) for c in t),
-           'Y': (255, 212, 84), 'y': (214, 160, 50), 'R': (214, 64, 70)}
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
             if ch != '.':
                 im.putpixel((x, y), pal[ch] + (255,))
     return im
-for i, au in enumerate(RANK_AURA):
-    if au:
-        sprites[f'rk_cape_{i}'] = rank_piece(RANK_ART['cape'], au)
-        sprites[f'rk_wing_{i}'] = rank_piece(RANK_ART['wing'], au)
-sprites['rk_crown'] = rank_piece(RANK_ART['crown'], None)
-sprites['rk_halo'] = rank_piece(RANK_ART['halo'], None)
+for k, (pal, art) in RANK_ART.items():
+    sprites[f'rk_{k}'] = rank_piece(pal, art)
 
 FX = {
     'flame0': 'effect/flame0', 'flame1': 'effect/flame1', 'flame2': 'effect/flame2',

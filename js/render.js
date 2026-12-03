@@ -358,15 +358,18 @@
     const run = h.state === 'run';
     const fi = Math.floor(h.animT * (run ? 11 : 6)) % 4;
     const sk = G.heroSkin(), name = h.hurtT > 0.07 ? sk + '_hit_f0' : sk + '_' + (run ? 'run' : 'idle') + '_f' + fi;
-    // 승급 장식: 날개와 망토는 몸 뒤에, 왕관과 후광은 몸 앞에
-    const look = D.RANK_LOOK[G.S.rank || 0] || [], RO = D.RANK_OFF, rkN = G.S.rank || 0;
+    // 승급 장식: 망토와 날개는 몸 뒤에, 왕관과 뿔과 후광은 몸 앞에
+    const look = D.RANK_LOOK[G.S.rank || 0] || [];
     const sway = run ? Math.round(Math.sin(h.animT * 11)) : 0, hov = Math.round(Math.sin(B.t * 2.4));
-    if (look.indexOf('wing') >= 0) { spr('rk_wing_' + rkN, x + RO.wing[0], y + RO.wing[1] + hov, 1); spr('rk_wing_' + rkN, x - RO.wing[0] - 1, y + RO.wing[1] + hov, 1, true); }
-    if (look.indexOf('cape') >= 0) spr('rk_cape_' + rkN, x + RO.cape[0] - (run ? 1 : 0), y + RO.cape[1] + sway, 1);
+    const piece = (p) => {
+      const nm = p.anim ? p.s + '_' + (Math.floor(B.t * 7) % p.anim) : p.s, py = y + p.o[1] + (p.hov ? hov : 0) + (p.sway ? sway : 0);
+      spr(nm, x + p.o[0] - (p.sway && run ? 1 : 0), py, 1);
+      if (p.pair) spr(nm, x - p.o[0] - 1, py, 1, true);
+    };
+    look.forEach((p) => { if (!p.front) piece(p); });
     // 공격할 때 몸을 앞으로 기울이며 살짝 늘어난다
     spr(name, x, y, 1, false, 1, false, lunge * 0.14, 1 + lunge * 0.06, 1 - lunge * 0.05);
-    if (look.indexOf('crown') >= 0) spr('rk_crown', x + RO.crown[0], y + RO.crown[1], 1);
-    if (look.indexOf('halo') >= 0) spr('rk_halo', x + RO.halo[0], y + RO.halo[1] + hov, 1);
+    look.forEach((p) => { if (p.front) piece(p); });
     if (h.hurtT > 0) spr(name, x, y, 1, false, 0.6, true);
     const wi = G.weaponLook();
     const wf = A['weapon_' + wi];

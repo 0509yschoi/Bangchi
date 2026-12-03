@@ -249,20 +249,19 @@
   // ============================================================ 승급
   /** 칭호 r의 기사 모습 (장식을 겹쳐 그린다). sc = 확대 배율 */
   function rankLook(r, sc) {
-    const AT = globalThis.ATLAS.f, O = D.RANK_OFF, look = D.RANK_LOOK[r] || [], W = 40, H = 34, cx = 20, by = 32;
+    const AT = globalThis.ATLAS.f, look = D.RANK_LOOK[r] || [], W = 46, H = 36, cx = 23, by = 33;
     const put = (name, dx, dy, flip) => { const f = AT[name]; if (!f) return ''; return '<i class="spr" style="position:absolute;left:' + ((cx + dx - Math.floor(f[2] / 2)) * sc) + 'px;top:' + ((by + dy - f[3]) * sc) + 'px;' + (flip ? 'transform:scaleX(-1);' : '') + sprStyle(f, sc) + '"></i>'; };
+    const piece = (p) => { const nm = p.anim ? p.s + '_0' : p.s; return put(nm, p.o[0], p.o[1]) + (p.pair ? put(nm, -p.o[0] - 1, p.o[1], true) : ''); };
     let h = '<div class="rklook" style="width:' + (W * sc) + 'px;height:' + (H * sc) + 'px">';
-    if (look.indexOf('wing') >= 0) h += put('rk_wing_' + r, O.wing[0], O.wing[1]) + put('rk_wing_' + r, -O.wing[0] - 1, O.wing[1], true);
-    if (look.indexOf('cape') >= 0) h += put('rk_cape_' + r, O.cape[0], O.cape[1]);
+    look.forEach((p) => { if (!p.front) h += piece(p); });
     h += put(G.heroSkin() + '_idle_f0', 0, 0);
-    if (look.indexOf('crown') >= 0) h += put('rk_crown', O.crown[0], O.crown[1]);
-    if (look.indexOf('halo') >= 0) h += put('rk_halo', O.halo[0], O.halo[1]);
+    look.forEach((p) => { if (p.front) h += piece(p); });
     return h + '</div>';
   }
   function renderRank() {
     const s = S(), cur = D.RANKS[s.rank], next = G.nextRank();
     const card = (r, i, tag) => '<div class="rkcard' + (tag === '지금' ? ' now' : '') + '" style="--au:' + (r.aura || '200,200,210') + '"><em>' + tag + '</em>' + rankLook(i, 3) +
-      '<b>' + r.name + '</b><span>' + (D.RANK_LOOK_TEXT[i] ? D.RANK_LOOK_TEXT[i] + ', ' : '') + (r.aura ? '오라' : '기본 모습') + '</span></div>';
+      '<b>' + r.name + '</b><span>' + D.RANK_LOOK_TEXT[i] + '</span></div>';
     let h = '<div class="rkpair">' + card(cur, s.rank, '지금') + (next ? '<i class="rkarrow">▶</i>' + card(next, s.rank + 1, '다음') : '') + '</div>';
     h += '<p class="rknote">' + esc(s.heroName) + '의 공격력과 체력 ×' + G.C.rankMul.toFixed(2).replace(/\.?0+$/, '') + ' (승급마다 ×' + D.RANK_MUL + ')<br>칭호 ' + (s.rank + 1) + ' / ' + D.RANKS.length + '</p>';
     if (!next) return h + '<p class="note">가장 높은 칭호에 올랐습니다. 여신님도 자랑스러워하실 거예요.</p>';
