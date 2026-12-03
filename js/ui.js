@@ -599,6 +599,11 @@
         '<div>필살기: ' + D.ALLY_ULT[key].name + '<b>' + (st ? D.ALLY_ULT[key].cd + '초마다' : '★1(Lv.5)부터') + '</b></div>' +
         '<div>각성<b>' + (st ? '★' + st : '없음') + (lv && st < 5 ? ', 다음 Lv.' + D.ALLY_STAR_LV[st] : '') + '</b></div>' +
         (lv ? '<div>레벨업 재료<b>' + al.n[key] + ' / ' + D.allyNeed(lv) + '</b></div>' : '') + '</div>';
+      {
+        const tr = G.allyTier(key), nm = D.ALLY_LOOK[key];
+        body += '<div class="row outfit"><div class="outpair">' + D.ALLY_LOOK_STARS.map((n, i) => '<span class="' + (tr === i + 1 ? 'on' : tr > i ? '' : 'none') + '">' + ibox(G.allySkin(key, i + 1) + '_idle_f0', 32) + '</span>').join('') + '</div>' +
+          '<div class="rinfo"><div class="rname">각성 모습</div><div class="rsub">' + (tr >= 3 ? '장비를 모두 갖췄어요' : '★' + D.ALLY_LOOK_STARS[tr] + '에 ' + U.josa(nm[tr], '이/가') + ' 생겨요') + '</div></div></div>';
+      }
       if (lv) {
         const can = lv >= D.ALLY_SKIN_LV, alt = !!S().skin.ally[key] && can;
         body += '<div class="row outfit"><div class="outpair"><span class="' + (alt ? '' : 'on') + '">' + ibox(key + '_idle_f0', 32) + '</span><span class="' + (alt ? 'on' : '') + (can ? '' : ' none') + '">' + ibox(key + '_alt_idle_f0', 32) + '</span></div>' +
@@ -891,7 +896,7 @@
     let skins = '<div class="skins">';
     D.SKINS.forEach((sk) => {
       const own = G.skinOwned(sk), on = s.skin.eq === sk.k;
-      skins += '<button class="skin' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="skin" data-arg="' + sk.k + '">' + ibox(sk.k + '_idle_f0', 40) + '<b>' + sk.name + '</b><span>' + (on ? '착용 중' : own ? '착용하기' : sk.desc) + '</span></button>';
+      skins += '<button class="skin' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="skin" data-arg="' + sk.k + '">' + ibox(G.heroSkin(null, sk.k) + '_idle_f0', 40) + '<b>' + sk.name + '</b><span>' + (on ? '착용 중' : own ? '착용하기' : sk.desc) + '</span></button>';
     });
     skins += '</div>';
     let nicks = '<p class="attsub">별명: 하나만 달 수 있어요</p><div class="nicks">';
@@ -1131,9 +1136,9 @@
     if (e.type === 'trial') {
       if (e.win) {
         const rk = D.RANKS[e.lv];
-        UI.modal({ key: 'dgres', title: '승급 성공!', silent: true, body: '<div class="rays">' + spr(G.heroSkin() + '_idle_f0', 3) + '</div><p class="mtext">' + esc(S().heroName) + ', 이제부터 <b>' + rk.name + '</b>입니다.<br>공격력과 체력 ×' + D.RANK_MUL + ', 다이아 +' + D.RANK_GEM + '</p>',
+        UI.modal({ key: 'dgres', title: '승급 성공!', silent: true, body: '<div class="rays rkup" style="--au:' + rk.aura + '"><div class="rkold">' + rankLook(e.lv - 1, 3) + '</div><i class="rkflash"></i><div class="rknew">' + rankLook(e.lv, 3) + '</div></div><p class="mtext">' + esc(S().heroName) + ', 이제부터 <b>' + rk.name + '</b>입니다.<br>공격력과 체력 ×' + D.RANK_MUL + ', 다이아 +' + D.RANK_GEM + '</p>',
           foot: '<button class="btn gold" data-act="close">여신님 감사합니다!</button>' });
-        sfx('rebirth'); B.levelFx(); B.confetti(60);
+        sfx('rebirth'); B.levelFx(); setTimeout(() => { sfx('equip'); B.confetti(60); }, 900);
         UI.banner('승급!', 'gold', rk.name);
         G.addLetter({ kind: 'chapter', title: rk.name + ' 승급', body: '여신님! 시험관을 쓰러뜨리고 ' + U.josa(rk.name, '이/가') + ' 되었어요.\n칼이 전보다 훨씬 가벼워요.\n이 칭호, 여신님 덕분이에요.', sign: '— ' + S().heroName + ' 올림', meta: '승급: ' + rk.name });
         setTimeout(() => G.emit('say', 'hero', rk.name + '! 저 멋있죠, 여신님?'), 600);
@@ -1441,8 +1446,9 @@
     allyUp(key) {
       const before = D.allyStars(S().allies.lv[key] || 0);
       if (!A.allyLevelUp(key)) return fail('같은 동료가 더 필요합니다');
-      const lv = S().allies.lv[key], st = D.allyStars(lv);
+      const lv = S().allies.lv[key], st = D.allyStars(lv), li = D.ALLY_LOOK_STARS.indexOf(st);
       UI.dirty = true; refreshModal();
+      if (st > before && li >= 0) setTimeout(() => UI.toast(D.ALLIES[key].name + ': ' + D.ALLY_LOOK[key][li] + ' 장착!', 'good'), 900);
       if (st > before) {
         // 각성!
         sfx('jackpot'); UI.banner('★' + st + ' 각성', 'gold', D.ALLIES[key].name + ' 피해 +10%');
@@ -1575,7 +1581,7 @@
       if (!G.skinOwned(sk) && !sk.need && S().gem < sk.gem) return fail('다이아가 부족합니다');
       if (!G.skinOwned(sk) && sk.need) return fail(sk.desc + ' 시 열려요');
       if (!A.skinSet(k)) return;
-      sfx('equip'); $('avatar-spr').outerHTML = spr(k + '_idle_f0', 1).replace('<i class="spr"', '<i id="avatar-spr" class="spr"');
+      sfx('equip'); $('avatar-spr').outerHTML = spr(G.heroSkin() + '_idle_f0', 1).replace('<i class="spr"', '<i id="avatar-spr" class="spr"');
       UI.toast(sk.name + ' 착용!', 'good'); B.emote(B.hero, 'stars', 1.4); openProfile();
     },
     autoOpt(k) {

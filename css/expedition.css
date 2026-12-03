@@ -294,3 +294,15 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9edbff; out
 .rkcard span { font: 500 11px/15px var(--font); color: #aeb6c3; text-align: center; }
 .rkarrow { align-self: center; flex: none; font: 800 16px var(--font); font-style: normal; color: #d8c28c; }
 .rknote { margin: 0 0 8px; text-align: center; font: 500 12px/18px var(--font); color: #aeb6c3; }
+
+/* 승급 순간: 옛 갑옷이 떨리다가 빛이 번쩍하고 새 갑옷이 나타난다 */
+.rays.rkup { height: 128px; }
+.rays.rkup > * { grid-area: 1 / 1; animation: none; filter: none; }
+.rays.rkup > .rkold { opacity: 0; animation: rkold 1s ease-in both; }
+.rays.rkup > .rknew { animation: rknew .7s cubic-bezier(.2, 1.5, .4, 1) .9s both; }
+.rays.rkup > .rkflash { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(#fff 0 35%, rgba(var(--au), .9) 55%, transparent 72%); opacity: 0; animation: rkflash .8s ease-out .75s both; }
+@keyframes rkold { 0% { opacity: 1; transform: none; } 50% { opacity: 1; transform: translateX(0); } 60% { transform: translateX(-2px); } 70% { transform: translateX(2px); } 80% { transform: translateX(-2px); filter: brightness(2); } 99% { opacity: 1; transform: translateX(2px); filter: brightness(6); } 100% { opacity: 0; } }
+@keyframes rknew { 0% { opacity: 0; transform: scale(1.7); filter: brightness(5); } 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes rkflash { 0% { opacity: 1; transform: scale(.5); } 100% { opacity: 0; transform: scale(14); } }
+.outpair .ibox { overflow: visible; }
+.row.outfit .rsub { white-space: normal; }

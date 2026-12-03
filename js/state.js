@@ -368,9 +368,12 @@
   };
   /** 지금 기사 외형의 그림 이름 앞부분 */
   // 칭호가 오르면 갑옷 그림도 바뀐다. r을 주면 그 칭호의 모습 (미리 보기용)
-  G.heroSkin = (r) => { const k = (G.S && G.S.skin && G.S.skin.eq) || 'knight_m', n = r == null ? ((G.S && G.S.rank) || 0) : r; return n > 0 ? k + '_r' + Math.min(7, n) : k; };
+  G.heroSkin = (r, sk) => { const k = sk || (G.S && G.S.skin && G.S.skin.eq) || 'knight_m', n = r == null ? ((G.S && G.S.rank) || 0) : r; return n > 0 ? k + '_r' + Math.min(7, n) : k; };
   /** 동료가 지금 입은 옷의 그림 이름 */
-  G.allySkin = (key) => (G.S && G.S.skin.ally && G.S.skin.ally[key] && (G.S.allies.lv[key] || 0) >= D.ALLY_SKIN_LV ? key + '_alt' : key);
+  /** 각성 모습 단계 0~3 (별 1, 3, 5개에서 장비가 더해진다) */
+  G.allyTier = (key) => { const st = D.allyStars((G.S && G.S.allies.lv[key]) || 0); return D.ALLY_LOOK_STARS.filter((n) => st >= n).length; };
+  G.allySkin = (key, tier) => { const t = tier == null ? G.allyTier(key) : tier;
+    return (G.S && G.S.skin.ally && G.S.skin.ally[key] && (G.S.allies.lv[key] || 0) >= D.ALLY_SKIN_LV ? key + '_alt' : key) + (t > 0 ? '_s' + t : ''); };
   /** 손에 든 무기 모양: 고른 것이 있고 가지고 있으면 그것, 아니면 장착한 무기 */
   G.weaponLook = () => { const S = G.S, w = S.skin.weapon; return w >= 0 && S.gear.weapon.own[w] ? w : Math.max(0, S.gear.weapon.eq); };
   G.skinOwned = (sk) => !!G.S.skin.own[sk.k] || (sk.need && sk.need(G.S));

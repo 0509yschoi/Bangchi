@@ -20,7 +20,7 @@
 
 원본 출처와 라이선스는 CREDITS.md 참고.
 """
-import argparse, base64, colorsys, json, os, shutil, subprocess, sys
+import argparse, base64, colorsys, json, math, os, shutil, subprocess, sys
 from PIL import Image
 
 ap = argparse.ArgumentParser()
@@ -484,6 +484,98 @@ for base, fn in ALLY_SKIN_FN.items():
     for i in range(4):
         sprites[f'{base}_alt_idle_f{i}'] = map_colors(sprites[f'{base}_idle_f{i}'], fn)
         sprites[f'{base}_alt_run_f{i}'] = map_colors(sprites[f'{base}_run_f{i}'], fn)
+
+# 동료 각성 모습: 별 1, 3, 5개에서 동료마다 다른 장비가 하나씩 더해진다 (그림에 구워 넣는다).
+# (단계, 앞/뒤, x, y, 그림). 좌표는 서 있는 첫 그림 기준이고, 머리 높이를 따라 함께 움직인다.
+AP = {'k': (34, 34, 34), 'w': (255, 255, 255), 'y': (255, 214, 80), 'o': (240, 150, 50), 'n': (150, 96, 58), 'N': (96, 60, 42),
+      'g': (86, 180, 76), 'G': (48, 112, 62), 'p': (244, 124, 164), 'r': (218, 64, 58), 'R': (150, 36, 50), 'b': (84, 140, 236),
+      'c': (150, 226, 248), 'C': (216, 246, 255), 'v': (160, 96, 216), 'V': (96, 54, 146), 's': (178, 186, 200), 'S': (92, 98, 118),
+      'd': (38, 40, 56), 'l': (156, 234, 92), 'e': (238, 228, 202)}
+
+
+def _ring(r):
+    rows = [['.'] * (2 * r + 1) for _ in range(2 * r + 1)]
+    for i in range(48):
+        a = i / 48 * 6.28318
+        x, y = round(r + math.cos(a) * r), round(r + math.sin(a) * r)
+        rows[y][x] = 'vcv.'[i % 4] if i % 12 else 'w'
+    return '\n'.join(''.join(r_) for r_ in rows)
+
+
+ALLY_ART = {
+    'elf_f': [
+        (3, 0, -3, 7, ".cc....\ncCCc...\ncCwCc..\ncCCCCc.\n.cCCCc.\n..cCCc.\n...ccc.\n..cCc..\n.cCCc..\n.cCc...\n..c...."),          # 요정 날개
+        (1, 0, -3, 15, ".y.y.\n.kyk.\nknnk.\nknNnk\n.knNk\n..knk\n...k."),                       # 화살통
+        (2, 1, 3, 11, ".p..w..p..\npypgwygpyp"),                                                 # 꽃 화관
+    ],
+    'lizard_m': [
+        (3, 0, -3, 7, "..ss....\n.ssSs...\nsssSsn..\nssSSsn..\n.ssSsn..\n..ss.n..\n.....n..\n.....n..\n.....n..\n.....n.."),  # 등에 멘 큰 도끼
+        (1, 1, 1, 19, ".s..\nsSs.\nSSSs\nkSSk"),                                                # 가시 어깨받이
+        (1, 1, 5, 21, "e.e.e.e"),                                                               # 뼈 목걸이
+        (2, 1, 3, 7, "e..........e\nee........ee\n.ee......ee.\n..eeeeeeee..\n.eeeeeeeeee.\n.eSeeeeeeSe."),   # 뿔 달린 해골 투구
+    ],
+    'wizzard_m': [
+        (3, 0, -1, 7, _ring(9)),                                                                # 마법진
+        (1, 0, -3, 18, "krrrk\nryrrw\nrrrrw\nkrrrk"),                                           # 마법책
+        (2, 1, 2, 5, "..y..\n.yyy.\nyywyy\n.yyy.\n..y.."),                                      # 모자 끝 별
+        (2, 1, 3, 15, "yyyyyyyyyyy"),                                                           # 금 모자띠
+    ],
+    'elf_m': [
+        (3, 0, -3, 5, "..dd..\n.dddy.\ndddd..\nddSd..\n.d.d.."),                                # 그림자 까마귀
+        (1, 0, -3, 20, "..rrrr\n.rRRrr\nrR....\nr....."),                                       # 휘날리는 목도리
+        (1, 1, 4, 21, "rrrrrrrr"),
+        (2, 1, 1, 8, "...ddddddddd..\n..dSSSSSSSSSd.\n.dSSSSSSSSSSSd\n.dSSSSSSSSSSSd\n.dSSSSSSSSSSd.\n.dSd..........\n.dSd..........\n.dSd..........\n.dSd..........\n.dSd..........\n.dSSd........."),  # 두건
+    ],
+    'wizzard_f': [
+        (3, 0, -3, 18, "...ccc\n..cCCc\n.cCCcc\n.cCcCc\ncCCcCc\ncCcCCc\ncCCcCc\nbcbcbc\n.b.b.b"),  # 얼음 망토
+        (3, 1, 3, 4, ".C.\nCwC\nCcC\n.c."),                                                     # 모자 끝 얼음 수정
+        (1, 1, 7, 10, "C.C.C\n.CCC.\nCCwCC\n.CCC.\nC.C.C"),                                     # 눈꽃 장식
+        (2, 1, -3, 10, ".C.\nCcC\nCcC\ncbc\n.b."),                                              # 떠다니는 얼음 조각
+        (2, 1, 16, 8, "C.\ncC\ncb\n.b"),
+    ],
+    'lizard_f': [
+        (1, 1, 3, 22, ".n.\n.w.\nvlv\nvvv"),                                                    # 독약 병
+        (2, 1, 2, 6, "....vvvvv....\n..vvwvvvvvv..\n.vvvvvvwwvvv.\nvwwvvvvwwvvvv\nvvvvvvvvvvvwv\n.keeeeeeeeek."),  # 버섯 모자
+        (3, 1, -3, 12, ".ll.\nl.wl\nl..l\n.ll."),                                               # 독 방울
+        (3, 1, 16, 5, ".l.\nl.l\n.l."),
+        (3, 1, -2, 5, "lw\nll"),
+    ],
+    'knight_f': [
+        (2, 0, -3, 15, "....ww\n...www\n..wwww\n..wwsw\n.wwwsw\n.wwsww\nwwwsww\nwwswww\nwwswww\nyyyyyy\n.y.y.y"),  # 흰 망토
+        (1, 1, 4, 14, "yyyyyyyy"),                                                              # 금 투구띠와 십자
+        (1, 1, 4, 16, ".y.\nyyy\n.y.\n.y."),
+        (3, 1, 5, 3, ".yyyyy.\ny.....y\n.yyyyy."),                                              # 후광
+    ],
+}
+ALLY_PAD = 3
+
+
+def ally_look(im, base0, art, tier):
+    """im = 이번 그림, base0 = 서 있는 첫 그림 (머리 높이 차이를 재는 기준)"""
+    dy = im.getbbox()[1] - base0.getbbox()[1]
+    out = Image.new('RGBA', (im.width + ALLY_PAD * 2, im.height), (0, 0, 0, 0))
+
+    def draw(front):
+        for t, f, ox_, oy_, a in art:
+            if t > tier or f != front:
+                continue
+            for y, row in enumerate(a.split('\n')):
+                for x, ch in enumerate(row):
+                    X, Y = ox_ + x + ALLY_PAD, oy_ + y + dy
+                    if ch != '.' and 0 <= X < out.width and 0 <= Y < out.height:
+                        out.putpixel((X, Y), AP[ch] + (255,))
+    draw(0)
+    out.alpha_composite(im, (ALLY_PAD, 0))
+    draw(1)
+    return out
+
+
+for ally, art in ALLY_ART.items():
+    for sk in (ally, ally + '_alt'):
+        for tier in (1, 2, 3):
+            for kind in ('idle', 'run'):
+                for i in range(4):
+                    sprites[f'{sk}_s{tier}_{kind}_f{i}'] = ally_look(sprites[f'{sk}_{kind}_f{i}'], sprites[f'{sk}_idle_f0'], art, tier)
 
 for new, (base, fn) in VARIANTS.items():
     for i in range(4):
