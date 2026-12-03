@@ -338,23 +338,40 @@ def rank_armor(base, skin, r, alt=False):
                 if cls(x, y) == K_DARK:
                     px[x, y] = c + (255,)
 
-    if r == 1:      # 가죽 덧댐: 가죽 이마띠와 허리띠
+    if r == 1:      # 가죽 갑옷: 투구 뒤를 감싼 가죽 두건, 가죽 조끼와 장화
         rim(A_BROWN, A_BROWND)
-        belt(A_BROWN, A_GOLD)
-        for hx in (1, 2):
-            put(hx, 4, A_BROWN); put(hx, 5, A_BROWND)
+        for hy in range(-2, 6):
+            put(1, hy, A_BROWND); put(2, hy, A_BROWN)
+        for hy in (-1, 1, 3):
+            put(2, hy, A_YEL)                  # 바느질 자국
+        for hx in range(3, 9):
+            put(hx, 5, A_BROWN)
+        belt(A_BROWND, A_GOLD)
+        for hx in range(1, 9):
+            body(hx, 1, A_BROWN); body(hx, 2, A_BROWN)
+        body(1, 1, A_BROWND); body(1, 2, A_BROWND); body(6, 1, A_YEL)
         pads(A_BROWND, A_BROWN)
         boots(A_BROWND)
-    elif r == 2:    # 강철 보강: 코가리개가 달린 투구, 강철 어깨
+    elif r == 2:    # 강철 갑옷: 강철 얼굴 가리개에 코가리개와 두 눈구멍, 강철 가슴판과 큰 어깨
         rim(A_STEEL, A_WHITE)
-        inner(light)
+        ring(A_STEELD)
+        inner(A_STEEL)
+        for hx in (5, 6, 8, 9):
+            put(hx, 0, K_INK)
         for hx in (5, 9):
-            put(hx, 0, K_INK); put(hx, 1, K_INK)
-        for hy in range(-2, 5):
-            put(7, hy, A_STEEL)
-        put(7, -1, A_WHITE); put(6, 3, A_STEELD); put(8, 3, A_STEELD)
-        belt(A_STEELD, A_STEEL)
-        pads(A_STEELD, A_STEEL)
+            put(hx, 1, K_INK)
+        for hy in range(-1, 4):
+            put(7, hy, A_WHITE)
+        for hx in (4, 5, 6, 8, 9):
+            put(hx, 3, A_STEELD)
+        for hx in range(1, 9):
+            put(hx, 5, A_STEELD)
+        belt(A_STEELD, A_WHITE)
+        for hx in range(1, 9):
+            body(hx, 1, A_STEEL); body(hx, 2, A_STEELD)
+        body(2, 1, A_WHITE); body(3, 1, A_WHITE)
+        pads(A_STEEL, A_WHITE, True)
+        boots(A_STEELD)
     elif r == 3:    # 기사 대투구: 가로로 긴 눈구멍과 금 십자
         inner(light)
         for hx in range(4, 10):

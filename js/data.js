@@ -640,7 +640,7 @@
     [{ s: 'rk_dwing', o: [-11, -6], pair: true, hov: true }, { s: 'rk_horns', o: [1, -15], front: true }],
     [{ s: 'rk_awing', o: [-11, -6], pair: true, hov: true }, { s: 'rk_halo', o: [1, -22], front: true, hov: true }],
   ];
-  D.RANK_LOOK_TEXT = ['기본 갑옷', '가죽 갑옷과 목도리', '강철 투구와 초록 망토', '십자 투구와 긴 망토', '금테 갑옷과 왕관', '불꽃 갑옷과 큰 왕관', '용 갑옷과 용의 날개', '여신의 갑옷과 천사 날개'];
+  D.RANK_LOOK_TEXT = ['기본 갑옷', '가죽 갑옷과 목도리', '강철 갑옷과 초록 망토', '십자 투구와 긴 망토', '금테 갑옷과 왕관', '불꽃 갑옷과 큰 왕관', '용 갑옷과 용의 날개', '여신의 갑옷과 천사 날개'];
   D.RANK_MUL = 1.3;                              // (고정 배율은 그대로 — 체감이 줄지 않게)
   D.RANK_GEM = 300;
   D.DUNGEON_ORDER = ['gold', 'stone', 'tome', 'tower'];
