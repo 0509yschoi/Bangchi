@@ -461,8 +461,8 @@ button.glass:active { transform: translateY(1px); }
 .rk span { font-size: 10px; font-family: var(--px9); }
 .rk.done { color: var(--ink2); }
 .rk.done i { background: rgb(var(--au)); }
-.rk.cur { color: #fff; box-shadow: inset 0 0 0 1px rgba(var(--au), .9), 0 0 10px rgba(var(--au), .5); }
-.rk.cur i { background: rgb(var(--au)); box-shadow: 0 0 8px rgb(var(--au)); }
+.rk.now { color: #fff; box-shadow: inset 0 0 0 1px rgba(var(--au), .9), 0 0 10px rgba(var(--au), .5); }
+.rk.now i { background: rgb(var(--au)); box-shadow: 0 0 8px rgb(var(--au)); }
 
 /* 재소환 */
 .rbhero { position: relative; margin: 2px 0 7px; padding: 14px 12px 13px; text-align: center; border-radius: 0; border: 1px solid #000; overflow: hidden;
@@ -553,7 +553,7 @@ button.glass:active { transform: translateY(1px); }
 .rate { width: 100%; border-collapse: collapse; font-size: 10px; font-family: var(--px9); }
 .rate th, .rate td { padding: 7px 2px; text-align: center; border-bottom: 1px solid rgba(255, 255, 255, .06); }
 .rate th { font-weight: 800; }
-.rate tr.cur td { background: rgba(242, 199, 102, .14); color: var(--goldtext); font-weight: 800; }
+.rate tr.now td { background: rgba(242, 199, 102, .14); color: var(--goldtext); font-weight: 800; }
 .mission .btn { min-width: 74px; height: 32px; }
 .mission .prog { max-width: none; }
 .mission.claimed { opacity: .55; }
@@ -808,10 +808,10 @@ b, strong { font-weight: 700; }
 .runrow em { width: 30px; flex: none; font: 12px var(--px11); color: var(--ink2); }
 .runrow .rbar { position: relative; flex: 1; height: 16px; background: #05040a; border: 2px solid #000; }
 .runrow .rbar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#c8b0ff 0 2px, #7d55d8 2px); }
-.runrow.cur .rbar i { background: linear-gradient(#fff7c8 0 2px, #e9a32a 2px); }
+.runrow.now .rbar i { background: linear-gradient(#fff7c8 0 2px, #e9a32a 2px); }
 .runrow .rbar span { position: absolute; left: 6px; top: 0; font: 10px/12px var(--px9); color: #fff; text-shadow: 1px 0 #000, -1px 0 #000, 0 1px #000; }
 .runrow small { width: 110px; flex: none; text-align: right; font: 10px var(--px9); color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.runrow.cur small { color: var(--goldtext); }
+.runrow.now small { color: var(--goldtext); }
 
 .dcard.raid { box-shadow: inset 0 0 0 2px rgba(255, 90, 110, .45); }
 .dcard.raid .art { --tc: 220, 70, 90; }
@@ -883,3 +883,14 @@ b, strong { font-weight: 700; }
 @keyframes enhup { from { transform: translateY(6px); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(-16px); opacity: 0; } }
 /* 강화 단계가 높은 장비는 숫자가 더 눈에 띄게 */
 .cell .enh { color: #ffe46a; }
+
+/* 하단 메뉴: 글자가 잘리지 않게 높이를 넉넉히 */
+#nav { height: calc(54px + var(--safe-b)); }
+.navbtn { margin: 3px 1px; gap: 0; padding: 1px 0 2px; }
+.nico { height: 28px; }
+.navbtn > span:not(.nico) { line-height: 12px; }
+#toast-root { bottom: calc(64px + var(--safe-b)); }
+#nav { height: calc(58px + var(--safe-b)); }
+.nico { height: 32px; }
+.navbtn { padding: 2px 0 3px; }
+#toast-root { bottom: calc(68px + var(--safe-b)); }

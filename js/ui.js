@@ -233,7 +233,7 @@
       '<p>공격력 · 체력 ×' + G.C.rankMul.toFixed(2).replace(/\.?0+$/, '') + ' (승급마다 ×' + D.RANK_MUL + ')</p></div>';
     h += '<div class="ranks">';
     D.RANKS.forEach((r, i) => {
-      h += '<div class="rk' + (i < s.rank ? ' done' : i === s.rank ? ' cur' : '') + '" style="--au:' + (r.aura || '200,200,210') + '"><i></i><b>' + r.name + '</b><span>' + (i === 0 ? '시작' : 'Lv.' + r.lv) + '</span></div>';
+      h += '<div class="rk' + (i < s.rank ? ' done' : i === s.rank ? ' now' : '') + '" style="--au:' + (r.aura || '200,200,210') + '"><i></i><b>' + r.name + '</b><span>' + (i === 0 ? '시작' : 'Lv.' + r.lv) + '</span></div>';
     });
     h += '</div>';
     if (!next) return h + '<p class="note">가장 높은 칭호에 올랐습니다. 여신님도 자랑스러워하실 거예요.</p>';
@@ -695,7 +695,7 @@
     const grades = kind === 'ally' ? [2, 3, 4, 5] : (kind === 'skill' ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5]);
     let h = '<table class="rate"><tr><th>Lv</th>' + grades.map((g) => '<th class="gname g' + g + '">' + gname(g) + '</th>').join('') + '</tr>';
     def.rates.forEach((row, i) => {
-      h += '<tr' + (i + 1 === lv ? ' class="cur"' : '') + '><td>' + (i + 1) + '</td>' + row.map((v) => '<td>' + (v ? v + '%' : '-') + '</td>').join('') + '</tr>';
+      h += '<tr' + (i + 1 === lv ? ' class="now"' : '') + '><td>' + (i + 1) + '</td>' + row.map((v) => '<td>' + (v ? v + '%' : '-') + '</td>').join('') + '</tr>';
     });
     h += '</table>';
     if (kind === 'gear') h += '<p class="credits">같은 등급 안의 단계 확률 — 4등급 ' + def.tier[0] + '% · 3등급 ' + def.tier[1] + '% · 2등급 ' + def.tier[2] + '% · 1등급 ' + def.tier[3] + '%<br>무기 · 방어구 · 장신구는 같은 확률로 등장합니다.</p>';
@@ -795,7 +795,7 @@
     h += '<p class="attsub" style="margin-top:10px">원정 기록 · 최고 스테이지 비교</p>';
     runs.forEach((x) => {
       const dur = U.time((x.end - x.start) / 1000);
-      h += '<div class="runrow' + (x.cur ? ' cur' : '') + '"><em>' + x.n + '차</em><div class="rbar"><i style="width:' + Math.max(4, x.best / top * 100) + '%"></i><span>' + D.stageLabel(x.best) + '</span></div><small>' + (x.cur ? '진행 중' : dur + (x.gain ? ' · 축복 +' + x.gain : '')) + '</small></div>';
+      h += '<div class="runrow' + (x.cur ? ' now' : '') + '"><em>' + x.n + '차</em><div class="rbar"><i style="width:' + Math.max(4, x.best / top * 100) + '%"></i><span>' + D.stageLabel(x.best) + '</span></div><small>' + (x.cur ? '진행 중' : dur + (x.gain ? ' · 축복 +' + x.gain : '')) + '</small></div>';
     });
     if (!s.runs.length) h += '<p class="note">재소환하면 지난 원정이 여기에 쌓여 비교할 수 있어요.</p>';
     UI.modal({ key: 'records', title: '명예의 전당', body: h, foot: '<button class="btn gray" data-act="profile">돌아가기</button><button class="btn gray" data-act="close">닫기</button>' });
