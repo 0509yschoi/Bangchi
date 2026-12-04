@@ -116,12 +116,15 @@
     h += '<button class="tab' + (UI.sub.grow === 'hq' ? ' on' : '') + '" data-act="sub" data-arg="grow:hq">본부' + newTag('hq') + '</button>';
     h += '</div>';
     if (UI.sub.grow === 'up') {
-      h += '<div class="upgrade-tools"><span>강화 단위</span><div class="chips" role="group" aria-label="강화 단위">';
+      // 자동 강화 스위치와 강화 단위를 한 줄에 둔다 (잠겨 있을 때는 아래에 안내 줄)
+      const ua = D.AUTO_UNLOCK.up, uo = G.unlocked(ua), uon = s.auto.up && uo;
+      h += '<div class="upgrade-tools">' + (uo ? '<button class="autochip' + (uon ? ' on' : '') + '" data-act="autoOpt" data-arg="up" aria-label="자동 강화"><span>자동</span><i class="switch' + (uon ? ' on' : '') + '"></i></button>' : '<span>강화 단위</span>') +
+        '<div class="chips" role="group" aria-label="강화 단위">';
       MULTS.forEach((m) => { h += '<button class="chip' + (mult === m ? ' on' : '') + '" data-act="mult" data-arg="' + m + '">' + (m === 'max' ? '최대' : 'x' + m) + '</button>'; });
       h += '</div></div>';
     }
     if (UI.sub.grow === 'up') {
-      h += autoRow('up', '자동 강화', '골드가 모이면 공격력 위주로 고르게 올립니다');
+      if (!G.unlocked(D.AUTO_UNLOCK.up)) h += autoRow('up', '자동 강화', '');
       D.UP_ORDER.forEach((k) => {
         const d = D.UP[k], L = s.up[k], max = L >= d.max;
         const b = max ? null : G.upBulk(k, mult);

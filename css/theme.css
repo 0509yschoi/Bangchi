@@ -133,3 +133,28 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 .title-info > * { background: var(--p2); border: 2px solid var(--k); box-shadow: inset 0 0 0 1px var(--edge); border-radius: 0; clip-path: var(--notch); }
 /* 창이 열려 있으면 알림은 맨 위로 올라가 창 내용을 가리지 않는다 */
 #modal-root:not(:empty) ~ #toast-root { top: calc(var(--safe-t) + 6px); padding: 0 12px; }
+
+/* ===== 배치 정리 ===== */
+/* 상단: 경험치 바를 프로필 칸 아래쪽에 붙이고, 칸 높이를 맞춘다 */
+#top { flex-wrap: nowrap; padding-bottom: 10px; }
+.profile { height: 50px; padding-top: 2px !important; padding-bottom: 8px !important; }
+.profile .pinfo, .profile .pname, .profile .power, .profile .pinfo b, .profile .pinfo em, .profile .pinfo span { line-height: 17px; }
+
+.profile .topexp { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 4px; flex: none; border: 0; background: #0d0a08; box-shadow: none; }
+.profile .topexp i { background: #4fb8e8; }
+.cur, .menubtn { height: 34px; }
+.menubtn { width: 34px; }
+
+/* 성장 탭: 자동 스위치와 강화 단위를 한 줄로 */
+.autochip { display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 8px 0 12px; flex: none; border: 2px solid var(--k); clip-path: var(--notch); background: var(--p1); box-shadow: inset 0 0 0 1px var(--edge); color: var(--muted, #b9aa93); font-weight: 800; font-size: 14px; }
+.autochip.on { background: #1f3326; box-shadow: inset 0 0 0 1px #5fae7c; color: #d8f5df; }
+.autochip .switch { width: 38px; height: 22px; pointer-events: none; }
+.autochip .switch::after { width: 12px; height: 12px; }
+.autochip .switch.on::after { transform: translateX(16px); }
+.upgrade-tools { padding-bottom: 8px; }
+
+/* 알림: 작고 얇게, 전투 화면을 덜 가리게 */
+.toast { font-size: 13px; padding: 5px 12px; line-height: 1.35; }
+/* 옆 버튼 아이콘이 상단 띠에 가려지지 않게 */
+#sidel, #sider { z-index: 5; }
+@media (max-height: 650px) { .sqbtn > span { height: 20px; transform: scale(.72); } }
