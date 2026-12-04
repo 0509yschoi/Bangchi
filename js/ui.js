@@ -1388,7 +1388,7 @@
       if (s.auto.rb && G.unlocked(D.AUTO_UNLOCK.rb) && rebirthReady() && B.mode === 'stage' && !UI.modalKey && B.hero.state !== 'dead' && !$('story').classList.contains('on')) { UI.toast('자동 재소환', 'good'); ACT.rebirthYes(); }
       else if (!UI.stuckTold && G.rebirthHint().k === 'ok' && stuck()) { UI.stuckTold = true; UI.toast('진행이 막혔나요? 재소환하면 축복 +' + U.comma(G.rebirthGain()) + ' (성장 › 재소환)', 'good'); UI.dirty = true; }
       const ev = G.event();
-      if (cache.ev !== ev.name) { cache.ev = ev.name; $('t-event').textContent = ev.name + ': ' + ev.desc.split(', ')[0]; $('evchip').classList.toggle('weekend', !!ev.weekend); G.calc(); }
+      if (cache.ev !== ev.name) { cache.ev = ev.name; $('t-event').textContent = ev.name + ': ' + ev.desc.split(', ')[0]; $('evchip').classList.toggle('weekend', !!ev.weekend); $('evchip').classList.remove('mini'); clearTimeout(UI.evT); UI.evT = setTimeout(() => $('evchip').classList.add('mini'), 6000); G.calc(); }
       if (navSig !== navSignature()) renderNav(); else updateDots();
       // MAX 단위 강화는 골드가 쌓일수록 살 수 있는 수가 달라지므로 주기적으로 다시 그린다
       if (UI.tab === 'grow' && UI.sub.grow === 'up' && s.opt.mult === 'max' && !hold) UI.dirty = true;

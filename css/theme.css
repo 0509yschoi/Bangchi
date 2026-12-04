@@ -1,0 +1,135 @@
+/* 등불 테마: 화면 전체의 결을 하나로 맞춘다.
+   따뜻한 어두운 바탕, 모서리를 딴 또렷한 테두리, 그러데이션 없이 위는 밝고 아래는 어두운 단색 버튼.
+   그림은 모두 이 프로젝트의 소재와 CSS만으로 그린다. 이 파일 하나를 빼면 예전 모습으로 돌아간다. */
+:root {
+  --ink: #f6eedf; --ink2: #d8ccb8; --sub: #b9aa93; --dim: #84776a;
+  --bg: #120e0b; --card-a: #2b221b; --card-b: #221a14;
+  --line: #4d3e30; --line2: #6d5a45; --goldtext: #ffdf9a;
+  --k: #0d0a08;                /* 바깥 테두리 */
+  --p0: #17120e; --p1: #221a14; --p2: #2b221b; --p3: #3a2d22;       /* 바탕 단계 */
+  --edge: #5a4836; --edge-hi: #c9a058;                              /* 안쪽 선, 강조 선 */
+}
+#app { background: radial-gradient(ellipse at top, #3a2a1c, #0a0705 65%); }
+#game, #sheet { background: var(--p0); }
+
+/* 공통 틀: 검은 바깥선 + 안쪽 밝은 선, 모서리는 2px 딴다 */
+.btn, .glass, .row, .dcard, .statbox, .rw, .slotrow, .tcard, .cell, .slot, .sslot, .eslot, .art, .chips, .chip,
+.modal, .avatar, .title-start, .acell, .rk, .colstep, .autorow, .navbtn, .qtag, .qreward, .mclose, .runerow, .pset, .lookbtn { border-radius: 0; clip-path: var(--notch); }
+.panel, .row, .dcard, .statbox, .rw, .slotrow, .tcard, .acell, .rk, .colstep {
+  background: var(--p2); border: 2px solid var(--k); box-shadow: inset 0 0 0 1px var(--edge), inset 0 3px 0 #ffffff08;
+}
+.glass { background: #1e1712f0; border: 2px solid var(--k); box-shadow: inset 0 0 0 1px #8a6f4c, inset 0 3px 0 #ffffff0d; }
+.autorow { background: var(--p1); border: 2px solid var(--k); box-shadow: inset 0 0 0 1px var(--edge); }
+.autorow.on { background: #33260f; box-shadow: inset 0 0 0 1px var(--edge-hi); }
+
+/* 버튼: 역할마다 색 하나. 위 2px 밝게, 아래 3px 어둡게 */
+.btn { border: 2px solid var(--k); background: #3d7fb8; color: #fff; text-shadow: 0 1px 0 #0009;
+  box-shadow: inset 0 2px 0 #8cc4f2, inset 0 -3px 0 #24507c; }
+.btn.green { background: #3f9f6b; color: #fff; border-color: var(--k); box-shadow: inset 0 2px 0 #8fe0ac, inset 0 -3px 0 #226444; }
+.btn.gold { background: #e6b54a; color: #2a1b06; border-color: var(--k); text-shadow: 0 1px 0 #fff5; box-shadow: inset 0 2px 0 #ffe7a0, inset 0 -3px 0 #a9761f; }
+.btn.gray { background: #51453a; color: #f0e7d8; border-color: var(--k); box-shadow: inset 0 2px 0 #7b6b5b, inset 0 -3px 0 #32291f; }
+.btn.red { background: #c2504b; border-color: var(--k); box-shadow: inset 0 2px 0 #f09a8f, inset 0 -3px 0 #7f2c2d; }
+.btn.cant { background: #2c241d; color: #8b7d6c; border-color: var(--k); text-shadow: none; box-shadow: inset 0 2px 0 #3d3329, inset 0 -3px 0 #1c1611; }
+.btn.max { background: #1c1712; color: #9aa38a; border-color: var(--k); box-shadow: inset 0 0 0 1px #3a3a2a; }
+.btn:active, .btn.pressed { filter: brightness(1.12); transform: translateY(1px); box-shadow: inset 0 3px 0 #0004; }
+.linkbtn { color: #ffdf9a; }
+
+/* 위쪽 표시줄과 전투 화면 위 버튼 */
+#top { background: linear-gradient(#120e0bf5 75%, #120e0b00); }
+.avatar { background: #3a2d22; box-shadow: inset 0 0 0 1px var(--edge-hi); }
+.cur { border-color: var(--k); }
+.topexp { border: 1px solid var(--k); background: #0d0a08; }
+#stagebox { border: 2px solid var(--k); background: #1e1712f0; box-shadow: inset 0 0 0 1px var(--edge-hi), inset 0 3px 0 #ffffff0d; clip-path: var(--notch); border-radius: 0; }
+.pips i { background: #0d0a08; border-top: 1px solid #3a2d22; }
+.sslot, .eslot { border: 2px solid var(--k); background: #1a1410; box-shadow: inset 0 0 0 1px #6d5a45, inset 0 0 10px #c9a05818; }
+.sslot.locked, .eslot.locked { box-shadow: inset 0 0 0 1px #3a2d22; }
+.togglebtn.on { background: #3f9f6b; box-shadow: inset 0 0 0 1px #8fe0ac, inset 0 -3px 0 #226444; }
+#skillbar { background: linear-gradient(transparent, #120e0be6 38%); border-bottom: 2px solid var(--k); }
+
+/* 아래 판: 의뢰 줄, 탭, 목록 */
+#sheet::before { background: var(--edge-hi); height: 2px; }
+#questbar { background: #33270f; border-bottom: 2px solid var(--k); box-shadow: inset 0 -1px 0 #6b5326; }
+.qtag { border: 1px solid var(--k); background: #e6b54a; color: #2a1b06; }
+.qreward { background: #17120e; border: 1px solid var(--k); box-shadow: inset 0 0 0 1px #4f6f8c; }
+.tabs { background: #1a1410; border-bottom: 2px solid var(--k); box-shadow: inset 0 -1px 0 var(--edge); }
+.tab { color: #a99a84; }
+.tab.on { color: #ffe9b5; background: #3a2d22; }
+.tab.on::after { background: var(--edge-hi); height: 3px; }
+.chips { border: 2px solid var(--k); background: #120e0b; }
+.chip.on { background: #e6b54a; color: #2a1b06; box-shadow: inset 0 2px 0 #ffe7a0, inset 0 -2px 0 #a9761f; }
+.slot { border: 2px solid var(--k); box-shadow: inset 0 0 0 1px var(--edge); }
+.cell { border: 2px solid var(--k); background: #1e1712; box-shadow: inset 0 0 0 1px var(--edge); }
+.cell.selected { box-shadow: inset 0 0 0 2px var(--edge-hi); }
+.rname .lv { color: #e2c583; }
+.rsub, .note { color: #b9aa93; }
+.rval s { color: #84776a; }
+.runerow { background: #241b22; border: 2px solid var(--k); box-shadow: inset 0 0 0 1px #6a5578; }
+.pset { border: 2px solid var(--k); }
+.pset.on { background: #e6b54a; color: #2a1b06; }
+
+/* 창 */
+.modal { border: 2px solid var(--k); background: var(--p1); box-shadow: inset 0 0 0 2px var(--edge-hi), inset 0 0 0 4px var(--k), 0 16px 70px #000c; }
+.mhead { background: #3a2d22; color: #ffe9b5; box-shadow: inset 0 3px 0 #ffffff0d; }
+.mhead::after { background: var(--edge-hi); height: 2px; }
+.mclose { border: 2px solid var(--k); background: #c2504b; box-shadow: inset 0 2px 0 #f09a8f, inset 0 -2px 0 #7f2c2d; }
+.mfoot { background: var(--p1); }
+
+/* 아래 메뉴 */
+#nav { background: #1a1410; border-top: 2px solid var(--k); box-shadow: inset 0 2px 0 var(--edge); }
+.navbtn { border: 2px solid var(--k); color: #b9aa93; background: #2b221b; box-shadow: inset 0 0 0 1px var(--edge), inset 0 -3px 0 #1a1410; }
+.navbtn.on { color: #ffe9b5; background: #4b3819; border-color: var(--k); box-shadow: inset 0 0 0 1px var(--edge-hi), inset 0 3px 0 #e6b54a; }
+
+/* 알림, 스위치, 이벤트 표시도 같은 결로 */
+.toast { border: 2px solid var(--k); border-left: 2px solid var(--k); border-radius: 0; clip-path: var(--notch); background: #1e1712f5; color: #f6eedf; box-shadow: inset 3px 0 0 #b9aa93, inset 0 0 0 1px var(--edge); padding-left: 16px; }
+.toast.good { color: #e2f6cf; border-color: var(--k); box-shadow: inset 3px 0 0 #7fd66a, inset 0 0 0 1px #4d6a3a; }
+.toast.bad { color: #ffd9d6; border-color: var(--k); box-shadow: inset 3px 0 0 #f0706a, inset 0 0 0 1px #7a3b38; }
+.switch { border: 2px solid var(--k); border-radius: 0; clip-path: var(--notch); background: #120e0b; box-shadow: inset 0 0 0 1px var(--edge); width: 46px; height: 26px; }
+.switch::after { left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 0; background: #b9aa93; box-shadow: inset 0 2px 0 #e8dcc8, inset 0 -2px 0 #7d6f5d; }
+.switch.on { background: #3f9f6b; border-color: var(--k); box-shadow: inset 0 0 0 1px #8fe0ac; }
+.switch.on::after { transform: translateX(20px); background: #fff7e6; box-shadow: inset 0 -2px 0 #cdbf9f; }
+#evchip { border: 2px solid var(--k); border-radius: 0; clip-path: var(--notch); background: #1e1712f0; box-shadow: inset 0 0 0 1px #5b7fb4; color: #d6e6ff; transition: opacity .3s; }
+#evchip.weekend { border-color: var(--k); background: #33260ff0; box-shadow: inset 0 0 0 1px var(--edge-hi); }
+/* 잠깐 보여 준 뒤에는 작은 점 하나로 줄어든다. 누르면 이벤트 창이 열린다 */
+#evchip.mini { max-width: none; width: 22px; height: 22px; padding: 0; justify-content: center; top: calc(var(--safe-t) + 150px); }
+#evchip.mini span { display: none; }
+#evchip.mini i { width: 8px; height: 8px; }
+.lookbtn { border: 2px solid var(--k); }
+
+/* 화면마다 따로 있던 작은 상자들도 같은 틀로 */
+.hqhead, .gset, .synrow, .nick, .dexc, .rbhint, .skin, .wlook, .outpair span, .synpair span, .gpip, .rkcard, .synrow i {
+  border-radius: 0; clip-path: var(--notch); border: 2px solid var(--k); box-shadow: inset 0 0 0 1px var(--edge); }
+.hqhead, .gset, .synrow, .nick, .dexc, .rbhint, .skin { background: var(--p2); }
+.wlook, .outpair span, .synpair span, .gpip { background: var(--p0); }
+.hqmark { border: 2px solid var(--k); background: #3a2d22; box-shadow: inset 0 0 0 1px var(--edge-hi); }
+.hqbar { border-radius: 0; background: var(--k); } .hqbar i { border-radius: 0; background: #e6b54a; }
+.gset.on { border-color: var(--k); box-shadow: inset 4px 0 0 var(--gc), inset 0 0 0 1px var(--edge); }
+.gpip { border-color: var(--k); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gc) 60%, #2b221b); }
+.gpip.none { border-color: var(--k); box-shadow: inset 0 0 0 1px #3a2d22; }
+.synrow.on, .row.syn.on { border-color: var(--k); box-shadow: inset 4px 0 0 #7fd66a, inset 0 0 0 1px #4d6a3a; }
+.synpair span.out { border-color: var(--k); box-shadow: inset 0 0 0 1px #7fd66a; }
+.rbhint { box-shadow: inset 4px 0 0 #8d7f6c, inset 0 0 0 1px var(--edge); }
+.rbhint.good { border-color: var(--k); box-shadow: inset 4px 0 0 #7fd66a, inset 0 0 0 1px #4d6a3a; }
+.nick.on, .wlook.on, .outpair span.on, .skin.on { border-color: var(--k); background: #4b3819; box-shadow: inset 0 0 0 2px var(--edge-hi); }
+.dexc.big { border-color: var(--k); box-shadow: inset 0 0 0 1px #a9761f; }
+.dexc.rdy { border-color: var(--k); box-shadow: inset 0 0 0 2px #e6b54a; }
+.rkcard.now { border-color: var(--k); box-shadow: inset 0 0 0 2px rgba(var(--au), .8); }
+.rkcard em { border-radius: 0; border: 1px solid var(--k); background: #17120e; color: #d8ccb8; }
+.qno { border-radius: 0; background: #3a2d22; color: #d8ccb8; }
+.gcnt { border-radius: 0; background: #0d0a08e0; }
+.newtag { border-radius: 0; }
+#herotag { border-radius: 0; border: 1px solid var(--k); background: #1e1712e0; box-shadow: inset 0 0 0 1px #8a6f4c; }
+textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k); box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink); }
+.evrow .evday { background: #17120e; }
+.acell { border: 2px solid var(--k); }
+.prog .pbar, .hqbar { background: #0d0a08; }
+.prog .pbar i { background: linear-gradient(#bfe3ff 0 2px, #4a97e8 2px); }
+.backdrop { background: #0a0705b8; }
+/* 알림은 이벤트 표시 아래에 뜬다 */
+#toast-root { top: calc(var(--safe-t) + 184px); }
+@media (max-height: 650px) { #toast-root { top: calc(var(--safe-t) + 150px); } }
+.rkcard { background: radial-gradient(ellipse at 50% 42%, rgba(var(--au), .22), #1e1712 70%); }
+.title-sheet { background: #17120e; border-top: 2px solid var(--edge-hi); box-shadow: inset 0 2px 0 var(--k); }
+.title-start { border: 2px solid var(--k); background: #e6b54a; color: #2a1b06; box-shadow: inset 0 2px 0 #ffe7a0, inset 0 -3px 0 #a9761f; }
+.title-info > * { background: var(--p2); border: 2px solid var(--k); box-shadow: inset 0 0 0 1px var(--edge); border-radius: 0; clip-path: var(--notch); }
+/* 창이 열려 있으면 알림은 맨 위로 올라가 창 내용을 가리지 않는다 */
+#modal-root:not(:empty) ~ #toast-root { top: calc(var(--safe-t) + 6px); padding: 0 12px; }
