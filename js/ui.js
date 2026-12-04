@@ -269,8 +269,8 @@
     h += '<div class="row"><div class="rinfo"><div class="rname">다음 칭호: ' + next.name + '</div>' +
       '<div class="rsub">레벨 ' + next.lv + ' 이상, 시험관 40초 안에 처치</div>' + prog(Math.min(s.lv, next.lv), next.lv, 'Lv.' + s.lv + ' / ' + next.lv) + '</div>' +
       '<button class="btn red' + (can ? '' : ' cant') + '" data-act="rankTry"><small>승급 시련</small>도전</button></div>';
-    h += '<button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">모습 모아 보기' + (G.lookClaimable() ? ' (보상 받기)' : '') + '</button>';
-    h += '<p class="note">시련에 실패해도 잃는 것은 없습니다. 더 강해져서 다시 도전하세요.<br>승급하면 다이아 ' + D.RANK_GEM + '을 받고 기사의 모습이 달라집니다.</p>';
+    h += '<button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">외형' + (G.lookClaimable() ? ' (보상 받기)' : '') + '</button>';
+    h += '<p class="note">시련에 실패해도 잃는 것은 없습니다. 더 강해져서 다시 도전하세요.<br>승급하면 다이아 ' + D.RANK_GEM + '을 받고 기사의 외형이 달라집니다.</p>';
     return h;
   }
 
@@ -610,7 +610,7 @@
       {
         const tr = G.allyTier(key), nm = D.ALLY_LOOK[key];
         body += '<div class="row outfit"><div class="outpair">' + D.ALLY_LOOK_STARS.map((n, i) => '<span class="' + (tr === i + 1 ? 'on' : tr > i ? '' : 'none') + '">' + ibox(G.allySkin(key, i + 1) + '_idle_f0', 32) + '</span>').join('') + '</div>' +
-          '<div class="rinfo"><div class="rname">각성 모습</div><div class="rsub">' + (tr >= 3 ? '장비를 모두 갖췄어요' : '★' + D.ALLY_LOOK_STARS[tr] + '에 ' + U.josa(nm[tr], '이/가') + ' 생겨요') + '</div></div></div>';
+          '<div class="rinfo"><div class="rname">각성 외형</div><div class="rsub">' + (tr >= 3 ? '장비를 모두 갖췄어요' : '★' + D.ALLY_LOOK_STARS[tr] + '에 ' + U.josa(nm[tr], '이/가') + ' 생겨요') + '</div></div></div>';
       }
       if (lv) {
         const can = lv >= D.ALLY_SKIN_LV, alt = !!S().skin.ally[key] && can;
@@ -910,7 +910,7 @@
       const own = G.skinOwned(sk), on = s.skin.eq === sk.k;
       skins += '<button class="skin' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="skin" data-arg="' + sk.k + '">' + ibox(G.heroSkin(null, sk.k) + '_idle_f0', 40) + '<b>' + sk.name + '</b><span>' + (on ? '착용 중' : own ? '착용하기' : sk.desc) + '</span></button>';
     });
-    skins += '</div><button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">모습 모아 보기' + (G.lookClaimable() ? ' (보상 받기)' : '') + '</button>';
+    skins += '</div><button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">외형' + (G.lookClaimable() ? ' (보상 받기)' : '') + '</button>';
     let nicks = '<p class="attsub">별명: 하나만 달 수 있어요</p><div class="nicks">';
     D.ACH.forEach((a) => {
       const n = D.NICK[a.k], own = G.nickOwned(a.k), on = own && s.nick === a.k;
@@ -1042,7 +1042,7 @@
     setTimeout(() => { const el = $('name-input'); if (el && !first) { el.focus(); el.select(); } }, 50);
   };
   /** 몬스터 도감: 챕터별로 만난 몬스터와 처치 수. 예전 저장은 지나온 스테이지로 만난 것을 채운다 */
-  /** 모습 모아 보기: 칭호 갑옷, 동료 장비, 펫 장식. 아직 없는 것은 그림자와 조건으로 보인다 */
+  /** 외형 모음: 칭호 갑옷, 동료 장비, 펫 장식. 아직 없는 것은 그림자와 조건으로 보인다 */
   function openLooks() {
     const s = S();
     G.count('looksView');
@@ -1060,8 +1060,8 @@
     D.PET_ORDER.forEach((k) => { const t = G.petTier(k); n += t;
       D.PET_LOOK[k].forEach((nm, i) => { c += cell(t > i, ibox(G.petSprite(k, i + 1), 48, 2), nm, D.PETS[k].name + ' Lv.' + D.PET_LOOK_LV[i]); }); });
     body += sec('펫 장식', c, n, D.PET_ORDER.length * 3);
-    UI.modal({ key: 'looks', title: '모습 모아 보기', body: (() => { const nx = G.lookNext(), can = G.lookClaimable(), lg = s.lookGot || 0;
-        return '<div class="row dexkill"><div class="rinfo"><div class="rname">모은 모습 ' + got + ' / ' + all + '</div><div class="rsub">' + (lg ? '받은 보너스: 공격력, 체력 +' + U.pct(lg * D.LOOK_PER) + '<br>' : '') + (nx ? nx.n + '개를 모으면 다이아와 공격력, 체력 +' + U.pct(D.LOOK_PER) : '모든 보상을 받았어요') + '</div></div>' +
+    UI.modal({ key: 'looks', title: '외형', body: (() => { const nx = G.lookNext(), can = G.lookClaimable(), lg = s.lookGot || 0;
+        return '<div class="row dexkill"><div class="rinfo"><div class="rname">모은 외형 ' + got + ' / ' + all + '</div><div class="rsub">' + (lg ? '받은 보너스: 공격력, 체력 +' + U.pct(lg * D.LOOK_PER) + '<br>' : '') + (nx ? nx.n + '개를 모으면 다이아와 공격력, 체력 +' + U.pct(D.LOOK_PER) : '모든 보상을 받았어요') + '</div></div>' +
           (nx ? '<button class="btn' + (can ? ' gold' : ' gray cant') + '" data-act="lookClaim">' + (can ? '<small>받기</small>' : '<small>' + got + ' / ' + nx.n + '</small>') + cost('ic_gem', nx.gem) + '</button>' : '<button class="btn max">완료</button>') + '</div>'; })() + body, foot: '<button class="btn gray" data-act="close">확인</button>' });
   }
   function dexHtml() {
