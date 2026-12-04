@@ -589,7 +589,7 @@
       h += '<div class="row syn' + (on ? ' on' : '') + '"><div class="synpair">' + y.need.map((k) => '<span class="' + (al.lv[k] ? (al.slots.indexOf(k) >= 0 ? 'out' : '') : 'none') + '">' + ibox(G.allySkin(k) + '_idle_f0', 32) + '</span>').join('') + '</div>' +
         '<div class="rinfo"><div class="rname">' + y.name + (on ? '<span class="lv">발동 중</span>' : '') + '</div><div class="rsub">' + y.need.map((k) => D.ALLIES[k].name).join(' + ') + ': ' + y.label + ' <b>+' + U.pct(y.v) + '</b></div></div></div>';
     });
-    UI.modal({ key: 'synergy', title: '동료 시너지', body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' });
+    UI.modal({ key: 'synergy', title: '시너지', body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' });
   }
   /** 모습이 바뀌는 순간: 옛 모습이 빛에 싸였다가 새 모습으로 바뀐다 (승급 장면과 같은 방식) */
   function lookScene(o) {
@@ -645,7 +645,7 @@
         '<div class="rsub">' + (lv ? petBonus(k) + (max ? '' : ' <u>▶ +' + U.pct(G.petValue(k, lv + 1)) + '</u>') : locked ? lockText(p.unlock) : petBonus(k, 1) + ' (레벨마다 +' + U.pct(p.per) + ')') + '</div></div>';
       if (!lv) h += '<button class="btn' + (locked ? ' max' : cant('gem', p.gem)) + '" data-act="petAdopt" data-arg="' + k + '"' + (p.gem ? need('gem', p.gem) : '') + '>' + (locked ? '잠김' : p.gem ? '<small>데려오기</small>' + cost('ic_gem', p.gem) : '<small>데려오기</small>무료') + '</button>';
       else {
-        h += '<div class="btns">' + (eq === k ? '<button class="btn max">함께하는 중</button>' : '<button class="btn gray" data-act="petEquip" data-arg="' + k + '">데리고 가기</button>') +
+        h += '<div class="btns">' + (eq === k ? '<button class="btn max">장착 중</button>' : '<button class="btn gray" data-act="petEquip" data-arg="' + k + '">데리고 가기</button>') +
           (max ? '<button class="btn max">최대</button>' : '<button class="btn green' + cant('gold', G.petCost(k)) + '" data-act="petUp" data-arg="' + k + '" data-hold="1"' + need('gold', G.petCost(k)) + '>' + cost('ic_gold', G.petCost(k)) + '</button>') + '</div>';
       }
       h += '</div>';
@@ -960,14 +960,14 @@
         '<div class="rsub">' + (open ? f.desc : lockText(f.unlock)) + '</div></div>' +
         (open && f.tab ? '<button class="btn gray sm" data-act="goFeat" data-arg="' + f.k + '">가기</button>' : open ? '' : spr('ic_lock', 2)) + '</div>';
     });
-    UI.modal({ key: 'features', title: '기능 안내', body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' });
+    UI.modal({ key: 'features', title: '도움말', body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' });
   }
   function openSettings() {
     const render = () => {
       const o = S().opt;
       const sw = (k, label) => '<div class="setrow">' + label + '<button class="switch' + (o[k] ? ' on' : '') + '" data-act="opt" data-arg="' + k + '"></button></div>';
       const vol = (k, sk, label) => '<div class="setrow vol"><span class="vlabel">' + label + '</span><input type="range" min="0" max="100" step="5" value="' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '" data-vol="' + k + '"' + (o[sk] ? '' : ' disabled') + '><span class="vnum">' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '</span><button class="switch' + (o[sk] ? ' on' : '') + '" data-act="opt" data-arg="' + sk + '"></button></div>';
-      return '<div class="setrow">기능 안내 (언제 무엇이 열리나)<button class="btn gray sm" data-act="features">보기</button></div>' +
+      return '<div class="setrow">도움말<button class="btn gray sm" data-act="features">보기</button></div>' +
         '<div class="setrow">기사 이름: ' + esc(S().heroName) + '<button class="btn gray sm" data-act="rename">바꾸기</button></div>' +
         '<div class="setrow">홈 화면에 추가 (앱처럼 하기)<button class="btn gray sm" data-act="install">방법</button></div>' +
         vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') + sw('guide', '초보 안내 (버튼 짚어 주기)') +
@@ -1747,7 +1747,7 @@
         return { el: ok(q$('[data-act="up"][data-arg="' + q.k + '"]')), tip: '눌러서 강화, 길게 누르면 연속 강화' };
       case 'summon': case 'summonAll':
         step = navStep('summon', ['summon', 'sum'], 'summon:sum'); if (step !== false) return step;
-        return { el: ok(q$('[data-act="summon"][data-arg="' + (q.k || 'gear') + ':11"]')), tip: '다이아로 소환해 보세요' };
+        return { el: ok(q$('[data-act="summon"][data-arg="' + (q.k || 'gear') + ':11"]')), tip: '다이아로 소환!' };
       case 'stage':
         if (UI.modalKey) return null;
         return { el: q$('#stage-prog.ready #btn-boss'), tip: '보스에게 도전!' };
