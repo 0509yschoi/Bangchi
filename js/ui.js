@@ -620,10 +620,19 @@
       foot: '<button class="btn gold" data-act="close">' + (o.ok || '멋져요!') + '</button>' });
     sfx('rebirth'); setTimeout(() => { if (UI.modalKey === 'lookup') { sfx('equip'); B.confetti(40); } }, 900);
   }
+  /** 동료 정보 창의 한마디. 누를 때마다 다른 말로 바뀐다 */
+  const talkNow = {};
+  function allyTalkLine(key, next) {
+    const t = D.ALLIES[key].talk, pool = [t.hi].concat(t.idle);
+    if (G.duty() === key) pool.push(D.DUTY.line[key]);
+    if (next || !talkNow[key]) { let x; do { x = U.pick(pool); } while (pool.length > 1 && x === talkNow[key]); talkNow[key] = x; }
+    return talkNow[key];
+  }
   function openAlly(key) {
     const render = () => {
       const d = D.ALLIES[key], al = S().allies, lv = al.lv[key], out = al.slots.indexOf(key) >= 0, st = lv ? D.allyStars(lv) : 0;
       let body = '<div class="idetail">' + allyCell(key, { cls: 'lg', box: 44, forceOwn: true }) + '<div><h4 class="gname g' + d.grade + '">' + d.name + (lv ? ' Lv.' + lv : '') + '</h4><p>' + gtag(d.grade) + ' ' + d.title + ' ' + d.char + '</p><p class="habit">버릇: ' + D.ALLY_HABIT[key] + '</p></div></div>' +
+        (lv ? '<button class="atalk" data-act="allyTalk" data-arg="' + key + '">' + (G.duty() === key ? '<em>오늘의 당번</em>' : '') + esc(allyTalkLine(key)) + '</button>' : '') +
         '<div class="statbox"><div>피해<b>' + U.pct(G.allyPct(key, Math.max(1, lv))) + ' / ' + d.interval + '초</b></div>' +
         '<div>보유 ' + D.ALLY_OWN_LABEL[d.own.k] + '<b>+' + U.pct(d.own.v * Math.max(1, lv)) + '</b></div>' +
         '<div>필살기: ' + D.ALLY_ULT[key].name + '<b>' + (st ? D.ALLY_ULT[key].cd + '초마다' : '★1(Lv.5)부터') + '</b></div>' +
@@ -1419,6 +1428,12 @@
     checkAfk();
     if (tAff > 0.25) { tAff = 0; refreshAfford(); }
     lostTick(dt);
+    // 접속하고 조금 지나면 오늘의 당번이 한마디 (출전 중일 때만, 접속마다 한 번)
+    if (!UI.dutySaid && B.mode === 'stage' && s.named && !UI.modalKey) {
+      UI.dutyT = (UI.dutyT || 0) + dt;
+      const d = G.duty();
+      if (UI.dutyT > 6) { UI.dutySaid = true; if (d && B.allies.some((x) => x.key === d)) G.emit('say', d, D.DUTY.line[d]); }
+    }
     if (tSlow > 0.5) {
       tSlow = 0;
       { const n = G.cheerStep(); if (cache.cheer !== n) { cache.cheer = n; const el = $('btn-cheer'); el.style.display = n ? '' : 'none'; el.querySelector('em').textContent = '+' + U.pct(n * D.CHEER.per); } }
@@ -1435,7 +1450,7 @@
       if (s.auto.rb && G.unlocked(D.AUTO_UNLOCK.rb) && rebirthReady() && B.mode === 'stage' && !UI.modalKey && B.hero.state !== 'dead' && !$('story').classList.contains('on')) { UI.toast('자동 재소환', 'good'); ACT.rebirthYes(); }
       else if (!UI.stuckTold && G.rebirthHint().k === 'ok' && stuck()) { UI.stuckTold = true; UI.toast('진행이 막혔나요? 재소환하면 축복 +' + U.comma(G.rebirthGain()) + ' (성장 › 재소환)', 'good'); UI.dirty = true; }
       const ev = G.event();
-      if (cache.ev !== ev.name) { cache.ev = ev.name; $('t-event').textContent = ev.name + ': ' + ev.desc.split(', ')[0]; $('evchip').classList.toggle('weekend', !!ev.weekend); $('evchip').classList.remove('mini'); clearTimeout(UI.evT); UI.evT = setTimeout(() => $('evchip').classList.add('mini'), 6000); G.calc(); }
+      if (cache.ev !== ev.name) { cache.ev = ev.name; $('t-event').textContent = ev.name + ': ' + ev.desc.split(', ')[0]; $('evchip').classList.toggle('weekend', !!ev.weekend); $('evchip').classList.remove('mini'); $('btn-event').style.display = 'none'; clearTimeout(UI.evT); UI.evT = setTimeout(() => { $('evchip').classList.add('mini'); $('btn-event').style.display = ''; }, 6000); G.calc(); }
       if (navSig !== navSignature()) renderNav(); else updateDots();
       // MAX 단위 강화는 골드가 쌓일수록 살 수 있는 수가 달라지므로 주기적으로 다시 그린다
       if (UI.tab === 'grow' && UI.sub.grow === 'up' && s.opt.mult === 'max' && !hold) UI.dirty = true;
@@ -1486,6 +1501,7 @@
     mergeAll() { const r = A.mergeAll(UI.sub.gear); if (r.total) { sfx('merge'); UI.toast('합성 ' + r.total + '회, 최고 ' + gearName(UI.sub.gear, r.top), 'good'); UI.dirty = true; } else fail('합성할 장비가 없습니다'); },
     skillSel(key) { openSkill(key); },
     allySel(key) { openAlly(key); },
+    allyTalk(key) { allyTalkLine(key, true); sfx('click'); refreshModal(); },
     skillEquip(key) { if (A.skillEquip(key)) { sfx('equip'); UI.dirty = true; refreshModal(); B.react('skill'); } else fail(G.skillSlotsOpen() ? '빈 슬롯이 없습니다. 먼저 스킬을 해제하세요' : '스킬 슬롯이 아직 열리지 않았습니다'); },
     skillUnequip(key) { if (A.skillUnequip(key)) { sfx('cloth'); UI.dirty = true; refreshModal(); } },
     skillUp(key) { if (A.skillLevelUp(key)) { sfx('confirm'); UI.toast(D.SKILLS[key].name + ' Lv.' + S().skills.lv[key], 'good'); UI.dirty = true; refreshModal(); } else fail('같은 스킬이 더 필요합니다'); },

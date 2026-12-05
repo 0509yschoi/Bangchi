@@ -595,6 +595,14 @@
       }
       ctx.globalAlpha = 1;
     }
+    // 오늘의 당번: 머리 위에 작은 노란 깃발
+    if (!a.leaving && G.duty() === a.key) {
+      const fx = Math.round(a.x + 3), fy = Math.round(a.y - 33 + Math.sin(B.t * 2.2) * 1);
+      ctx.fillStyle = '#2a1d12'; ctx.fillRect(fx - 1, fy - 1, 8, 5); ctx.fillRect(fx - 1, fy, 3, 10);
+      ctx.fillStyle = '#d8c39a'; ctx.fillRect(fx, fy, 1, 9);
+      ctx.fillStyle = '#ffd24a'; ctx.fillRect(fx + 1, fy, 5, 3);
+      ctx.fillStyle = '#e39a2a'; ctx.fillRect(fx + 1, fy + 2, 5, 1);
+    }
     drawEmote(a.emote, a.x, a.y - 29);
   }
 
