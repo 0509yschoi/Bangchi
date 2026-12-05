@@ -968,7 +968,12 @@
       B.chatT -= dt;
       if (B.chatT <= 0) {
         B.chatT = U.rand(14, 26);
-        if (B.allies.length && Math.random() < 0.45) { const d = B.allies.find((x) => x.key === G.duty()), a = d && Math.random() < 0.5 ? d : U.pick(B.allies); say(a.key, a.def.talk.idle); } else say('hero', LINES.idle);
+        const out = B.allies.map((x) => x.key), bt = B.fxOn && Math.random() < 0.3 ? D.BANTER.filter((c) => c.every((l) => out.indexOf(l[0]) >= 0)) : [];
+        if (bt.length) {
+          // 대원끼리 주고받기: 한 줄씩 2.8초 간격
+          const c = U.pick(bt); B.chatT = 14 + c.length * 2.8;
+          c.forEach((l, i) => setTimeout(() => { if (B.mode === 'stage' && B.allies.some((x) => x.key === l[0])) G.emit('say', l[0], l[1]); }, i * 2800));
+        } else if (B.allies.length && Math.random() < 0.45) { const d = B.allies.find((x) => x.key === G.duty()), a = d && Math.random() < 0.5 ? d : U.pick(B.allies); say(a.key, a.def.talk.idle); } else say('hero', LINES.idle);
       }
     }
 

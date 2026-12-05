@@ -226,7 +226,7 @@
         D.NOTICES.forEach((n) => { h += '<div class="row notice"><div class="rinfo"><div class="rname">' + esc(n.title) + '</div><p class="nbody">' + esc(n.body) + '</p></div></div>'; });
         return { body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' };
       }
-      if (!list.length) h += '<p class="mtext" style="padding:22px 0">받을 우편이 없어요.<br><small>챕터를 넘거나 처음 해내는 일이 있으면 우편이 옵니다.</small></p>';
+      if (!list.length) h += (charLine('elf_f', '우편이 하나도 없어요. 여신님은 편지를 잘 안 쓰시거든요. 챕터를 넘거나 처음 해내는 일이 있으면 와요!') || '<p class="mtext" style="padding:22px 0">받을 우편이 없어요.<br><small>챕터를 넘거나 처음 해내는 일이 있으면 우편이 옵니다.</small></p>');
       list.forEach((m) => {
         h += '<div class="row mailrow"><div class="slot ' + (m.reward && m.reward.gem ? 't-blue' : 't-yellow') + '">' + ibox(m.reward && m.reward.gem ? 'ic_gem_s' : m.reward && m.reward.stone ? 'ic_stone' : 'ic_mail', 32) + '</div><div class="rinfo"><div class="rname">' + esc(m.title) + '<small>' + esc(m.from) + '</small></div>' +
           '<p class="nbody">' + esc(m.body) + '</p><div class="rval sgive">' + rewardText(m.reward) + '</div></div>' +

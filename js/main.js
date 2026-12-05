@@ -83,6 +83,7 @@
     $('title-letter').textContent = away >= 3600 ? '여신님께.\n' + U.time(away) + ' 만이네요. 저희는 ' + where + '까지 왔어요.\n…기다린 건 아니에요. 정말로요.'
       : away >= 60 ? '여신님께.\n금방 오셨네요! 저희는 아직 ' + where + '예요.\n오늘은 오래 봐 주실 거죠?'
         : '여신님께.\n저희는 지금 ' + U.josa(where, '을/를') + ' 걷고 있어요.\n가끔 화면도 눌러 주세요.';
+    { const d = G.duty(); if (d) $('title-letter').textContent += '\n' + D.DUTY.ps[d]; }
     if (s.named) $('title-sign').textContent = '— ' + s.heroName + ' 올림';
     G.calc();
     $('title-info').innerHTML = card('<b>' + D.stageLabel(s.maxStage) + '</b>', '최고 스테이지') + card('<b>' + U.fmt(G.C.power) + '</b>', '전투력') + card('<b>' + (s.idle.total >= 3600 ? Math.floor(s.idle.total / 3600) + '시간' : Math.floor(s.idle.total / 60) + '분') + '</b>', '총 방치');
