@@ -107,6 +107,11 @@
     return '<div class="autorow' + (on ? ' on' : '') + '"><div class="rinfo"><div class="rname">' + label + '</div><div class="rsub">' + (open ? desc : lockText(u)) + '</div></div>' +
       (open ? '<button class="switch' + (on ? ' on' : '') + '" data-act="autoOpt" data-arg="' + k + '"></button>' : spr('ic_lock', 2)) + '</div>';
   }
+  /** 한 줄 도구 안에 들어가는 작은 자동 스위치. 잠겨 있으면 빈 문자열 */
+  function autoChip(k, label) {
+    const s = S(), open = G.unlocked(D.AUTO_UNLOCK[k]), on = s.auto[k] && open;
+    return open ? '<button class="autochip' + (on ? ' on' : '') + '" data-act="autoOpt" data-arg="' + k + '"><span>' + label + '</span><i class="switch' + (on ? ' on' : '') + '"></i></button>' : '';
+  }
   function renderGrow() {
     const s = S(), mult = s.opt.mult || 1;
     let h = '<div class="tabs"><button class="tab' + (UI.sub.grow === 'up' ? ' on' : '') + '" data-act="sub" data-arg="grow:up">능력치</button>' +
@@ -117,8 +122,7 @@
     h += '</div>';
     if (UI.sub.grow === 'up') {
       // 자동 강화 스위치와 강화 단위를 한 줄에 둔다 (잠겨 있을 때는 아래에 안내 줄)
-      const ua = D.AUTO_UNLOCK.up, uo = G.unlocked(ua), uon = s.auto.up && uo;
-      h += '<div class="upgrade-tools">' + (uo ? '<button class="autochip' + (uon ? ' on' : '') + '" data-act="autoOpt" data-arg="up" aria-label="자동 강화"><span>자동</span><i class="switch' + (uon ? ' on' : '') + '"></i></button>' : '<span>강화 단위</span>') +
+      h += '<div class="upgrade-tools">' + (autoChip('up', '자동') || '<span>강화 단위</span>') +
         '<div class="chips" role="group" aria-label="강화 단위">';
       MULTS.forEach((m) => { h += '<button class="chip' + (mult === m ? ' on' : '') + '" data-act="mult" data-arg="' + m + '">' + (m === 'max' ? '최대' : 'x' + m) + '</button>'; });
       h += '</div></div>';
@@ -449,7 +453,8 @@
     }
     h += setRow();
     h += runeRow(type);
-    h += autoRow('gear', '자동 합성과 장착', '5개가 모이면 합성하고, 더 좋은 장비를 바로 장착합니다');
+    if (G.unlocked(D.AUTO_UNLOCK.gear)) h += '<div class="gridhead"><b>보유 ' + def.name + '</b>' + autoChip('gear', '자동 합성') + '</div>';
+    else h += autoRow('gear', '자동 합성과 장착', '');
     h += '<div class="grid">';
     for (let i = 0; i < 24; i++) h += gearCell(type, i, { act: 'gearSel' });
     h += '</div><p class="note">같은 장비 ' + D.MERGE_NEED + '개를 합성하면 다음 단계 장비 1개가 됩니다.<br>한 번이라도 얻은 장비는 보유 효과가 계속 적용됩니다.</p>';
@@ -500,7 +505,7 @@
   function renderSkill() {
     const s = S(), sk = s.skills, open = G.skillSlotsOpen();
     let h = '<div class="presets"><span>스킬 조합</span>' + [0, 1, 2].map((i) => '<button class="pset' + (sk.preset === i ? ' on' : '') + '" data-act="preset" data-arg="' + i + '">' + (i + 1) + '</button>').join('') +
-      '<em>번호를 누르면 조합이 바뀌고, 지금 조합은 저절로 저장돼요</em></div>';
+      '</div>';
     h += '<div class="slotrow"><div class="lbl">장착<br>스킬</div>';
     for (let i = 0; i < 4; i++) {
       if (i >= open) h += '<div class="eslot locked">' + lockMark(D.SKILL_SLOT_UNLOCK[i]) + '</div>';
@@ -734,7 +739,7 @@
       const def = D.SUMMON[k], unlocked = G.unlocked(def.unlock), p = G.summonProgress(k);
       h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48, def.icon.indexOf('weapon_') === 0 ? 2 : 0) + '</div>' +
         '<div class="rinfo"><div class="dname">' + def.name + '<small>' + (unlocked ? '소환 Lv.' + p.lv : '잠김') + '</small></div>' +
-        '<p>' + (unlocked ? def.sub + (G.pityLeft(k) > 0 ? '<br><span class="pity">' + (G.pityLeft(k) === 1 ? '다음 소환은 ' + gname(D.SUMMON_PITY[k].grade) + ' 확정' : G.pityLeft(k) + '회 안에 ' + gname(D.SUMMON_PITY[k].grade) + ' 확정') + '</span>' : '') : lockText(def.unlock)) + '</p>' +
+        '<p>' + (unlocked ? (G.pityLeft(k) > 0 ? '<span class="pity">' + (G.pityLeft(k) === 1 ? '다음 소환은 ' + gname(D.SUMMON_PITY[k].grade) + ' 확정' : G.pityLeft(k) + '회 안에 ' + gname(D.SUMMON_PITY[k].grade) + ' 확정') + '</span>' : '') : lockText(def.unlock)) + '</p>' +
         '<div class="sumlv">' + prog(p.cur, p.need, p.max ? '최대' : p.cur + ' / ' + p.need) + '<button class="linkbtn" data-act="rates" data-arg="' + k + '">확률표</button></div></div></div>';
       if (unlocked) {
         h += '<div class="sumbtns">';
@@ -1602,7 +1607,7 @@
     attend() { openAttend(); },
     relicSel(k) { openRelic(k); },
     storyNext() { storyStep(); },
-    preset(i) { if (A.skillPreset(+i)) { sfx('equip'); UI.dirty = true; UI.toast('스킬 조합 ' + (+i + 1) + '번'); } },
+    preset(i) { if (A.skillPreset(+i)) { sfx('equip'); UI.dirty = true; UI.toast('스킬 조합 ' + (+i + 1) + '번 (자동 저장)'); } },
     install() {
       UI.modal({ key: 'install', title: '홈 화면에 추가', body: '<p class="mtext" style="text-align:left">앱처럼 전체 화면으로 하고 싶다면<br><br><b>안드로이드 (크롬)</b><br>오른쪽 위 ⋮ 메뉴 › <b>홈 화면에 추가</b><br><br><b>아이폰 (사파리)</b><br>아래 공유 버튼 › <b>홈 화면에 추가</b><br><br><small>한 번 열고 나면 인터넷이 없어도 실행돼요.</small></p>', foot: '<button class="btn gray" data-act="close">확인</button>' });
     },

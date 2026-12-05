@@ -158,3 +158,16 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 /* 옆 버튼 아이콘이 상단 띠에 가려지지 않게 */
 #sidel, #sider { z-index: 5; }
 @media (max-height: 650px) { .sqbtn > span { height: 20px; transform: scale(.72); } }
+
+/* 장비 탭: 보관함 머리줄에 자동 합성 스위치 */
+.gridhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 2px 8px; }
+.gridhead > b { font-size: 14px; color: var(--muted, #b9aa93); }
+
+/* 소환 탭: 카드를 낮게 해서 세 종류가 한 화면에 들어오게 */
+.k-gear .art, .k-skill .art, .k-ally .art { width: 44px; height: 44px; }
+.dcard.k-gear, .dcard.k-skill, .dcard.k-ally { padding: 8px 10px 10px; }
+.dcard.k-gear p, .dcard.k-skill p, .dcard.k-ally p { margin-top: 0; }
+.dcard p:empty { display: none; }
+.sumlv { margin-top: 3px; }
+.sumbtns { margin-top: 8px; }
+.sumbtns .btn { height: 44px; }
