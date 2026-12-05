@@ -240,6 +240,25 @@
     { icon: 'ic_scroll', name: '여신님 장보기 목록', line: '장보기 목록 맨 아래에 \'용사들 챙기기\'라고 적혀 있어요!' },
     { icon: 'ic_mail', name: '부치지 못한 편지', line: '받는 사람이 저희예요! 왜 안 보내셨지…' },
   ] };
+  D.LOST.done = 300;   // 다섯 가지를 다 모으면 받는 다이아
+  D.LOST_END = [
+    ['goddess', '어… 내 손거울 어디 뒀더라… 일기장도 없고…'],
+    ['hero', '여신님! 여기 다 있어요! 저희가 주워 뒀어요!'],
+    ['goddess', '…어머. 고마워. 우유는… 마셔도 돼.'],
+    ['hero', '…반 남은 거요?'],
+  ];
+  // 창 제목 옆에 얼굴을 내미는 대원 (데리고 있을 때만)
+  D.MODAL_PEEK = { mail: 'elf_f', daily: 'elf_m', attend: 'knight_f', settings: 'wizzard_m', journal: 'wizzard_f', records: 'lizard_m', looks: 'lizard_f' };
+  // 오늘의 당번: 날마다 데리고 있는 대원 중 한 명이 돌아가며 맡는다. 그 대원 공격 +pct
+  D.DUTY = { pct: 0.2, line: {
+    elf_f: '오늘은 리아가 당번! 제일 많이 쏠 거예요!',
+    lizard_m: '…오늘 당번. 고기 당번 아님.',
+    wizzard_m: '오늘은 이 늙은이가 당번이다. 다들 줄 맞춰라.',
+    elf_m: '당번. …알아서 할게.',
+    wizzard_f: '당번이라서 하는 거야. 딱히 열심히 하는 거 아니야.',
+    lizard_f: '오늘 당번은 시아! 점심은 버섯이에요.',
+    knight_f: '여신님께서 맡기신 당번 일, 목숨 걸고 해내겠습니다!',
+  } };
   // 탭 안내를 맡은 대원과 그 말투. 아직 없는 대원이면 plain 문장을 그대로 보여 준다
   D.CHAR_NOTE = {
     up: { who: 'wizzard_m', text: '버튼을 꾹 누르고 있으면 연달아 올라간다. 요즘 젊은 것들은 하나씩 누르더구먼.' },

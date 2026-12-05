@@ -968,7 +968,7 @@
       B.chatT -= dt;
       if (B.chatT <= 0) {
         B.chatT = U.rand(14, 26);
-        if (B.allies.length && Math.random() < 0.45) { const a = U.pick(B.allies); say(a.key, a.def.talk.idle); } else say('hero', LINES.idle);
+        if (B.allies.length && Math.random() < 0.45) { const d = B.allies.find((x) => x.key === G.duty()), a = d && Math.random() < 0.5 ? d : U.pick(B.allies); say(a.key, a.def.talk.idle); } else say('hero', LINES.idle);
       }
     }
 

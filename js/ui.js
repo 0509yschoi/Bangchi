@@ -72,13 +72,18 @@
   function fail(msg) { sfx('error'); UI.toast(msg, 'bad'); }
 
   // ------------------------------------------------------------ 모달
+  /** 창 제목 왼쪽에 얼굴을 내미는 대원 */
+  function peek(key) {
+    const k = D.MODAL_PEEK[key];
+    return k && G.S.allies.lv[k] > 0 ? '<span class="mpeek">' + spr(k + '_idle_f0', 3) + '</span>' : '';
+  }
   UI.modal = function (o) {
     const root = $('modal-root');
     UI.modalKey = o.key || 'm';
     UI.modalRender = o.render || null;
     UI.modalOnClose = o.onClose || null;
     root.innerHTML = '<div class="backdrop" data-act="backdrop"><div class="modal ' + (o.cls || '') + '">' +
-      '<div class="mhead">' + o.title + (o.noClose ? '' : '<button class="mclose" data-act="close" aria-label="닫기">×</button>') + '</div>' +
+      '<div class="mhead">' + peek(o.key) + o.title + (o.noClose ? '' : '<button class="mclose" data-act="close" aria-label="닫기">×</button>') + '</div>' +
       '<div class="mbody" id="mbody">' + (o.body || '') + '</div>' +
       (o.foot ? '<div class="mfoot" id="mfoot">' + o.foot + '</div>' : '') + '</div></div>';
     if (!o.silent) sfx('open');
@@ -361,13 +366,14 @@
   }
   /** ci: 챕터 번호(0~7) 또는 'end'. replay면 이미 본 것도 다시 */
   function playStory(ci, replay) {
-    const lines = ci === 'end' ? D.ENDING : ci === 'end2' ? D.ENDING2 : D.STORY[ci];
+    const lines = ci === 'end' ? D.ENDING : ci === 'end2' ? D.ENDING2 : ci === 'lost' ? D.LOST_END : D.STORY[ci];
     if (!lines || (!replay && (UI.modalKey || B.mode !== 'stage'))) return;
     S().story[ci] = 1;
     if (story) clearTimeout(story.timer);
     story = { lines, i: -1, ci };
     if (ci === 'end') UI.banner('여신 강림', 'gold', '원정대 이야기: 마지막 장');
     else if (ci === 'end2') UI.banner('다녀왔습니다', 'gold', '원정대 이야기: 그 뒤의 장');
+    else if (ci === 'lost') UI.banner('여신님의 분실물', 'gold', '다섯 가지를 모두 찾았다');
     else UI.banner(D.CHAPTERS[ci].name, 'gold', '챕터 ' + (ci + 1));
     setTimeout(() => storyStep(), 1400);
   }
@@ -571,6 +577,7 @@
     let h = '<div class="tabs"><button class="tab' + (UI.sub.ally !== 'pet' ? ' on' : '') + '" data-act="sub" data-arg="ally:ally">동료</button>' +
       '<button class="tab' + (UI.sub.ally === 'pet' ? ' on' : '') + '" data-act="sub" data-arg="ally:pet">펫<i class="dot' + (petDot() ? ' on' : '') + '"></i></button></div>';
     if (UI.sub.ally === 'pet') return h + renderPets();
+    { const d = G.duty(); if (d) h += charLine(d, D.DUTY.line[d] + '<em>오늘의 당번: 공격 +' + U.pct(D.DUTY.pct) + '</em>', 'duty'); }
     h += '<div class="slotrow"><div class="lbl">출전<br>동료</div>';
     for (let i = 0; i < 3; i++) {
       if (i >= open) h += '<div class="eslot locked">' + lockMark(D.ALLY_SLOT_UNLOCK[i]) + '</div>';
@@ -950,6 +957,9 @@
       ['시련의 탑', s.dg.tower.lv + '층'], ['한 번에 오른 탑', (r.climb || 0) + '층'], ['보스 러시 최고', s.dg.rush.lv + '마리'],
     ];
     let h = '<div class="recs">' + cards.map((c) => '<div class="rec"><span>' + c[0] + '</span><b>' + c[1] + '</b></div>').join('') + '</div>';
+    { const got = s.lostGot || {}, n = D.LOST.items.filter((x, i) => got[i]).length;
+      h += '<div class="lostrow"><div class="rinfo"><div class="rname">여신님의 분실물 ' + n + ' / ' + D.LOST.items.length + '</div><div class="rsub">' + (n >= D.LOST.items.length ? '모두 찾아 드렸어요' : '가끔 전투 화면에 반짝이는 물건을 눌러 보세요') + '</div></div>' +
+        '<div class="losticons">' + D.LOST.items.map((x, i) => '<span class="' + (got[i] ? 'on' : '') + '" title="' + (got[i] ? x.name : '???') + '">' + ibox(x.icon, 30) + '</span>').join('') + '</div></div>'; }
     // 원정 기록: 이번 원정 + 지난 재소환 회차를 최고 스테이지 막대로 비교
     const runs = [{ n: s.rb.n + 1, best: s.rb.best, start: s.runStart || s.created, end: now, cur: true }].concat(s.runs);
     const top = Math.max.apply(null, runs.map((x) => x.best));
@@ -1304,7 +1314,8 @@
     if (B.mode !== 'stage' || UI.modalKey || !S().named) return;
     lost.next -= dt;
     if (lost.next > 0) return;
-    lost.item = U.pick(D.LOST.items); lost.left = D.LOST.life;
+    { const got = S().lostGot || {}, left = D.LOST.items.filter((x, i) => !got[i]); lost.item = U.pick(left.length ? left : D.LOST.items); }
+    lost.left = D.LOST.life;
     el.innerHTML = ibox(lost.item.icon, 30); el.setAttribute('aria-label', lost.item.name);
     el.style.left = Math.round(U.rand(50, 72)) + '%';
     el.classList.add('on');
@@ -1678,6 +1689,11 @@
       const s = S(); G.gain({ gem: D.LOST.gem }); s.cnt.lost = (s.cnt.lost || 0) + 1;
       sfx('reward'); bump('cur-gem'); UI.dirty = true; B.text(B.hero.x, B.hero.y - 40, '다이아 +' + D.LOST.gem, 'item');
       B.emote(B.hero, 'heart', 1.2); G.emit('say', 'hero', it.line);
+      const got = s.lostGot || (s.lostGot = {}); got[D.LOST.items.indexOf(it)] = 1;
+      if (!s.story.lost && D.LOST.items.every((x, i) => got[i])) {
+        setTimeout(() => { G.gain({ gem: D.LOST.done }); bump('cur-gem'); UI.toast('분실물을 다 모았다! 다이아 +' + D.LOST.done, 'good'); UI.playStory('lost', true); }, 3200);
+        s.story.lost = 1;
+      }
     },
     mail() { openMail(S().mail.list.length || !G.noticeNew() ? 'mail' : 'notice'); },
     mailTab(t) { UI.mailTab = t; sfx('tab'); refreshModal(); },

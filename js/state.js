@@ -184,7 +184,14 @@
   };
   G.allyPct = function (key, lv) {
     if (lv === undefined) lv = Math.max(1, G.S.allies.lv[key]);
-    return D.ALLIES[key].pct * (1 + D.ALLY_LV_STEP * (lv - 1)) * (1 + 0.1 * D.allyStars(lv)) * (1 + ((G.C && G.C.relic && G.C.relic.ally) || 0));
+    return D.ALLIES[key].pct * (1 + D.ALLY_LV_STEP * (lv - 1)) * (1 + 0.1 * D.allyStars(lv)) * (1 + ((G.C && G.C.relic && G.C.relic.ally) || 0)) * (G.duty() === key ? 1 + D.DUTY.pct : 1);
+  };
+  /** 오늘의 당번: 데리고 있는 대원 중에서 날짜(내 기기 기준)에 따라 돌아가며 정한다. 아무도 없으면 null */
+  G.duty = function () {
+    const own = D.ALLY_ORDER.filter((k) => G.S.allies.lv[k] > 0);
+    if (!own.length) return null;
+    const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+    return own[day % own.length];
   };
   G.skillSlotsOpen = function () {
     let n = 0;
