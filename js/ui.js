@@ -112,6 +112,13 @@
     const s = S(), open = G.unlocked(D.AUTO_UNLOCK[k]), on = s.auto[k] && open;
     return open ? '<button class="autochip' + (on ? ' on' : '') + '" data-act="autoOpt" data-arg="' + k + '"><span>' + label + '</span><i class="switch' + (on ? ' on' : '') + '"></i></button>' : '';
   }
+  /** 대원 얼굴과 말풍선. 그 대원이 아직 없으면 빈 문자열 */
+  function charLine(key, text, cls) {
+    if (!(S().allies.lv[key] > 0)) return '';
+    return '<div class="cnote' + (cls ? ' ' + cls : '') + '"><span class="cface">' + spr(key + '_idle_f0', 2) + '</span><p><b>' + D.ALLIES[key].name + '</b>' + text + '</p></div>';
+  }
+  /** 탭 안내: 맡은 대원이 있으면 그 말투로, 없으면 원래 문장 */
+  function charNote(k, plain) { const c = D.CHAR_NOTE[k]; return (c && charLine(c.who, c.text)) || '<p class="note">' + plain + '</p>'; }
   function renderGrow() {
     const s = S(), mult = s.opt.mult || 1;
     let h = '<div class="tabs"><button class="tab' + (UI.sub.grow === 'up' ? ' on' : '') + '" data-act="sub" data-arg="grow:up">능력치</button>' +
@@ -139,7 +146,7 @@
             : '<button class="btn green' + (b.afford ? '' : ' cant') + '" data-act="up" data-arg="' + k + '" data-hold="1"' + need('gold', b.cost) + '><small>강화 +' + b.n + '</small>' + cost('ic_gold', b.cost) + '</button>') +
           '</div>';
       });
-      h += '<p class="note">버튼을 길게 누르면 연속으로 강화합니다.</p>';
+      h += charNote('up', '버튼을 길게 누르면 연속으로 강화합니다.');
     } else if (UI.sub.grow === 'hq') {
       h += renderHq();
     } else if (UI.sub.grow === 'rb') {
@@ -179,7 +186,7 @@
           : '<button class="btn green' + (s.gold >= c ? '' : ' cant') + '" data-act="hqUp" data-arg="' + k + '" data-hold="1"' + need('gold', c) + '><small>증축</small>' + cost('ic_gold', c) + '</button>') +
         '</div>';
     });
-    return h + '<p class="note">재소환하면 골드는 사라지지만 본부는 남습니다.<br>재소환 전에 남은 골드를 본부에 써 두세요.</p>';
+    return h + charNote('rb', '재소환하면 골드는 사라지지만 본부는 남습니다.<br>재소환 전에 남은 골드를 본부에 써 두세요.');
   }
 
   // ============================================================ 요일 이벤트
@@ -457,7 +464,7 @@
     else h += autoRow('gear', '자동 합성과 장착', '');
     h += '<div class="grid">';
     for (let i = 0; i < 24; i++) h += gearCell(type, i, { act: 'gearSel' });
-    h += '</div><p class="note">같은 장비 ' + D.MERGE_NEED + '개를 합성하면 다음 단계 장비 1개가 됩니다.<br>한 번이라도 얻은 장비는 보유 효과가 계속 적용됩니다.</p>';
+    h += '</div>' + charNote('gear', '같은 장비 ' + D.MERGE_NEED + '개를 합성하면 다음 단계 장비 1개가 됩니다.<br>한 번이라도 얻은 장비는 보유 효과가 계속 적용됩니다.');
     return h;
   }
   function openGear(type, i) {
@@ -525,7 +532,7 @@
         '<b class="cname gname g' + d.grade + '">' + d.name + '</b><span class="clv">' + (lv ? 'Lv.' + lv : gname(d.grade)) + '</span></div>';
     });
     h += '</div>';
-    h += '<p class="note">스킬은 보유만 해도 공격력이 오릅니다.<br>중복으로 얻은 스킬은 레벨업 재료가 됩니다.</p>';
+    h += charNote('skill', '스킬은 보유만 해도 공격력이 오릅니다.<br>중복으로 얻은 스킬은 레벨업 재료가 됩니다.');
     return h;
   }
   function openSkill(key) {
@@ -584,7 +591,7 @@
         '<b class="cname gname g' + d.grade + '">' + d.name + '</b><span class="clv">' + (lv ? 'Lv.' + lv : gname(d.grade)) + '</span></div>';
     });
     h += '</div>';
-    h += '<p class="note">동료는 영웅 공격력의 일정 비율로 함께 공격합니다.<br>출전하지 않아도 보유 효과는 적용됩니다.</p>';
+    h += charNote('ally', '동료는 영웅 공격력의 일정 비율로 함께 공격합니다.<br>출전하지 않아도 보유 효과는 적용됩니다.');
     return h;
   }
 
@@ -658,7 +665,7 @@
       }
       h += '</div>';
     });
-    h += '<p class="note">펫은 한 마리만 데리고 다닐 수 있습니다. 레벨업 비용은 지금 스테이지에 맞춰 달라집니다.</p>';
+    h += charNote('pet', '펫은 한 마리만 데리고 다닐 수 있습니다. 레벨업 비용은 지금 스테이지에 맞춰 달라집니다.');
     return h;
   }
 
@@ -724,7 +731,7 @@
       }
       h += '</div></div>';
     });
-    h += '<p class="note">황금 던전, 강화석 광산, 마법 서고의 입장 횟수는 매일 충전됩니다.<br>실패하면 횟수가 차감되지 않습니다. 소탕은 클리어한 최고 단계 보상을 바로 받습니다.</p>';
+    h += charNote('dungeon', '황금 던전, 강화석 광산, 마법 서고의 입장 횟수는 매일 충전됩니다.<br>실패하면 횟수가 차감되지 않습니다. 소탕은 클리어한 최고 단계 보상을 바로 받습니다.');
     return h;
   }
 
@@ -751,7 +758,7 @@
       }
       h += '</div>';
     });
-    h += '<p class="note">소환할수록 소환 레벨이 올라 높은 등급 확률이 증가합니다.<br>다이아는 스테이지 첫 클리어, 가이드, 일일 미션, 시련의 탑에서 얻습니다.</p>';
+    h += charNote('summon', '소환할수록 소환 레벨이 올라 높은 등급 확률이 증가합니다.<br>다이아는 스테이지 첫 클리어, 가이드, 일일 미션, 시련의 탑에서 얻습니다.');
     return h;
   }
   // ============================================================ 도감
@@ -841,6 +848,8 @@
     h += '</div><p class="gsum">' + (list.length > 35 ? list.length + '회 소환, ' : '') + '최고 등급 <b class="gname g' + hi + '">' + gname(hi) + '</b>' + (news ? ', 신규 <b>' + news + '</b>종' : '') +
       (list.some((r) => r.pity) ? '<br><span class="pity">' + gname(D.SUMMON_PITY[kind].grade) + ' 확정으로 나온 ' + (kind === 'gear' ? '장비가' : kind === 'skill' ? '스킬이' : '동료가') + ' 들어 있어요</span>' : '') +
       (res.lvAfter > res.lvBefore ? '<br><b>소환 레벨 상승! Lv.' + res.lvAfter + '</b>' : '') + '</p>';
+    { const own = D.ALLY_ORDER.filter((k) => S().allies.lv[k] > 0 && !list.some((r) => r.kind === 'ally' && r.isNew && r.key === k));
+      if (own.length) { const k = U.pick(own); h += charLine(k, D.GACHA_LINE[k][hi >= 3 ? 1 : 0], 'gline'); } }
     const c = D.SUMMON_COST[list.length];
     const foot = '<button class="btn gray" data-act="close">확인</button><button class="btn' + cant('gem', c) + '" data-act="summon" data-arg="' + kind + ':' + list.length + '"' + need('gem', c) + '><small>한 번 더</small>' + cost('ic_gem', c) + '</button>';
     // 상자가 덜컹거리다 열리는 연출 → 결과 공개
@@ -1283,6 +1292,24 @@
   function setCls(el, cls, on, key) { if (cache[key] !== on) { cache[key] = on; el.classList.toggle(cls, on); } }
   let tSlow = 0, tAff = 0, pipEls = null;
 
+  // ============================================================ 여신님의 분실물
+  const lost = { next: D.LOST.first, left: 0, item: null };
+  function lostTick(dt) {
+    const el = $('lost'); if (!el) return;
+    if (lost.left > 0) {
+      lost.left -= dt;
+      if (lost.left <= 0 || B.mode !== 'stage') { el.classList.remove('on'); lost.left = 0; lost.next = U.rand(D.LOST.gap[0], D.LOST.gap[1]); }
+      return;
+    }
+    if (B.mode !== 'stage' || UI.modalKey || !S().named) return;
+    lost.next -= dt;
+    if (lost.next > 0) return;
+    lost.item = U.pick(D.LOST.items); lost.left = D.LOST.life;
+    el.innerHTML = ibox(lost.item.icon, 30); el.setAttribute('aria-label', lost.item.name);
+    el.style.left = Math.round(U.rand(50, 72)) + '%';
+    el.classList.add('on');
+  }
+  UI.lostShow = () => { lost.next = 0; };
   UI.update = function (dt) {
     const s = S(), C = G.C;
     setText('t-gold', U.fmt(s.gold));
@@ -1380,6 +1407,7 @@
     } else UI.attendT = 0;
     checkAfk();
     if (tAff > 0.25) { tAff = 0; refreshAfford(); }
+    lostTick(dt);
     if (tSlow > 0.5) {
       tSlow = 0;
       { const n = G.cheerStep(); if (cache.cheer !== n) { cache.cheer = n; const el = $('btn-cheer'); el.style.display = n ? '' : 'none'; el.querySelector('em').textContent = '+' + U.pct(n * D.CHEER.per); } }
@@ -1644,6 +1672,13 @@
       UI.toast((k === 'up' ? '자동 강화' : k === 'rb' ? '자동 재소환' : '자동 합성과 장착') + (s.auto[k] ? ' 켜짐' : ' 꺼짐'));
     },
     event() { openEvent(); },
+    lost() {
+      if (!(lost.left > 0) || !lost.item) return;
+      const it = lost.item; lost.left = 0; lost.next = U.rand(D.LOST.gap[0], D.LOST.gap[1]); $('lost').classList.remove('on');
+      const s = S(); G.gain({ gem: D.LOST.gem }); s.cnt.lost = (s.cnt.lost || 0) + 1;
+      sfx('reward'); bump('cur-gem'); UI.dirty = true; B.text(B.hero.x, B.hero.y - 40, '다이아 +' + D.LOST.gem, 'item');
+      B.emote(B.hero, 'heart', 1.2); G.emit('say', 'hero', it.line);
+    },
     mail() { openMail(S().mail.list.length || !G.noticeNew() ? 'mail' : 'notice'); },
     mailTab(t) { UI.mailTab = t; sfx('tab'); refreshModal(); },
     mailClaim(id) {

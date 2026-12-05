@@ -171,3 +171,21 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 .sumlv { margin-top: 3px; }
 .sumbtns { margin-top: 8px; }
 .sumbtns .btn { height: 44px; }
+
+/* ===== 개성: 대원 한마디 ===== */
+.cnote { display: flex; align-items: flex-start; gap: 8px; margin: 10px 2px 4px; }
+.cface { width: 36px; height: 40px; flex: none; display: grid; place-items: start center; overflow: hidden; background: var(--p1); border: 2px solid var(--k); clip-path: var(--notch); box-shadow: inset 0 0 0 1px var(--edge); }
+.cface .spr { margin-top: -14px; }
+.cnote p { position: relative; flex: 1; min-width: 0; margin: 2px 0 0; padding: 7px 10px; font-size: 13px; line-height: 1.45; color: #e9dcc6; background: #2a2119; border: 2px solid var(--k); box-shadow: inset 0 0 0 1px var(--edge); }
+.cnote p::before { content: ''; position: absolute; left: -7px; top: 10px; border: 5px solid transparent; border-right: 5px solid #2a2119; border-left: 0; }
+.cnote p b { display: block; font-size: 12px; color: var(--edge-hi); margin-bottom: 1px; }
+.cnote.gline { margin: 8px auto 0; max-width: 300px; text-align: left; }
+
+/* ===== 개성: 여신님의 분실물 ===== */
+#lost { position: absolute; bottom: 33%; z-index: 4; width: 44px; height: 44px; margin-left: -22px; display: none; place-items: center; background: none; border: 0; padding: 0; }
+#lost.on { display: grid; animation: lostbob 1.4s ease-in-out infinite; }
+#lost::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(#fff6c8aa, #ffd76a33 55%, transparent 70%); animation: lostglow 1.4s ease-in-out infinite; }
+#lost .ibox { position: relative; }
+@keyframes lostbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes lostglow { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #lost.on, #lost::before { animation: none; } }
