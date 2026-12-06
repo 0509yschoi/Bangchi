@@ -112,6 +112,39 @@
     return '<div class="autorow' + (on ? ' on' : '') + '"><div class="rinfo"><div class="rname">' + label + '</div><div class="rsub">' + (open ? desc : lockText(u)) + '</div></div>' +
       (open ? '<button class="switch' + (on ? ' on' : '') + '" data-act="autoOpt" data-arg="' + k + '"></button>' : spr('ic_lock', 2)) + '</div>';
   }
+  // ============================================================ 여신님의 별자리
+  /** 도트 별 (7x7). 테두리를 먼저 깔고 색을 얹는다 */
+  const STAR_PX = ['...#...', '..###..', '#######', '.#####.', '..###..', '.##.##.', '##...##'];
+  function starIco(color, size, dim) {
+    let r = '';
+    STAR_PX.forEach((row, y) => { for (let x = 0; x < 7; x++) if (row[x] === '#') r += '<rect x="' + (x + 1) + '" y="' + (y + 1) + '" width="1" height="1"/>'; });
+    return '<svg class="pstar' + (dim ? ' dim' : '') + '" width="' + size + '" height="' + size + '" viewBox="0 0 9 9" shape-rendering="crispEdges">' +
+      '<g fill="#1a120b" transform="translate(0.5 0.5)">' + r + '</g><g fill="#1a120b" transform="translate(-0.5 -0.5)">' + r + '</g><g fill="' + color + '">' + r + '</g><rect x="4" y="3" width="1" height="1" fill="#fff" opacity=".8"/></svg>';
+  }
+  const dustCost = (n) => '<span class="cost">' + starIco('#bfe3ff', 14) + '<b>' + U.fmt(n) + '</b></span>';
+  function starDot() { const st = S().star; return !!st && D.STAR_ORDER.some((k) => (st.lv[k] || 0) < D.STAR.max && st.dust >= D.STAR.cost(st.lv[k] || 0)); }
+  function renderStars() {
+    const st = G.starS();
+    // 별자리판: 별끼리 선으로 잇고, 레벨이 오를수록 크고 밝아진다
+    let lines = '', nodes = '';
+    D.STAR_ORDER.forEach((k, i) => {
+      const a = D.STARS[k], lv = st.lv[k] || 0;
+      if (i > 0) { const b = D.STARS[D.STAR_ORDER[i - 1]], on = lv > 0 && (st.lv[D.STAR_ORDER[i - 1]] || 0) > 0;
+        lines += '<line x1="' + b.x + '" y1="' + b.y + '" x2="' + a.x + '" y2="' + a.y + '" class="' + (on ? 'on' : '') + '"/>'; }
+      const sz = 16 + Math.min(lv, 30) * 0.5;
+      nodes += '<span class="snode' + (lv ? ' lit' : '') + '" style="left:' + (6 + a.x * 0.88).toFixed(1) + '%;top:' + (10 + a.y * 0.72).toFixed(1) + '%;--c:' + a.color + '">' + starIco(a.color, Math.round(sz), !lv) + '<i>' + (lv ? 'Lv.' + lv : '') + '</i></span>';
+    });
+    let h = '<div class="starboard"><svg class="slines" viewBox="0 0 100 100" preserveAspectRatio="none">' + lines + '</svg>' + nodes +
+      '<div class="sdust">' + starIco('#bfe3ff', 18) + '<b>' + U.comma(st.dust) + '</b><span>별가루</span></div></div>';
+    D.STAR_ORDER.forEach((k) => {
+      const a = D.STARS[k], lv = st.lv[k] || 0, max = lv >= D.STAR.max, c = D.STAR.cost(lv);
+      h += '<div class="row"><div class="slot">' + starIco(a.color, 28, !lv) + '</div>' +
+        '<div class="rinfo"><div class="rname">' + a.name + '<span class="lv">Lv.' + lv + '</span></div>' +
+        '<div class="rval"><b>' + a.label + ' +' + U.pct(lv * a.per) + '</b>' + (max ? '' : ARR + '<u>+' + U.pct((lv + 1) * a.per) + '</u>') + '</div></div>' +
+        (max ? '<button class="btn max">최대</button>' : '<button class="btn green' + (st.dust >= c ? '' : ' cant') + '" data-act="starUp" data-arg="' + k + '" data-hold="1"><small>강화 +1</small>' + dustCost(c) + '</button>') + '</div>';
+    });
+    return h + charNote('star', '별가루는 ' + D.STAR.from + ' 스테이지부터 깰 때마다 모입니다. 재소환해도 남아요.');
+  }
   /** 한 줄 도구 안에 들어가는 작은 자동 스위치. 잠겨 있으면 빈 문자열 */
   function autoChip(k, label) {
     const s = S(), open = G.unlocked(D.AUTO_UNLOCK[k]), on = s.auto[k] && open;
@@ -131,6 +164,7 @@
       '<button class="tab' + (UI.sub.grow === 'rank' ? ' on' : '') + '" data-act="sub" data-arg="grow:rank">승급<i class="dot' + (G.rankReady() ? ' on' : '') + '"></i></button>' +
       '<button class="tab' + (UI.sub.grow === 'rb' ? ' on' : '') + '" data-act="sub" data-arg="grow:rb">재소환<i class="dot' + (rebirthReady() ? ' on' : '') + '"></i></button>';
     h += '<button class="tab' + (UI.sub.grow === 'hq' ? ' on' : '') + '" data-act="sub" data-arg="grow:hq">본부' + newTag('hq') + '</button>';
+    if (G.starOpen()) h += '<button class="tab' + (UI.sub.grow === 'star' ? ' on' : '') + '" data-act="sub" data-arg="grow:star">별자리<i class="dot' + (starDot() ? ' on' : '') + '"></i></button>';
     h += '</div>';
     if (UI.sub.grow === 'up') {
       // 자동 강화 스위치와 강화 단위를 한 줄에 둔다 (잠겨 있을 때는 아래에 안내 줄)
@@ -154,6 +188,8 @@
       h += charNote('up', '버튼을 길게 누르면 연속으로 강화합니다.');
     } else if (UI.sub.grow === 'hq') {
       h += renderHq();
+    } else if (UI.sub.grow === 'star') {
+      h += renderStars();
     } else if (UI.sub.grow === 'rb') {
       h += renderRebirth();
     } else if (UI.sub.grow === 'rank') {
@@ -360,19 +396,20 @@
   }
   function storyName(who) {
     if (who === 'hero') return S().heroName;
-    if (who === 'goddess') return story && (story.ci === 'end' || story.ci === 'end2' || story.ci >= 8) ? '여신님' : '???';
+    if (who === 'goddess') return story && (story.ci === 'end' || story.ci === 'end2' || story.ci >= 8 || (typeof story.ci === 'string' && S().story.end)) ? '여신님' : '???';
     if (who === 'boss') return D.MOBS[storyBoss()].name;
     return D.ALLIES[who] ? D.ALLIES[who].name : '';
   }
   /** ci: 챕터 번호(0~7) 또는 'end'. replay면 이미 본 것도 다시 */
   function playStory(ci, replay) {
-    const lines = ci === 'end' ? D.ENDING : ci === 'end2' ? D.ENDING2 : ci === 'lost' ? D.LOST_END : ci === 'lost2' ? D.LOST_END2 : D.STORY[ci];
+    const lines = ci === 'end' ? D.ENDING : ci === 'end2' ? D.ENDING2 : ci === 'lost' ? D.LOST_END : ci === 'lost2' ? D.LOST_END2 : ci === 'star' ? D.STAR_OPEN : D.STORY[ci];
     if (!lines || (!replay && (UI.modalKey || B.mode !== 'stage'))) return;
     S().story[ci] = 1;
     if (story) clearTimeout(story.timer);
     story = { lines, i: -1, ci };
     if (ci === 'end') UI.banner('여신 강림', 'gold', '원정대 이야기: 마지막 장');
     else if (ci === 'end2') UI.banner('다녀왔습니다', 'gold', '원정대 이야기: 그 뒤의 장');
+    else if (ci === 'star') UI.banner('여신님의 별자리', 'gold', '새 성장이 열렸다');
     else if (ci === 'lost' || ci === 'lost2') UI.banner('여신님의 분실물', 'gold', ci === 'lost' ? '다섯 가지를 모두 찾았다' : '열 가지를 모두 찾았다');
     else UI.banner(D.CHAPTERS[ci].name, 'gold', '챕터 ' + (ci + 1));
     setTimeout(() => storyStep(), 1400);
@@ -1525,6 +1562,7 @@
     mergeAll() { const r = A.mergeAll(UI.sub.gear); if (r.total) { sfx('merge'); UI.toast('합성 ' + r.total + '회, 최고 ' + gearName(UI.sub.gear, r.top), 'good'); UI.dirty = true; } else fail('합성할 장비가 없습니다'); },
     skillSel(key) { openSkill(key); },
     allySel(key) { openAlly(key); },
+    starUp(k) { if (!A.starUp(k)) return fail('별가루가 부족합니다'); sfx('up'); UI.dirty = true; },
     allyTalk(key) { allyTalkLine(key, true); sfx('click'); refreshModal(); },
     skillEquip(key) { if (A.skillEquip(key)) { sfx('equip'); UI.dirty = true; refreshModal(); B.react('skill'); } else fail(G.skillSlotsOpen() ? '빈 슬롯이 없습니다. 먼저 스킬을 해제하세요' : '스킬 슬롯이 아직 열리지 않았습니다'); },
     skillUnequip(key) { if (A.skillUnequip(key)) { sfx('cloth'); UI.dirty = true; refreshModal(); } },
@@ -1997,6 +2035,10 @@
   // ------------------------------------------------------------ 게임 이벤트
   function bindEvents() {
     let lastCleared = G.cleared();
+    G.on('starOpen', () => {
+      UI.toast('여신님의 별자리가 열렸다! 성장 탭에서 볼 수 있어요', 'good'); UI.dirty = true;
+      setTimeout(() => { if (!S().story.star) { S().story.star = 1; playStory('star', true); } }, 2500);
+    });
     G.on('stage', () => {
       const ch = D.chapterOf(S().stage);
       if (ch.loop === 0 && ch.sub === 1 && !S().story[ch.index]) setTimeout(() => playStory(ch.index), 1600);

@@ -186,6 +186,15 @@
     if (lv === undefined) lv = Math.max(1, G.S.allies.lv[key]);
     return D.ALLIES[key].pct * (1 + D.ALLY_LV_STEP * (lv - 1)) * (1 + 0.1 * D.allyStars(lv)) * (1 + ((G.C && G.C.relic && G.C.relic.ally) || 0)) * (G.duty() === key ? 1 + D.DUTY.pct : 1);
   };
+  /** 별자리 상태 (없으면 만든다) */
+  G.starS = () => G.S.star || (G.S.star = { dust: 0, lv: {} });
+  G.starOpen = () => Math.max(G.S.rb.best || 0, G.S.maxStage || 0) >= D.STAR.from || !!G.S.star;
+  G.starBonus = function () {
+    const o = { atk: 0, hp: 0, bless: 0, ally: 0, boss: 0, gold: 0 };
+    if (!G.S.star) return o;
+    D.STAR_ORDER.forEach((k) => { o[k] = (G.S.star.lv[k] || 0) * D.STARS[k].per; });
+    return o;
+  };
   /** 수다 빈도 0~3 (없으면 보통) */
   G.chatLevel = () => { const c = G.S.opt.chat; return c === undefined ? 2 : c; };
   /** 오늘의 당번: 데리고 있는 대원 중에서 날짜(내 기기 기준)에 따라 돌아가며 정한다. 아무도 없으면 null */
@@ -259,17 +268,22 @@
     const pet = { gold: 0, hp: 0, idle: 0, exp: 0, atk: 0, critD: 0 };
     if (S.pets.eq && S.pets.lv[S.pets.eq]) pet[D.PETS[S.pets.eq].bonus] = G.petValue(S.pets.eq);
     C.pet = pet;
-    const rb = S.rb.pts, RB = D.REBIRTH;
-    C.bless = { atk: rb * RB.atk, hp: rb * RB.hp, gold: rb * RB.gold };
+    const st = G.starBonus();
+    C.star = st;
+    rel.ally += st.ally; rel.boss += st.boss;
+    const rb = S.rb.pts, RB = D.REBIRTH, bm = 1 + st.bless;
+    C.bless = { atk: rb * RB.atk * bm, hp: rb * RB.hp * bm, gold: rb * RB.gold * bm };
     C.baseAtk = G.upValue('atk');
     C.atk = C.baseAtk * (1 + eq.weapon) * (1 + own.weapon + skillOwn + ao.atk) * (1 + tr.str * D.TRAITS.str.per) * (1 + C.bless.atk) * (1 + colB.atk) * C.rankMul * (1 + pet.atk) * (1 + rel.atk) * (G.buffOn('atk') ? 2 : 1);
-    C.hp = G.upValue('hp') * hpMul * (1 + C.bless.hp) * (1 + colB.hp) * C.rankMul * (1 + pet.hp) * (1 + rel.hp);
+    C.atk *= 1 + st.atk;
+    C.hp = (1 + st.hp) * G.upValue('hp') * hpMul * (1 + C.bless.hp) * (1 + colB.hp) * C.rankMul * (1 + pet.hp) * (1 + rel.hp);
     C.regen = G.upValue('regen') * hpMul;
     C.critC = Math.min(1, G.upValue('critC'));
     C.critD = G.upValue('critD') + ao.critD + pet.critD + runeCritD;
     C.aspd = 1.7 * (1 + Math.min(tr.agi, D.TRAITS.agi.max) * D.TRAITS.agi.per) * (1 + rel.aspd);
     C.final = 1 + eq.acc + ao.final;
     C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (1 + colB.gold) * (1 + pet.gold) * (1 + rel.gold) * (G.event().gold || 1) * (G.buffOn('gold') ? 2 : 1);
+    C.goldMul *= 1 + st.gold;
     C.goldMulBase = C.goldMul / (G.buffOn('gold') ? 2 : 1);
     C.expMul = (1 + tr.luk * D.TRAITS.luk.per) * (1 + pet.exp) * (1 + hq.exp + nickExp) * (G.event().exp || 1);
     C.eq = eq; C.own = own; C.skillOwn = skillOwn; C.allyOwn = ao;
@@ -470,6 +484,13 @@
 
   // ------------------------------------------------------------ 행동
   const A = (G.A = {});
+  /** 별 하나 강화 */
+  A.starUp = function (k) {
+    const st = G.starS(), lv = st.lv[k] || 0, c = D.STAR.cost(lv);
+    if (!D.STARS[k] || lv >= D.STAR.max || st.dust < c) return false;
+    st.dust -= c; st.lv[k] = lv + 1; G.calc();
+    return true;
+  };
 
   A.upgrade = function (k) {
     const S = G.S, d = D.UP[k];
