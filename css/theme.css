@@ -451,12 +451,12 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 #title .title-ev b { color: #ffe08a; }
 #title .title-ev em { font-style: normal; font-size: 11px; color: #b9aa93; overflow: hidden; text-overflow: ellipsis; }
 #title.loading .title-ev { opacity: 0; }
-/* 타이틀: 하늘 위 여신 실루엣 (형체만 보이는 그림자, 천천히 위아래로 떠다님). 그림은 assets/goddess.svg, PNG로 바꾸면 여기 주소만 고치면 된다 */
-#title-goddess { position: absolute; left: 50%; top: calc(var(--safe-t) + 2%); width: 240px; height: 312px; transform: translateX(-50%); pointer-events: none;
-  background: url(../assets/goddess.svg) no-repeat center / contain; opacity: .34; filter: drop-shadow(0 0 6px rgba(255, 226, 160, .35));
+/* 타이틀: 하늘 위 여신 실루엣 (형체만 보이는 그림자, 천천히 위아래로 떠다님). 그림은 assets/goddess.png (투명 배경 검정 실루엣), 바꿀 때는 그 파일만 덮어쓰면 된다 */
+#title-goddess { position: absolute; left: 50%; top: calc(var(--safe-t) + 1%); width: 270px; height: 354px; transform: translateX(-50%); pointer-events: none;
+  background: url(../assets/goddess.png) no-repeat center / contain; opacity: .34; filter: drop-shadow(0 0 6px rgba(255, 226, 160, .35));
   -webkit-mask-image: linear-gradient(#000 60%, transparent 100%); mask-image: linear-gradient(#000 60%, transparent 100%); animation: gfloat 5s ease-in-out infinite; }
 @keyframes gfloat { 0%, 100% { transform: translate(-50%, -5px); } 50% { transform: translate(-50%, 6px); } }
 #title.loading #title-goddess { opacity: .1; }
-@media (max-width: 359px) { #title-goddess { width: 200px; height: 260px; } }
+@media (max-width: 359px) { #title-goddess { width: 220px; height: 289px; } }
 @media (prefers-reduced-motion: reduce) { #title-goddess { animation: none; } }
 @media (max-width: 359px) { #title .title-ev { top: calc(39% + 158px); } }
