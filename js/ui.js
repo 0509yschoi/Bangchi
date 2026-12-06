@@ -307,11 +307,11 @@
     const render = () => {
       const s = S(), can = G.attendCan(), n = s.att.n, L = D.ATTEND.length;
       const doneN = can ? n % L : ((n - 1) % L) + 1, today = can ? n % L : -1;
-      let h = '<p class="attsub">용사들이 여신님 출석을 확인합니다. 누적 <b>' + n + '일</b></p><div class="attend">';
+      let h = '<p class="attsub">누적 <b>' + n + '일</b></p><div class="attend">';
       D.ATTEND.forEach((r, i) => {
         const k = r.gem ? 'gem' : 'stone', amt = r[k], d7 = i === L - 1;
         h += '<div class="acell' + (d7 ? ' d7' : '') + (i < doneN ? ' done' : '') + (i === today ? ' today' : '') + '"><span class="aday">' + (i + 1) + '일차</span>' +
-          (d7 ? spr('chest_f1', 2) : ibox(ATT_ICON[k], 32)) + '<b>' + (d7 ? sico('ic_gem') + ' ' : '') + U.comma(amt) + '</b>' +
+          (d7 ? ibox('chest_f1', 40) : ibox(ATT_ICON[k], 32)) + '<b>' + (d7 ? sico('ic_gem') + ' ' : '') + U.comma(amt) + '</b>' +
           (i < doneN ? '<span class="stamp' + (i === stampIdx ? ' new' : '') + '"><i>출석</i></span>' : '') + '</div>';
       });
       h += '</div>';
@@ -351,7 +351,7 @@
     h += '<div class="row"><div class="rinfo"><div class="rname">다음 칭호: ' + next.name + '</div>' +
       '<div class="rsub">레벨 ' + next.lv + ' 이상, 시험관 40초 안에 처치</div>' + prog(Math.min(s.lv, next.lv), next.lv, 'Lv.' + s.lv + ' / ' + next.lv) + '</div>' +
       '<button class="btn red' + (can ? '' : ' cant') + '" data-act="rankTry"><small>승급 시련</small>도전</button></div>';
-    h += '<button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">외형' + (G.lookClaimable() ? ' (보상 받기)' : '') + '</button>';
+    h += '<button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">' + (G.lookClaimable() ? '외형 도감 보상 받기' : '외형 도감') + '</button>';
     h += '<p class="note">시련에 실패해도 잃는 것은 없습니다. 더 강해져서 다시 도전하세요.<br>승급하면 다이아 ' + D.RANK_GEM + '을 받고 기사의 외형이 달라집니다.</p>';
     return h;
   }
@@ -1053,15 +1053,15 @@
       const own = G.skinOwned(sk), on = s.skin.eq === sk.k;
       skins += '<button class="skin' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="skin" data-arg="' + sk.k + '">' + ibox(G.heroSkin(null, sk.k) + '_idle_f0', 40) + '<b>' + sk.name + '</b><span>' + (on ? '착용 중' : own ? '착용하기' : sk.desc) + '</span></button>';
     });
-    skins += '</div><button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">외형' + (G.lookClaimable() ? ' (보상 받기)' : '') + '</button>';
-    let nicks = '<p class="attsub">별명: 하나만 달 수 있어요</p><div class="nicks">';
+    skins += '</div><button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">' + (G.lookClaimable() ? '외형 도감 보상 받기' : '외형 도감') + '</button>';
+    let nicks = '<p class="attsub">별명</p><div class="nicks">';
     D.ACH.forEach((a) => {
       const n = D.NICK[a.k], own = G.nickOwned(a.k), on = own && s.nick === a.k;
-      nicks += '<button class="nick' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="nick" data-arg="' + a.k + '"><b>' + n.name + '</b><span>' + (own ? n.label + ' +' + U.pct(n.v) : a.name + ' ' + D.NICK_TIER + '단계') + '</span></button>';
+      nicks += '<button class="nick' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="nick" data-arg="' + a.k + '"><b>' + n.name + '</b><span>' + (own ? n.label + ' +' + U.pct(n.v) : '업적 ' + D.NICK_TIER + '단계') + '</span></button>';
     });
     nicks += '</div>';
     const wg = s.gear.weapon, look = s.skin.weapon >= 0 && wg.own[s.skin.weapon] ? s.skin.weapon : -1;
-    let wl = '<p class="attsub">무기 모양: 능력치는 장착한 무기 그대로</p><div class="wlooks"><button class="wlook auto' + (look < 0 ? ' on' : '') + '" data-act="wlook" data-arg="-1">장착<br>그대로</button>';
+    let wl = '<p class="attsub">무기 모양</p><div class="wlooks"><button class="wlook auto' + (look < 0 ? ' on' : '') + '" data-act="wlook" data-arg="-1">장착<br>그대로</button>';
     for (let i = 0; i < 24; i++) if (wg.own[i]) wl += '<button class="wlook g' + D.gearGrade(i) + (look === i ? ' on' : '') + '" data-act="wlook" data-arg="' + i + '">' + ibox('weapon_' + i, 30, 2) + '</button>';
     wl += '</div>';
     UI.modal({ key: 'profile', title: '원정대 정보', render: () => openProfile(), body: '<p class="attsub">기사 외형</p>' + skins + wl + nicks + '<div class="statbox">' + rows.map((r) => '<div>' + r[0] + '<b>' + r[1] + '</b></div>').join('') + '</div>', foot: '<button class="btn gray" data-act="rename">이름 바꾸기</button><button class="btn gold" data-act="records">명예의 전당</button><button class="btn gray" data-act="close">확인</button>' });
@@ -1148,11 +1148,11 @@
       const vol = (k, sk, label) => '<div class="setrow vol"><span class="vlabel">' + label + '</span><input type="range" min="0" max="100" step="5" value="' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '" data-vol="' + k + '"' + (o[sk] ? '' : ' disabled') + '><span class="vnum">' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '</span><button class="switch' + (o[sk] ? ' on' : '') + '" data-act="opt" data-arg="' + sk + '"></button></div>';
       return '<div class="setrow">도움말<button class="btn gray sm" data-act="features">보기</button></div>' +
         '<div class="setrow">기사 이름: ' + esc(S().heroName) + '<button class="btn gray sm" data-act="rename">바꾸기</button></div>' +
-        '<div class="setrow">홈 화면에 추가 (앱처럼 하기)<button class="btn gray sm" data-act="install">방법</button></div>' +
+        '<div class="setrow">홈 화면에 추가<button class="btn gray sm" data-act="install">방법</button></div>' +
         vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') +
-        '<div class="setrow">대원 수다<div class="chips">' + [3, 2, 1, 0].map((n) => '<button class="chip' + (G.chatLevel() === n ? ' on' : '') + '" data-act="chatOpt" data-arg="' + n + '">' + D.CHAT[n].name + '</button>').join('') + '</div></div>' + sw('guide', '초보 안내 (버튼 짚어 주기)') +
+        '<div class="setrow">대원 수다<div class="chips">' + [3, 2, 1, 0].map((n) => '<button class="chip' + (G.chatLevel() === n ? ' on' : '') + '" data-act="chatOpt" data-arg="' + n + '">' + D.CHAT[n].name + '</button>').join('') + '</div></div>' + sw('guide', '초보 안내') +
         '<div class="setrow" style="border:0;padding-bottom:4px">세이브 데이터</div>' +
-        '<textarea class="save" id="save-text" placeholder="내보내기를 누르면 세이브 코드가 여기에 표시됩니다. 다른 기기에서는 코드를 붙여넣고 불러오기를 누르세요." spellcheck="false"></textarea>' +
+        '<textarea class="save" id="save-text" placeholder="세이브 코드" spellcheck="false"></textarea>' +
         '<div class="btnrow"><button class="btn gray" data-act="export">내보내기</button><button class="btn gray" data-act="import">불러오기</button><button class="btn red" data-act="reset">초기화</button></div>' +
         '<p class="credits"><b>크레딧</b><br>캐릭터와 던전: 0x72 DungeonTileset II, 아이콘과 이펙트: Dungeon Crawl Stone Soup tiles, 효과음과 음악: Kenney (모두 CC0), 글꼴: Pretendard, Galmuri (SIL OFL)</p>';
     };
@@ -1243,7 +1243,7 @@
     D.PET_ORDER.forEach((k) => { const t = G.petTier(k); n += t;
       D.PET_LOOK[k].forEach((nm, i) => { c += cell(t > i, ibox(G.petSprite(k, i + 1), 48, 2), nm, D.PETS[k].name + ' Lv.' + D.PET_LOOK_LV[i]); }); });
     body += sec('펫 장식', c, n, D.PET_ORDER.length * 3);
-    UI.modal({ key: 'looks', title: '외형', body: (() => { const nx = G.lookNext(), can = G.lookClaimable(), lg = s.lookGot || 0;
+    UI.modal({ key: 'looks', title: '외형 도감', body: (() => { const nx = G.lookNext(), can = G.lookClaimable(), lg = s.lookGot || 0;
         return '<div class="row dexkill"><div class="rinfo"><div class="rname">모은 외형 ' + got + ' / ' + all + '</div><div class="rsub">' + (lg ? '받은 보너스: 공격력, 체력 +' + U.pct(lg * D.LOOK_PER) + '<br>' : '') + (nx ? nx.n + '개를 모으면 다이아와 공격력, 체력 +' + U.pct(D.LOOK_PER) : '모든 보상을 받았어요') + '</div></div>' +
           (nx ? '<button class="btn' + (can ? ' gold' : ' gray cant') + '" data-act="lookClaim">' + (can ? '<small>받기</small>' : '<small>' + got + ' / ' + nx.n + '</small>') + cost('ic_gem', nx.gem) + '</button>' : '<button class="btn max">완료</button>') + '</div>'; })() + body, foot: '<button class="btn gray" data-act="close">확인</button>' });
   }
