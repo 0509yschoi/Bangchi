@@ -77,7 +77,8 @@
     // 픽셀이 고르게 보이도록 배율은 기기 픽셀 기준 정수로만 잡는다
     // 타이틀은 장면이 화면 전체를 채우므로 기준 높이를 키워 위쪽 하늘을 더 보여 준다
     const tall = document.getElementById('game').classList.contains('titling');
-    S = Math.max(2, Math.round(cv.height / (tall ? DESIGN_H * 1.15 : DESIGN_H)));
+    S = Math.max(2, Math.round(cv.height / (tall ? DESIGN_H * 1.7 : DESIGN_H)));
+    R.tall = tall;
     viewH = cv.height / S;
     yTop = WORLD_BOT - viewH;
     B.viewW = cv.width / S;
@@ -919,6 +920,21 @@
     tileX(st.clouds, B.scroll * 0.04 + B.t * 0.9 + 170, Math.round(yTop + 6), 360);      // 높이 뜬 먼 구름
     ctx.globalAlpha = sc.moon ? 0.7 : 0.95;
     tileX(st.clouds, B.scroll * 0.07 + B.t * 1.6, HORIZON - 40, 360);
+    if (R.tall) {
+      // 타이틀처럼 하늘이 넓게 보일 때: 높이마다 구름을 한 겹씩 더 띄워 위쪽이 비지 않게
+      const span = HORIZON - 40 - yTop;
+      [[0.22, 0.32, 1.1, 90], [0.45, 0.45, 1.3, 230], [0.68, 0.6, 1.5, 20]].forEach((c) => {
+        ctx.globalAlpha = (sc.moon ? 0.6 : 1) * c[1];
+        tileX(st.clouds, B.scroll * 0.05 + B.t * c[2] + c[3], Math.round(yTop + span * c[0]), 360);
+      });
+      // 위쪽 하늘의 반짝임 (낮에는 은은하게)
+      for (let i = 0; i < 28; i++) {
+        const x = (i * 97.3 + 13) % B.viewW, y = yTop + 6 + ((i * 53.7) % (span * 0.55));
+        const a = (sc.moon ? 0.8 : 0.35) * (0.5 + 0.5 * Math.sin(B.t * 1.6 + i * 2.3));
+        ctx.fillStyle = 'rgba(255,250,225,' + a.toFixed(3) + ')';
+        ctx.fillRect(Math.floor(x), Math.floor(y), i % 5 ? 1 : 2, i % 5 ? 1 : 2);
+      }
+    }
     ctx.globalAlpha = 1;
     tileX(st.far, B.scroll * 0.22, HORIZON - 21, 384);
     // 먼 산과 숲 사이에 옅은 안개 띠 (깊이감)

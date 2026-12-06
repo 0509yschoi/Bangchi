@@ -429,23 +429,23 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 /* 스킬, 동료: 자동 장착과 일괄 레벨업을 한 줄에 */
 .bulkrow { display: flex; gap: 8px; margin-bottom: 10px; }
 .bulkrow > .btn { flex: 1; min-width: 0; }
-/* 타이틀: 장면을 가깝게 당기고, 제목은 하늘 쪽에 크게, 뒤에 은은한 빛 */
+/* 타이틀: 제목은 화면 가운데에 크게, 뒤에 은은한 빛 */
 #title .title-top { height: 100%; }
-#title h1 { top: calc(var(--safe-t) + 22%); font-size: 56px; }
-#title .title-top::before { content: ''; position: absolute; left: 50%; top: calc(var(--safe-t) + 22% + 28px); width: 420px; height: 260px; transform: translate(-50%, -50%);
+#title h1 { top: calc(var(--safe-t) + 39%); font-size: 52px; }
+#title .title-top::before { content: ''; position: absolute; left: 50%; top: calc(var(--safe-t) + 39% + 26px); width: 420px; height: 260px; transform: translate(-50%, -50%);
   background: radial-gradient(closest-side, rgba(255, 214, 120, .34), rgba(255, 170, 70, .12) 55%, rgba(255, 170, 70, 0)); pointer-events: none; animation: tglow 4s ease-in-out infinite; }
 @keyframes tglow { 50% { opacity: .7; } }
-#title .title-sub { top: calc(var(--safe-t) + 22% + 70px); }
-#title .title-start { top: calc(22% + 140px); }
+#title .title-sub { top: calc(var(--safe-t) + 39% + 66px); }
+#title .title-start { top: calc(39% + 134px); }
 @media (max-width: 359px) {
   #title h1 { font-size: 44px; }
-  #title .title-top::before { width: 340px; height: 220px; top: calc(var(--safe-t) + 22% + 22px); }
-  #title .title-sub { top: calc(var(--safe-t) + 22% + 58px); }
-  #title .title-start { top: calc(22% + 122px); }
+  #title .title-top::before { width: 340px; height: 220px; top: calc(var(--safe-t) + 39% + 22px); }
+  #title .title-sub { top: calc(var(--safe-t) + 39% + 58px); }
+  #title .title-start { top: calc(39% + 122px); }
 }
 @media (prefers-reduced-motion: reduce) { #title .title-top::before { animation: none; } }
 /* 타이틀: 오늘의 이벤트 한 줄 (하늘 위쪽) */
-#title .title-ev { position: absolute; left: 50%; top: calc(var(--safe-t) + 7%); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px 6px 8px; max-width: calc(100% - 32px);
+#title .title-ev { position: absolute; left: 50%; top: calc(var(--safe-t) + 14%); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px 6px 8px; max-width: calc(100% - 32px);
   white-space: nowrap; background: rgba(14, 10, 6, .72); border: 2px solid #000; box-shadow: inset 0 0 0 1px #6a5030; clip-path: var(--notch); }
 #title .title-ev span { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 12px; color: #e9dcc0; }
 #title .title-ev b { color: #ffe08a; }
