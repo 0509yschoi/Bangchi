@@ -544,3 +544,29 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 #game.sheetup #sheet { z-index: 5; }
 #game.sheetup #top { z-index: 6; }
 #game.geartab #questbar { display: none; }
+/* 칸 밖으로 삐져나가지 않게: 휴대폰 글자 크기 키움을 막고, 소환 버튼 셋은 늘 같은 폭, 패널은 옆으로 밀리지 않게 */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+#panel { overflow-x: clip; }
+#panel-body > * { max-width: 100%; }
+.dcard, .dbody, .dbody .rinfo, .sumlv, .sumlv .prog { min-width: 0; }
+.sumbtns .btn { flex: 1 1 0; min-width: 0; overflow: hidden; }
+.sumbtns .btn small, .sumbtns .btn .cost { white-space: nowrap; }
+/* 소환 카드 그림: 도는 빛 위에 겹친 그림 */
+.k-gear .art.sumart, .k-skill .art.sumart, .k-ally .art.sumart { width: 64px; height: 64px; }
+.sumart { position: relative; display: block; overflow: hidden; }
+.sumart.sa-gear { --tc: 240, 170, 60; } .sumart.sa-skill { --tc: 170, 110, 255; } .sumart.sa-ally { --tc: 90, 210, 140; }
+.sumart > .spr, .sorbit .spr { position: absolute; image-rendering: pixelated; }
+.sumart .sback { opacity: .85; filter: drop-shadow(0 0 2px rgba(0, 0, 0, .8)); }
+.sumart .sfront { filter: drop-shadow(0 0 4px rgba(var(--tc), .9)) drop-shadow(0 2px 0 rgba(0, 0, 0, .6)); }
+.sarays { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px;
+  background: repeating-conic-gradient(rgba(var(--tc), .32) 0 14deg, transparent 14deg 30deg); -webkit-mask-image: radial-gradient(closest-side, #000 25%, transparent 70%); mask-image: radial-gradient(closest-side, #000 25%, transparent 70%); animation: saspin 9s linear infinite; }
+@keyframes saspin { to { transform: rotate(360deg); } }
+.saspark { position: absolute; left: 10px; top: 8px; width: 3px; height: 3px; background: #fff; box-shadow: 40px 6px 0 #fff, 46px 40px 0 rgba(255, 255, 255, .8), 4px 44px 0 rgba(255, 255, 255, .7); animation: sablink 1.6s steps(2) infinite; }
+@keyframes sablink { 50% { opacity: .2; } }
+.sa-gear .sfront { animation: sabob 2s ease-in-out infinite; }
+.sa-skill .sfront { animation: sabob 2.4s ease-in-out infinite; }
+@keyframes sabob { 50% { transform: translateY(-3px); } }
+.sorbit { position: absolute; left: 24px; top: 24px; width: 16px; height: 16px; animation: saspin 5s linear infinite; }
+.sorbit .spr:nth-child(1) { left: 0; top: -23px; } .sorbit .spr:nth-child(2) { left: 20px; top: 11px; } .sorbit .spr:nth-child(3) { left: -20px; top: 11px; }
+.dcard.locked .sumart .sarays, .dcard.locked .sumart .saspark, .dcard.locked .sorbit { display: none; }
+@media (prefers-reduced-motion: reduce) { .sarays, .sorbit, .sumart .sfront, .saspark { animation: none; } }

@@ -877,7 +877,7 @@
     if (UI.sub.summon === 'col') return h + renderCollection();
     D.SUMMON_ORDER.forEach((k) => {
       const def = D.SUMMON[k], unlocked = G.unlocked(def.unlock), p = G.summonProgress(k);
-      h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48, def.icon.indexOf('weapon_') === 0 ? 2 : 0) + '</div>' +
+      h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody">' + sumArt(k) +
         '<div class="rinfo"><div class="dname">' + def.name + (unlocked ? '<small>소환 Lv.' + p.lv + '</small>' : '') + '</div>' +
         '<p>' + (unlocked ? (G.pityLeft(k) > 0 ? '<span class="pity">' + (G.pityLeft(k) === 1 ? '다음 소환은 ' + gname(D.SUMMON_PITY[k].grade) + ' 확정' : G.pityLeft(k) + '회 안에 ' + gname(D.SUMMON_PITY[k].grade) + ' 확정') + '</span>' : '') : '') + '</p>' +
         (unlocked ? '<div class="sumlv">' + prog(p.cur, p.need, p.max ? '최대' : p.cur + ' / ' + p.need) + '<button class="linkbtn" data-act="rates" data-arg="' + k + '">확률표</button></div>' : '') + '</div></div>';
@@ -893,6 +893,15 @@
     });
     h += charNote('summon', '많이 소환할수록 좋은 등급이 잘 나와요.');
     return h;
+  }
+  /** 소환 카드 그림: 빛이 도는 배경 위에 여러 그림을 겹쳐 놓는다 */
+  function sumArt(k) {
+    const at = (name, sc, x, y, cls) => { const f = globalThis.ATLAS.f[name]; return f ? '<i class="spr' + (cls ? ' ' + cls : '') + '" style="' + sprStyle(f, sc) + (x == null ? '' : ';left:' + x + 'px;top:' + y + 'px') + '"></i>' : ''; };
+    let h = '';
+    if (k === 'gear') h = at('ic_armor_22', 1, -2, 28, 'sback') + at('ic_acc_22', 1, 34, 28, 'sback') + at('weapon_19', 2, 20, 4, 'sfront');
+    else if (k === 'skill') h = at('ic_book', 1, 16, 16, 'sfront') + '<span class="sorbit">' + at('ic_sk_fireball', 0.5) + at('ic_sk_icicle', 0.5) + at('ic_sk_chain', 0.5) + '</span>';
+    else h = at('wizzard_m_idle_f0', 1.25, 0, 16, 'sback') + at('lizard_m_idle_f0', 1.25, 41, 16, 'sback') + at('elf_f_idle_f0', 1.75, 16, 9, 'sfront');
+    return '<div class="art sumart sa-' + k + '"><i class="sarays"></i>' + h + '<i class="saspark"></i></div>';
   }
   // ============================================================ 도감
   function colIcons(k) {
