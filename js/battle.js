@@ -411,7 +411,6 @@
     if (m.state === 'dead') return;
     opt = opt || {};
     if (m.boss && G.C.relic.boss) d.dmg *= 1 + G.C.relic.boss;
-    if (m.boss && G.event().bossDmg) d.dmg *= G.event().bossDmg;     // 보스 사냥의 날
     if (B.dg && B.dg.type === 'raid' && m.boss) B.dg.dmg += Math.min(d.dmg, Math.max(0, m.hp));
     m.hp -= d.dmg;
     m.hitT = 0.12;

@@ -540,3 +540,7 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 .colgrid .cell.mini { aspect-ratio: 6 / 5; }
 .colgrid .cell.mini .ibox { transform: scale(.9); }
 @media (max-height: 700px) { .ctab { height: 28px; } .coltabs { margin-bottom: 6px; } .colhead { margin-bottom: 6px; } }
+/* 장비 탭: 패널이 위로 올라와 전투 화면을 덮는다 (프로필과 재화 줄만 남김), 의뢰 줄은 잠시 숨김 */
+#game.sheetup #sheet { z-index: 5; }
+#game.sheetup #top { z-index: 6; }
+#game.geartab #questbar { display: none; }

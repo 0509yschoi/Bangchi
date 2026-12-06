@@ -1468,7 +1468,28 @@
     UI.dirty = false;
     UI.flashKey = null;
     reapplyPressed();
+    sheetUp();
   }
+  /** 장비 탭: 보유 장비까지 한 번에 보이도록 패널을 위로 올린다 (위쪽 프로필과 재화 줄은 남긴다) */
+  let upNow = 0;
+  function sheetUp() {
+    const g = $('game'), p = $('panel');
+    let up = 0;
+    const on = UI.tab === 'gear' && !g.classList.contains('titling');
+    if (g.classList.contains('geartab') !== on) { g.classList.toggle('geartab', on); upNow = 0; $('sheet').style.marginTop = ''; }
+    if (on) {
+      const cs = getComputedStyle(p), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      const base = p.clientHeight - upNow, need = $('panel-body').offsetHeight + pad - base;
+      const prof = document.querySelector('#top .profile'), field = $('field');
+      const max = field.offsetHeight - (prof.getBoundingClientRect().bottom - field.getBoundingClientRect().top) - 6;
+      up = need > 0 ? Math.round(max) : 0;      // 조금이라도 넘치면 프로필 줄 바로 아래까지 (사이로 전투 화면이 삐죽 보이지 않게)
+    }
+    g.classList.toggle('sheetup', up > 0);
+    if (Math.abs(up - upNow) < 2) return;
+    upNow = up;
+    $('sheet').style.marginTop = up ? -up + 'px' : '';
+  }
+  UI.sheetUp = () => { upNow = 0; $('sheet').style.marginTop = ''; sheetUp(); };
   let navSig = '';
   function navSignature() { return UI.tab + '|' + D.NAV.map((n) => (G.unlocked(n.unlock) ? 1 : 0)).join(''); }
   function renderNav() {

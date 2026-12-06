@@ -14,6 +14,7 @@
     const fh = Math.round(Math.max(240, Math.min(w * 1.02, h * 0.46)));
     g.style.setProperty('--fh', fh + 'px');
     R.resize();
+    if (UI.sheetUp) UI.sheetUp();
   }
 
   function frame(now) {
