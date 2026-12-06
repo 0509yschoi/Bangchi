@@ -618,7 +618,7 @@
     h += bulkRow(D.SKILL_ORDER.some(A.skillCanLevel) && 'skillUpAll', fillPick('skill').length && 'skillFill', '자동 장착');
     // 4열 카드: 빛나는 아이콘, 장착(+)/해제(−) 표시, 진행 막대, 이름. 누르면 상세
     h += '<div class="cgrid">';
-    const skOrder = D.SKILL_ORDER.slice().sort((a, b) => (!!sk.lv[b] - !!sk.lv[a]) || (D.SKILLS[a].grade - D.SKILLS[b].grade));
+    const skOrder = D.SKILL_ORDER.slice().sort((a, b) => (!!sk.lv[b] - !!sk.lv[a]) || (D.SKILLS[b].grade - D.SKILLS[a].grade));
     skOrder.forEach((key) => {
       const d = D.SKILLS[key], lv = sk.lv[key], eqd = sk.slots.indexOf(key) >= 0;
       const need = D.skillNeed(Math.max(1, lv)), full = lv >= D.SKILL_MAX_LV;

@@ -107,6 +107,10 @@
     const info = G.load();
     // 게임 이름은 D.TITLE 한 곳에서: 창 제목과 타이틀 화면 제목이 따라간다
     document.title = D.TITLE; document.querySelector('#title h1').textContent = D.TITLE;
+    // 여신의 두 손에서 빛 부스러기가 천천히 떨어진다 (왼손, 오른손 번갈아)
+    { let h = ''; for (let i = 0; i < 16; i++) { const L = i % 2 === 0, x = (L ? 14 : 80) + ((i * 37) % 9), d = 4.5 + ((i * 53) % 30) / 10;
+      h += '<i style="left:' + x + '%;animation-delay:' + (-(i * 0.71) % d).toFixed(2) + 's;animation-duration:' + d.toFixed(1) + 's;--dx:' + (L ? 1 : -1) * (6 + (i * 13) % 14) + 'px"></i>'; }
+      $('title-glim').innerHTML = h; }
     { const e = G.event(); $('title-ev').innerHTML = '<span><b>오늘은 ' + e.name + '</b><em>' + e.desc + '</em></span>'; }
     if (!info.fresh) pendingOffline = Math.max(0, (Date.now() - G.S.lastSeen) / 1000);
     titleLetter(info.fresh);
