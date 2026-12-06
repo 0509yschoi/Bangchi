@@ -621,10 +621,22 @@
   D.BUFF_FREE = 3;                                              // 가호(공격x2, 골드x2) 하루 무료 횟수
   // 유료 상품 (결제 연동 전: 가격과 혜택만 정해 두고, 버튼은 '준비 중'으로 안내)
   D.IAP = {
-    noAds: { name: '광고 제거', icon: 'ic_st_fire', price: 6600, desc: '공격x2, 골드x2 늘 켜짐' },
+    noAds: { name: '광고 제거', icon: 'ic_st_fire', price: 7900, desc: '공격x2, 골드x2 늘 켜짐' },
     speed3: { name: '3배속', icon: 'ic_sk_haste', price: 4400, desc: '배속 버튼에 x3이 생겨요' },
   };
   D.IAP_ORDER = ['noAds', 'speed3'];
+  // 상품을 처음 권할 때 대원이 거드는 말 (하루 한 번)
+  D.IAP_PITCH = {
+    noAds: ['hero', '여신님, 가호 한 번만 더… 안 될까요?'],
+    speed3: ['elf_f', '언니 오빠들 너무 느려! 나 먼저 뛰어갈래!'],
+  };
+  // 구매 뒤 장면
+  D.IAP_THANKS = [
+    ['goddess', '…어라, 이쪽으로 빛이 조금 더 흘러가네.'],
+    ['hero', '여신님! 갑자기 몸이 가벼워졌어요!'],
+    ['goddess', '누가 너희를 응원해 줬나 봐. 고맙다는 말은 내가 대신 할게.'],
+    ['hero', '고맙습니다! 더 멀리 가 볼게요!'],
+  ];
   // 우편: 조건을 처음 만족하면 '여신 사무소'에서 보상 우편이 한 번 온다
   D.MAILS = [
     { id: 'welcome', title: '원정대 결성을 축하합니다', from: '여신 사무소', body: '여신님, 용사들을 소환하셨군요!\n깜빡하지 마시라고 작은 선물을 보내 드립니다.', reward: { gem: 500 }, when: () => true },

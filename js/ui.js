@@ -70,6 +70,8 @@
     $('banner').innerHTML = '<div class="bn ' + (cls || '') + '">' + text + (small ? '<small>' + small + '</small>' : '') + '</div>';
   };
   function fail(msg) { sfx('error'); UI.toast(msg, 'bad'); }
+  /** 아직 받을 수 없는 보상: 회색 버튼으로 이미 보이므로 알림 없이 소리만 */
+  function nope() { sfx('error'); }
 
   // ------------------------------------------------------------ 모달
   /** 창 제목 왼쪽에 얼굴을 내미는 대원 */
@@ -402,7 +404,7 @@
   }
   /** ci: 챕터 번호(0~7) 또는 'end'. replay면 이미 본 것도 다시 */
   function playStory(ci, replay) {
-    const lines = ci === 'end' ? D.ENDING : ci === 'end2' ? D.ENDING2 : ci === 'lost' ? D.LOST_END : ci === 'lost2' ? D.LOST_END2 : ci === 'star' ? D.STAR_OPEN : D.STORY[ci];
+    const lines = ci === 'end' ? D.ENDING : ci === 'end2' ? D.ENDING2 : ci === 'lost' ? D.LOST_END : ci === 'lost2' ? D.LOST_END2 : ci === 'star' ? D.STAR_OPEN : ci === 'thanks' ? D.IAP_THANKS : D.STORY[ci];
     if (!lines || (!replay && (UI.modalKey || B.mode !== 'stage'))) return;
     S().story[ci] = 1;
     if (story) clearTimeout(story.timer);
@@ -410,6 +412,7 @@
     if (ci === 'end') UI.banner('여신 강림', 'gold', '원정대 이야기: 마지막 장');
     else if (ci === 'end2') UI.banner('다녀왔습니다', 'gold', '원정대 이야기: 그 뒤의 장');
     else if (ci === 'star') UI.banner('여신님의 별자리', 'gold', '새 성장이 열렸다');
+    else if (ci === 'thanks') UI.banner('고마워요!', 'gold', '응원이 원정대에 닿았다');
     else if (ci === 'lost' || ci === 'lost2') UI.banner('여신님의 분실물', 'gold', ci === 'lost' ? '다섯 가지를 모두 찾았다' : '열 가지를 모두 찾았다');
     else UI.banner(D.CHAPTERS[ci].name, 'gold', '챕터 ' + (ci + 1));
     setTimeout(() => storyStep(), 1400);
@@ -1042,6 +1045,21 @@
     const up = list.filter((x) => x[0] > now).sort((a, b) => a[0] - b[0]);
     return up[0] || null;
   }
+  /** 상품 권하기: 막힌 순간에 하루 한 번만. 띄웠으면 true */
+  function offer(k) {
+    const s = S(), it = D.IAP[k], day = U.today();
+    if (G.owns(k) || UI.modalKey) return false;
+    s.offerDay = s.offerDay || {};
+    if (s.offerDay[k] === day) return false;
+    s.offerDay[k] = day;
+    const [who, line] = D.IAP_PITCH[k];
+    const talk = (who !== 'hero' && charLine(who, line)) || '<div class="cnote"><p><b>' + esc(S().heroName) + '</b>' + (who === 'hero' ? line : '조금만 더 빨리 걸을 수 있으면 좋겠다…') + '</p></div>';
+    const body = '<div class="offer"><div class="ofhead">' + ibox(it.icon, 44) + '<div><b>' + it.name + '</b><p>' + it.desc + '</p></div></div>' + talk +
+      '<p class="note">한 번 사면 계속 쓸 수 있어요</p></div>';
+    sfx('page');
+    UI.modal({ key: 'offer', title: '프리미엄', body, foot: '<button class="btn gray" data-act="close">다음에</button><button class="btn gold" data-act="iapBuy" data-arg="' + k + '"><small>구매</small><b>' + U.comma(it.price) + '원</b></button>' });
+    return true;
+  }
   function openFeatures() {
     const now = G.cleared();
     let h = '<p class="attsub">무엇이 언제 어디에 열리는지 한눈에</p>';
@@ -1529,7 +1547,7 @@
       if (cache.sky !== sky) { cache.sky = sky; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', sky); }
       if (G.mailTick()) { UI.toast('새 우편이 도착했어요', 'good'); sfx('page'); }
       if (s.auto.rb && G.unlocked(D.AUTO_UNLOCK.rb) && rebirthReady() && B.mode === 'stage' && !UI.modalKey && B.hero.state !== 'dead' && !$('story').classList.contains('on')) { UI.toast('자동 재소환', 'good'); ACT.rebirthYes(); }
-      else if (!UI.stuckTold && G.rebirthHint().k === 'ok' && stuck()) { UI.stuckTold = true; UI.toast('진행이 막혔나요? 재소환하면 축복 +' + U.comma(G.rebirthGain()) + ' (성장 › 재소환)', 'good'); UI.dirty = true; }
+      else if (!UI.stuckTold && G.rebirthHint().k === 'ok' && stuck()) { UI.stuckTold = true; UI.toast('지금 재소환하면 축복 +' + U.comma(G.rebirthGain()) + ' (성장 › 재소환)', 'good'); UI.dirty = true; }
       const ev = G.event();
       { const nx = nextUnlock(), key = nx ? nx.join() : '';
         if (cache.nx !== key) { cache.nx = key; $('nextchip').style.display = nx ? '' : 'none'; if (nx) { $('t-next').textContent = nx[1]; $('t-nextat').textContent = D.stageLabel(nx[0]); } } }
@@ -1566,7 +1584,7 @@
     traitReset() { if (A.traitReset()) { sfx('confirm'); UI.toast('특성을 초기화했습니다'); UI.dirty = true; } else fail('초기화할 수 없습니다'); },
     gearSel(arg) { const p = arg.split(':'); openGear(p[0], +p[1]); },
     equip(arg) { const p = arg.split(':'); if (A.equip(p[0], +p[1])) { sfx('equip'); UI.toast(gearName(p[0], +p[1]) + ' 장착', 'good'); UI.dirty = true; refreshModal(); B.react('gear', p[0]); } },
-    equipBest() { if (A.equipBest(UI.sub.gear)) { sfx('equip'); UI.toast('가장 높은 등급의 장비를 장착했습니다', 'good'); UI.dirty = true; B.react('gear', UI.sub.gear); } else UI.toast('이미 가장 좋은 장비를 장착 중입니다'); },
+    equipBest() { if (A.equipBest(UI.sub.gear)) { sfx('equip'); UI.toast('제일 좋은 장비로 바꿨어요', 'good'); UI.dirty = true; B.react('gear', UI.sub.gear); } else UI.toast('이미 제일 좋은 장비예요'); },
     enhance(arg) {
       const p = arg.split(':');
       if (!A.enhance(p[0], +p[1])) { fail('강화석이 부족합니다'); return false; }
@@ -1607,12 +1625,12 @@
     },
     weeklyClaim(k) {
       const r = A.claimWeekly(k);
-      if (!r) return fail('아직 목표에 닿지 않았어요');
+      if (!r) return nope();
       sfx('reward'); bump('cur-gem'); UI.toast('주간 미션 완료: 다이아 +' + r.gem + (r.scroll ? ', 두루마리 +' + r.scroll : ''), 'good'); refreshModal(); updateDots();
     },
     weeklyBonus() {
       const r = A.claimWeeklyBonus();
-      if (!r) return fail('주간 미션을 모두 완료해야 해요');
+      if (!r) return nope();
       sfx('jackpot'); bump('cur-gem'); UI.toast('주간 보너스: 다이아 +' + r.gem + ', 유물 조각 +' + D.WEEKLY_BONUS.relic, 'good'); refreshModal(); updateDots();
     },
     features() { openFeatures(); },
@@ -1668,7 +1686,7 @@
     rates(k) { openRates(k); },
     dexKill() {
       const r = A.dexKillClaim();
-      if (!r) { fail('아직 받을 처치 보상이 없습니다'); return; }
+      if (!r) { nope(); return; }
       sfx('reward'); bump('cur-gem'); UI.toast('처치 보상 ' + r.n + '개, 다이아 +' + U.comma(r.gem), 'good'); UI.dirty = true;
       const b = $('mbody'), y = b ? b.scrollTop : 0; openJournal('dex'); if ($('mbody')) $('mbody').scrollTop = y;
     },
@@ -1681,7 +1699,7 @@
     questGo() {
       const st = G.questState();
       if (st.done) { ACT.quest(); refreshModal(); return; }
-      if (!st.q.go && !st.q.act) { UI.toast('전투를 계속하면 채워집니다'); return; }
+      if (!st.q.go && !st.q.act) return;
       UI.closeModal(true); ACT.quest();
     },
     quest() {
@@ -1691,12 +1709,12 @@
       else if (!st.q.go && !UI.modalKey) openDaily('quest');
     },
     daily() { openDaily(); },
-    dailyClaim(k) { const r = A.claimDaily(k); if (r) { sfx('reward'); bump('cur-gem'); refreshModal(); UI.dirty = true; } else fail('아직 완료하지 않았습니다'); },
-    dailyBonus() { const r = A.claimDailyBonus(); if (r) { sfx('jackpot'); bump('cur-gem'); UI.toast('일일 미션 올클리어! 다이아 +' + r, 'good'); refreshModal(); B.react('daily'); } else fail('모든 미션 보상을 먼저 받으세요'); },
+    dailyClaim(k) { const r = A.claimDaily(k); if (r) { sfx('reward'); bump('cur-gem'); refreshModal(); UI.dirty = true; } else nope(); },
+    dailyBonus() { const r = A.claimDailyBonus(); if (r) { sfx('jackpot'); bump('cur-gem'); UI.toast('일일 미션 올클리어! 다이아 +' + r, 'good'); refreshModal(); B.react('daily'); } else nope(); },
     settings() { openSettings(); },
     profile() { openProfile(); },
     looks() { openLooks(); },
-    lookClaim() { const g = A.lookClaim(); if (!g) return fail('아직 모자라요'); sfx('reward'); UI.toast('모음 보상! 다이아 +' + U.comma(g) + ', 공격력과 체력 +' + U.pct(D.LOOK_PER), 'good'); bump('cur-gem'); UI.dirty = true; openLooks(); },
+    lookClaim() { const g = A.lookClaim(); if (!g) return nope(); sfx('reward'); UI.toast('모음 보상! 다이아 +' + U.comma(g) + ', 공격력과 체력 +' + U.pct(D.LOOK_PER), 'good'); bump('cur-gem'); UI.dirty = true; openLooks(); },
     chatOpt(n) { S().opt.chat = +n; sfx('click'); refreshModal(); },
     opt(k) { const o = S().opt; o[k] = !o[k]; sfx('click'); if (k === 'bgm') G.Audio.refresh(); refreshModal(); },
     export() { $('save-text').value = G.exportSave(); $('save-text').select(); UI.toast('세이브 코드를 복사해 보관하세요'); },
@@ -1708,12 +1726,12 @@
     boss() { if (B.challengeBoss()) sfx('click'); },
     autoboss() { const s = S(); s.autoBoss = !s.autoBoss; sfx('click'); UI.toast(s.autoBoss ? '보스 자동 도전 켜짐' : '보스 자동 도전 꺼짐'); },
     autoskill() { if (!G.autoSkillOpen()) return fail('자동 스킬은 ' + lockText(D.AUTO_UNLOCK.skill)); const s = S(); s.skills.auto = !s.skills.auto; sfx('click'); },
-    speed() { const s = S(), list = G.speeds(); if (list.length < 2) return fail('배속은 ' + lockText(D.SPEED_UNLOCK[1.5])); const i = list.indexOf(G.speedNow()); s.opt.speed = list[(i + 1) % list.length]; sfx('click'); if (s.opt.speed === 1.5 && !G.unlocked(D.SPEED_UNLOCK[2])) UI.toast('2배속은 ' + lockText(D.SPEED_UNLOCK[2])); },
+    speed() { const s = S(), list = G.speeds(); if (list.length < 2) { if (G.unlocked(5) && offer('speed3')) return; return fail('배속은 ' + lockText(D.SPEED_UNLOCK[1.5])); } const i = list.indexOf(G.speedNow()); s.opt.speed = list[(i + 1) % list.length]; sfx('click'); if (s.opt.speed === 1.5 && !G.unlocked(D.SPEED_UNLOCK[2])) UI.toast('2배속은 ' + lockText(D.SPEED_UNLOCK[2])); },
     cheerInfo() {
       const n = G.cheerStep(), c = D.CHEER;
       UI.modal({ key: 'cheer', title: '여신의 응원', body: '<p class="mtext" style="padding:8px 0">지금 <b>' + n + '단계</b>: 공격력과 체력 +' + U.pct(n * c.per) + '<br><br>이번 원정의 최고 기록 근처에서 오래 막혀 있으면<br>' + (c.step / 60) + '분마다 한 단계씩 올라요. (최대 ' + c.max + '단계)<br>기록을 넘을 때마다 ' + c.clear + '단계씩 줄어들어요.</p>', foot: '<button class="btn gray" data-act="close">확인</button>' });
     },
-    buff(k) { if (G.owns('noAds')) return UI.toast('광고 제거 혜택으로 가호가 늘 켜져 있어요', 'good'); if (!G.buffOn(k) && G.buffLeft(k) <= 0) return fail('오늘 가호는 다 받았어요. 내일 다시 채워져요'); if (A.buff(k)) { sfx('buff'); B.emote(B.hero, 'hearts', 1.4); UI.toast('여신의 가호: ' + (k === 'atk' ? '공격력 2배' : '골드 획득 2배') + ' (' + (D.BUFF_DUR / 60) + '분, 오늘 ' + G.buffLeft(k) + '번 남음)', 'good'); } else UI.toast('가호가 이미 적용 중입니다'); },
+    buff(k) { if (G.owns('noAds')) return UI.toast('가호가 늘 켜져 있어요', 'good'); if (!G.buffOn(k) && G.buffLeft(k) <= 0) { if (offer('noAds')) return; return fail('오늘 가호는 다 받았어요. 내일 다시 채워져요'); } if (A.buff(k)) { sfx('buff'); B.emote(B.hero, 'hearts', 1.4); UI.toast('여신의 가호: ' + (k === 'atk' ? '공격력 2배' : '골드 획득 2배') + ' (' + (D.BUFF_DUR / 60) + '분, 오늘 ' + G.buffLeft(k) + '번 남음)', 'good'); } },
     bless(arg, el, ev) { const r = el.getBoundingClientRect(), R = G.R; B.bless(R.worldX(ev.clientX - r.left), R.worldY(ev.clientY - r.top)); },
     slot(i) {
       const s = S(), key = s.skills.slots[+i];
@@ -1814,7 +1832,7 @@
     petUp(k) { const bt = G.petTier(k); if (A.petLevelUp(k)) { sfx('upgrade'); UI.dirty = true; const t = G.petTier(k); if (t > bt) { const it = D.PET_LOOK[k][t - 1]; stopHold(); lookScene({ title: D.PETS[k].name + ' Lv.' + S().pets.lv[k], from: G.petSprite(k, t - 1), to: G.petSprite(k, t), au: '150,230,255', sc: 4, ok: '귀여워요!', text: U.josa(D.PETS[k].name, '이/가') + ' <b>' + it + '</b>' + U.josa(it, '을/를').slice(it.length) + ' 얻었어요.' }); } return true; } fail(S().pets.lv[k] >= D.PET_MAX_LV ? '최대 레벨입니다' : '골드가 부족합니다'); return false; },
     colClaim(k) {
       const c = D.COL.find((x) => x.k === k), r = A.claimCol(k);
-      if (!r) return fail('아직 더 모아야 해요');
+      if (!r) return nope();
       sfx('jackpot'); bump('cur-gem');
       UI.toast(c.name + ' 달성: ' + c.label + ' +' + Math.round(D.COL_BONUS * 100) + '%, 다이아 +' + U.comma(r), 'good');
       UI.dirty = true; updateDots(); B.levelFx();
@@ -1822,7 +1840,7 @@
     missionTab(t) { UI.missionTab = t; sfx('tab'); refreshModal(); },
     achClaim(k) {
       const a = D.ACH.find((x) => x.k === k), r = A.claimAch(k);
-      if (!r) return fail('아직 목표에 닿지 않았어요');
+      if (!r) return nope();
       sfx('achieve'); bump('cur-gem'); UI.toast('업적 달성: ' + a.name + ', 다이아 +' + U.comma(r), 'good');
       if (S().ach[k] === D.NICK_TIER) { UI.toast('별명 획득: ' + D.NICK[k].name, 'good'); if (!S().nick) A.nickSet(k); }
       refreshModal(); updateDots(); B.react('quest');
@@ -1843,7 +1861,7 @@
     },
     attendClaim() {
       const res = A.attend();
-      if (!res) return fail('오늘은 이미 출석했어요');
+      if (!res) return nope();
       sfx('stamp'); setTimeout(() => sfx(res.idx === D.ATTEND.length - 1 ? 'jackpot' : 'reward'), 180);
       const k = res.r.gem ? 'gem' : 'stone';
       UI.toast('출석 ' + res.n + '일째: ' + (k === 'gem' ? '다이아' : '강화석') + ' +' + U.comma(res.r[k]), 'good');
@@ -2058,8 +2076,12 @@
   // ------------------------------------------------------------ 게임 이벤트
   function bindEvents() {
     let lastCleared = G.cleared();
+    G.on('iap', (k) => {
+      UI.closeModal(true); UI.dirty = true; sfx('jackpot'); UI.toast(D.IAP[k].name + ' 구매 완료!', 'good');
+      setTimeout(() => { if (!S().story.thanks) { S().story.thanks = 1; playStory('thanks', true); } }, 1200);
+    });
     G.on('starOpen', () => {
-      UI.toast('여신님의 별자리가 열렸다! 성장 탭에서 볼 수 있어요', 'good'); UI.dirty = true;
+      UI.toast('여신님의 별자리가 열렸다! (성장 › 별자리)', 'good'); UI.dirty = true;
       setTimeout(() => { if (!S().story.star) { S().story.star = 1; playStory('star', true); } }, 2500);
     });
     G.on('stage', () => {
