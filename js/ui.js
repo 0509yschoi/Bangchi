@@ -1231,19 +1231,36 @@
     const open = hrs >= 11.5 ? pick(['…반나절이나 방치하시다니요.', '열두 시간이에요, 열두 시간!', '오늘은 정말 안 오시는 줄 알았어요.'])
       : hrs >= 4 ? pick(['한참 안 오셔서 저희끼리 열심히 했어요.', '오랜만이에요, 여신님. 정말로요.', '기다리다 목이 빠질 뻔했어요.'])
         : hrs >= 1 ? pick(['잠깐 자리 비우신 동안 이만큼 모아 뒀어요!', '여신님 없는 동안에도 쉬지 않았어요!', '한 시간 넘게 어디 가셨어요? 궁금해요.'])
-          : pick(['금방 오셨네요! 그새 조금 벌어 뒀어요.', '벌써 오셨어요? 헤헤, 반가워요!']);
-    const fight = where + '에서 몬스터를 ' + U.comma(kills) + '마리쯤 물리쳤어요.';
+          : pick(['금방 오셨네요! 반가워요.', '벌써 오셨어요? 헤헤, 반가워요!']);
+    const fight = '그사이 ' + where + '에서 몬스터를 ' + U.comma(kills) + '마리쯤 물리쳤어요.';
     const out = s.allies.slots.filter(Boolean);
     const gossip = out.length && Math.random() < 0.75 ? D.ALLIES[pick(out)].gossip : '';
     const close = hrs >= 11.5 ? pick(['그래도 여신님 몫은 챙겨 뒀어요. 흥.', '다음엔 꼭 일찍 와 주세요. 약속!'])
       : hrs >= 4 ? pick(['칭찬은 두 배로 해 주세요.', '오늘은 오래 봐 주실 거죠?'])
         : pick(['다음에도 금방 와 주세요!', '오늘도 힘낼게요!']);
-    return [open, fight, gossip, close].filter(Boolean).join('\n');
+    // 한 문장씩 줄을 바꾸면 뚝뚝 끊겨 읽히므로 본문은 한 문단으로 잇고, 맺는 말만 줄을 바꾼다
+    return [open, fight, gossip].filter(Boolean).join(' ') + '\n' + close;
   }
   function letterHtml(e) {
     const d = new Date(e.t || Date.now()), pad = (n) => (n < 10 ? '0' : '') + n;
     return '<div class="letter k-' + e.kind + '"><div class="lhead"><b>' + esc(e.title) + '</b><span>#' + e.n + ' ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</span></div>' +
       '<p>' + esc(e.body) + '</p>' + (e.sign ? '<p class="sign">' + esc(e.sign) + '</p>' : '') + (e.meta ? '<div class="lmeta">' + esc(e.meta) + '</div>' : '') + '</div>';
+  }
+  /** 보상 숫자를 0부터 차오르게: 카드가 하나씩 뜨는 순서에 맞춰 조금씩 늦게 시작한다 */
+  function countUp(els) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    els.forEach((el, i) => {
+      const n = +el.dataset.n; if (!(n > 0)) return;
+      const t0 = performance.now() + 120 + i * 70, dur = 700;
+      el.textContent = '0';
+      const tick = (now) => {
+        if (!el.isConnected) return;
+        const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = U.fmt(k >= 1 ? n : Math.floor(n * e));
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
   }
   UI.showOffline = function (r, onClaim) {
     if (!(r.gold > 0)) return;
@@ -1264,12 +1281,13 @@
       body: '<div class="letters">' + letterHtml({ kind: e.kind, title: e.title, body: e.body, sign: e.sign, t: e.t, n: e.n }) + '</div>' +
         (r.sec >= D.OFFLINE_MAX ? '<p class="mtext"><small>방치 보상은 최대 12시간까지 쌓여요</small></p>' : '') +
         (bonus > 0 ? '<p class="offsum">방치 보너스 <b>+' + U.pct(bonus) + '</b></p>' : '') +
-        '<div class="rewards"><div class="rw">' + ibox('ic_ingot', 40) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>' +
-        '<div class="rw">' + ibox('ic_exp', 42, 2) + '<b>' + U.fmt(r.exp) + '</b><span>경험치</span></div>' +
-        (r.stone ? '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>' : '') +
-        (r.dust ? '<div class="rw"><span class="ibox">' + starIco('#bfe3ff', 30) + '</span><b>' + U.fmt(r.dust) + '</b><span>별가루</span></div>' : '') + '</div>',
+        '<div class="rewards"><div class="rw">' + ibox('ic_ingot', 40) + '<b data-n="' + r.gold + '">' + U.fmt(r.gold) + '</b><span>골드</span></div>' +
+        '<div class="rw">' + ibox('ic_exp', 42, 2) + '<b data-n="' + r.exp + '">' + U.fmt(r.exp) + '</b><span>경험치</span></div>' +
+        (r.stone ? '<div class="rw">' + ibox('ic_stone', 32) + '<b data-n="' + r.stone + '">' + U.fmt(r.stone) + '</b><span>강화석</span></div>' : '') +
+        (r.dust ? '<div class="rw"><span class="ibox">' + starIco('#bfe3ff', 30) + '</span><b data-n="' + r.dust + '">' + U.fmt(r.dust) + '</b><span>별가루</span></div>' : '') + '</div>',
       foot: G.owns('noAds') ? '<button class="btn gold" data-act="offlineX2">2배로 받기</button>'
         : '<button class="btn gray" data-act="offlineClaim">받기</button><button class="btn gold" data-act="offlineX2"><small>무료</small><b>2배로 받기</b></button>' });
+    countUp(document.querySelectorAll('#modal-root .rw b[data-n]'));
     sfx('welcome');
   };
   const INTRO = '여신님께.\n\n용사로 소환해 놓으시고는\n벌써 사흘째 소식이 없으시네요…\n\n기다리다 지쳐서 저희끼리 먼저 출발합니다.\n가끔이라도 들여다봐 주세요.\n화면을 눌러 주시면 힘이 날 거예요.';

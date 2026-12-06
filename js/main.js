@@ -66,13 +66,26 @@
     $('title').classList.add('loading');
     void $('title-bar').offsetWidth;
     $('title-bar').style.width = '100%';
+    summonScene();
     loadT = setTimeout(start, 2400);
+  }
+
+  /** 불러오는 동안: 마법진 위로 기사가 빛에서 떠오르고, 아래 글이 차례로 바뀐다 */
+  let heroT = 0;
+  function summonScene() {
+    const k = G.heroSkin(), at = globalThis.ATLAS.f, el = $('title-hero');
+    if (!at[k + '_idle_f0']) return;
+    let f = 0;
+    const draw = () => { el.innerHTML = UI.spr(k + '_idle_f' + f, 3); f = (f + 1) % 4; };
+    draw(); heroT = setInterval(draw, 160);
+    [['동료 깨우는 중', 900], ['출발 준비 중', 1700]].forEach(([t, ms]) => setTimeout(() => { if (!running) $('title-lab').textContent = t; }, ms));
   }
 
   function start() {
     if (running) return;
     G.Audio.unlock();
     G.Audio.music(G.Audio.fieldMusic(D.chapterOf(G.S.stage).theme));
+    clearInterval(heroT);
     $('title').classList.add('out');
     $('game').classList.remove('titling');
     layout();
