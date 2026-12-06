@@ -759,6 +759,7 @@
     if (r.gem) h += '<span>' + sico('ic_gem') + U.fmt(r.gem) + '</span>';
     if (r.stone) h += '<span>' + sico('ic_stone') + U.fmt(r.stone) + '</span>';
     if (r.scroll) h += '<span>' + sico('ic_sscroll') + U.fmt(r.scroll) + '</span>';
+    if (r.relic) h += '<span class="rlt">유물 ' + r.relic + '</span>';
     return h;
   }
   function raidCard() {
@@ -766,11 +767,12 @@
     G.raidWeek();
     const next = r.got < D.RAID_TIERS.length ? D.RAID_TIERS[r.got] : null, prev = r.got ? D.RAID_TIERS[r.got - 1] : 0;
     let h = '<div class="dcard raid' + (open ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(G.raidBoss() + '_idle_f0', 54) + '</div>' +
-      '<div class="rinfo"><div class="dname">' + def.name + newTag('raid') + (open ? '<small>이번 주: ' + D.MOBS[G.raidBoss()].name + '</small>' : '') + '</div>' +
-      '<p>' + (open ? '45초 동안 거대 보스에게 준 피해가 점수가 됩니다. 이번 주 누적 점수 단계마다 다이아와 유물 조각!' : '') + '</p>';
+      '<div class="rinfo"><div class="dname">' + def.name + newTag('raid') + '</div>';
+    const rwd = next ? D.RAID_REWARD[r.got] : null;
     if (open) {
       h += prog(next ? r.total - prev : 1, next ? next - prev : 1, next ? '누적 ' + U.comma(r.total) + ' / ' + U.comma(next) : '이번 주 완료!') +
-        '<div class="meta">' + keyTag(keys) + '<span class="dsub">단계 ' + r.got + '/' + D.RAID_TIERS.length + ', 초기화까지 ' + untilWeek() + '</span></div>';
+        '<div class="meta">' + (rwd ? rewardLine(rwd) : '<span>이번 주 보상 모두 받음</span>') + '</div>' +
+        '<div class="meta">' + keyTag(keys) + '<span class="dsub">초기화까지 ' + untilWeek() + '</span></div>';
     }
     h += '</div>';
     if (open) h += '<div class="btns"><button class="btn red' + (keys > 0 ? '' : ' cant') + '" data-act="dgEnter" data-arg="raid">토벌</button></div>';
@@ -781,11 +783,12 @@
     G.rushWeek();
     const T = D.RUSH_TIERS, next = r.got < T.length ? T[r.got] : null, prev = r.got ? T[r.got - 1] : 0;
     let h = '<div class="dcard raid rush' + (open ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 54) + '</div>' +
-      '<div class="rinfo"><div class="dname">' + def.name + newTag('rush') + (open ? '<small>주간 도전</small>' : '') + '</div>' +
-      '<p>' + (open ? def.time + '초 안에 점점 강해지는 보스를 연달아 처치! 한 마리마다 +' + D.RUSH.bonus + '초. 주간 최고 기록 단계마다 다이아, 강화석' : '') + '</p>';
+      '<div class="rinfo"><div class="dname">' + def.name + newTag('rush') + '</div>';
+    const rwd = next ? D.RUSH_REWARD[r.got] : null;
     if (open) {
       h += prog(next ? Math.max(0, r.best - prev) : 1, next ? next - prev : 1, next ? '최고 ' + r.best + ' / ' + next + '마리' : '이번 주 완료!') +
-        '<div class="meta">' + keyTag(keys) + '<span class="dsub">단계 ' + r.got + '/' + T.length + ', 초기화까지 ' + untilWeek() + '</span></div>';
+        '<div class="meta">' + (rwd ? rewardLine(rwd) : '<span>이번 주 보상 모두 받음</span>') + '</div>' +
+        '<div class="meta">' + keyTag(keys) + '<span class="dsub">초기화까지 ' + untilWeek() + '</span></div>';
     }
     h += '</div>';
     if (open) h += '<div class="btns"><button class="btn red' + (keys > 0 ? '' : ' cant') + '" data-act="dgEnter" data-arg="rush">도전</button></div>';
@@ -799,8 +802,7 @@
       const r = D.dungeonReward(k, next);
       if (r.gold) r.gold = Math.floor(r.gold * G.C.goldMul);
       h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48) + '</div>' +
-        '<div class="rinfo"><div class="dname">' + def.name + newTag(k) + (unlocked ? '<small>' + (k === 'tower' ? next + '층' : 'Lv.' + next) + '</small>' : '') + '</div>' +
-        '<p>' + (unlocked ? def.desc : '') + '</p>';
+        '<div class="rinfo"><div class="dname">' + def.name + newTag(k) + (unlocked ? '<small>' + (k === 'tower' ? next + '층' : 'Lv.' + next) + '</small>' : '') + '</div>';
       if (unlocked) {
         h += '<div class="meta">' + rewardLine(r) + (def.keys ? keyTag(st.keys) : '') + '</div>';
       }

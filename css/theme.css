@@ -338,3 +338,4 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 .fnhead b { font-size: 15px; color: #ffe08a; white-space: nowrap; }
 .fnhead span { margin-left: auto; font-size: 11px; color: #b8a27a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .featnext p { margin: 4px 0 6px; font-size: 13px; color: #f0e2c0; }
+.dcard .meta .rlt { color: #e0b8ff; }
