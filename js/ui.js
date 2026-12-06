@@ -56,7 +56,12 @@
   const lockTag = (n) => '<span class="ltag"><i class="lk"></i>' + D.stageLabel(n) + ' 클리어 시 열림</span>';
   /** 잠긴 화면 미리보기: 위에 자물쇠와 조건, 아래에 흐린 내용 */
   const lockBox = (inner, n) => '<div class="lockbox"><div class="lockhead"><span class="lk"></span><b>' + D.stageLabel(n) + ' 클리어 시 열림</b></div><div class="lbin">' + inner + '</div></div>';
-  const lockMark =(n, sc) => spr('ic_lock', sc || 1) + '<span>' + D.stageLabel(n) + '</span>';
+  /** 자정까지 남은 시간 (N시간, 1시간 아래면 N분) */
+  function untilMid() { const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), sec = (mid - now) / 1000; return sec >= 3600 ? Math.floor(sec / 3600) + '시간' : Math.max(1, Math.floor(sec / 60)) + '분'; }
+  /** 주간 기록이 초기화되는 월요일까지 */
+  function untilWeek() { const d = (8 - new Date().getDay()) % 7 || 7; return d === 1 ? untilMid() : d + '일'; }
+  const keyTag = (n) => '<span class="keys' + (n > 0 ? '' : ' none') + '">' + (n > 0 ? '입장 ' + n + '회' : untilMid() + ' 뒤 충전') + '</span>';
+  const lockMark = (n, sc) => spr('ic_lock', sc || 1) + '<span>' + D.stageLabel(n) + '</span>';
   const ARR = '<s>▶</s>';
   const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
@@ -250,8 +255,7 @@
   /** 잠긴 칸 위에 얹는 자물쇠와 한 줄 안내 */
   const lockOver = (text) => '<div class="lockover"><span class="lk"></span><b>' + text + '</b></div>';
   function openEvent(popup) {
-    const today = new Date().getDay(), now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    const sec = (mid - now) / 1000, left = sec >= 3600 ? Math.floor(sec / 3600) + '시간' : Math.max(1, Math.floor(sec / 60)) + '분';
+    const today = new Date().getDay(), left = untilMid();
     let h = '';
     // 오늘부터 한 주: 오늘만 펼치고, 나머지 요일은 잠가 둔다
     for (let i = 0; i < 7; i++) {
@@ -261,7 +265,7 @@
         (on ? '' : lockOver(i === 1 ? '내일 열림' : '매주 ' + D.DAY_NAMES[d] + '요일')) + '</div>' +
         (on && popup ? charLine(D.EVENT_LINE[d][0], D.EVENT_LINE[d][1]) : '') + '</div>';
     }
-    h += '<p class="note">기기 날짜 기준입니다. 주말 축제에는 우편으로 다이아 ' + D.WEEKEND_GIFT.gem + '이 한 번 와요.</p>';
+    h += '<p class="note">기기 날짜 기준입니다. 여신님 쉬는 날(토, 일)에는 우편으로 다이아 ' + D.WEEKEND_GIFT.gem + '이 한 번 와요.</p>';
     UI.modal({ key: 'event', title: '오늘의 이벤트', body: h, foot: '<button class="btn gray" data-act="close">확인</button>' });
   }
 
@@ -766,7 +770,7 @@
       '<p>' + (open ? '45초 동안 거대 보스에게 준 피해가 점수가 됩니다. 이번 주 누적 점수 단계마다 다이아와 유물 조각!' : '') + '</p>';
     if (open) {
       h += prog(next ? r.total - prev : 1, next ? next - prev : 1, next ? '누적 ' + U.comma(r.total) + ' / ' + U.comma(next) : '이번 주 완료!') +
-        '<div class="meta"><span class="keys' + (keys > 0 ? '' : ' none') + '">입장 ' + keys + '회</span><span style="font:10px var(--px9);color:var(--sub)">최고 ' + U.comma(r.best) + '점, 단계 ' + r.got + '/' + D.RAID_TIERS.length + '</span></div>';
+        '<div class="meta">' + keyTag(keys) + '<span class="dsub">단계 ' + r.got + '/' + D.RAID_TIERS.length + ', 초기화까지 ' + untilWeek() + '</span></div>';
     }
     h += '</div>';
     if (open) h += '<div class="btns"><button class="btn red' + (keys > 0 ? '' : ' cant') + '" data-act="dgEnter" data-arg="raid">토벌</button></div>';
@@ -781,7 +785,7 @@
       '<p>' + (open ? def.time + '초 안에 점점 강해지는 보스를 연달아 처치! 한 마리마다 +' + D.RUSH.bonus + '초. 주간 최고 기록 단계마다 다이아, 강화석' : '') + '</p>';
     if (open) {
       h += prog(next ? Math.max(0, r.best - prev) : 1, next ? next - prev : 1, next ? '최고 ' + r.best + ' / ' + next + '마리' : '이번 주 완료!') +
-        '<div class="meta"><span class="keys' + (keys > 0 ? '' : ' none') + '">입장 ' + keys + '회</span><span class="dsub">역대 최고 ' + s.dg.rush.lv + '마리, 단계 ' + r.got + '/' + T.length + '</span></div>';
+        '<div class="meta">' + keyTag(keys) + '<span class="dsub">단계 ' + r.got + '/' + T.length + ', 초기화까지 ' + untilWeek() + '</span></div>';
     }
     h += '</div>';
     if (open) h += '<div class="btns"><button class="btn red' + (keys > 0 ? '' : ' cant') + '" data-act="dgEnter" data-arg="rush">도전</button></div>';
@@ -795,10 +799,10 @@
       const r = D.dungeonReward(k, next);
       if (r.gold) r.gold = Math.floor(r.gold * G.C.goldMul);
       h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48) + '</div>' +
-        '<div class="rinfo"><div class="dname">' + def.name + newTag(k) + '<small>' + (unlocked ? (k === 'tower' ? next + '층' : 'Lv.' + next) : '잠김') + '</small></div>' +
+        '<div class="rinfo"><div class="dname">' + def.name + newTag(k) + (unlocked ? '<small>' + (k === 'tower' ? next + '층' : 'Lv.' + next) + '</small>' : '') + '</div>' +
         '<p>' + (unlocked ? def.desc : '') + '</p>';
       if (unlocked) {
-        h += '<div class="meta">' + rewardLine(r) + (def.keys ? '<span class="keys' + (st.keys > 0 ? '' : ' none') + '">입장 ' + st.keys + '회</span>' : '') + '</div>';
+        h += '<div class="meta">' + rewardLine(r) + (def.keys ? keyTag(st.keys) : '') + '</div>';
       }
       h += '</div>';
       if (unlocked) {
@@ -824,9 +828,9 @@
     D.SUMMON_ORDER.forEach((k) => {
       const def = D.SUMMON[k], unlocked = G.unlocked(def.unlock), p = G.summonProgress(k);
       h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48, def.icon.indexOf('weapon_') === 0 ? 2 : 0) + '</div>' +
-        '<div class="rinfo"><div class="dname">' + def.name + '<small>' + (unlocked ? '소환 Lv.' + p.lv : '잠김') + '</small></div>' +
-        '<p>' + (unlocked ? (G.pityLeft(k) > 0 ? '<span class="pity">' + (G.pityLeft(k) === 1 ? '다음 소환은 ' + gname(D.SUMMON_PITY[k].grade) + ' 확정' : G.pityLeft(k) + '회 안에 ' + gname(D.SUMMON_PITY[k].grade) + ' 확정') + '</span>' : '') : lockText(def.unlock)) + '</p>' +
-        '<div class="sumlv">' + prog(p.cur, p.need, p.max ? '최대' : p.cur + ' / ' + p.need) + '<button class="linkbtn" data-act="rates" data-arg="' + k + '">확률표</button></div></div></div>';
+        '<div class="rinfo"><div class="dname">' + def.name + (unlocked ? '<small>소환 Lv.' + p.lv + '</small>' : '') + '</div>' +
+        '<p>' + (unlocked ? (G.pityLeft(k) > 0 ? '<span class="pity">' + (G.pityLeft(k) === 1 ? '다음 소환은 ' + gname(D.SUMMON_PITY[k].grade) + ' 확정' : G.pityLeft(k) + '회 안에 ' + gname(D.SUMMON_PITY[k].grade) + ' 확정') + '</span>' : '') : '') + '</p>' +
+        (unlocked ? '<div class="sumlv">' + prog(p.cur, p.need, p.max ? '최대' : p.cur + ' / ' + p.need) + '<button class="linkbtn" data-act="rates" data-arg="' + k + '">확률표</button></div>' : '') + '</div></div>';
       if (unlocked) {
         h += '<div class="sumbtns">';
         D.SUMMON_COUNTS.forEach((n) => {
@@ -835,7 +839,7 @@
         });
         h += '</div>';
       }
-      h += '</div>';
+      h += (unlocked ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
     });
     h += charNote('summon', '소환할수록 소환 레벨이 올라 높은 등급 확률이 증가합니다.<br>다이아는 스테이지 첫 클리어, 가이드, 일일 미션, 시련의 탑에서 얻습니다.');
     return h;

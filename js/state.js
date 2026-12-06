@@ -435,7 +435,7 @@
     });
     if (G.event().weekend && !m.got[G.weekendKey()]) {
       m.got[G.weekendKey()] = 1;
-      m.list.unshift({ id: G.weekendKey(), title: '주말 축제 선물', from: '여신 사무소', body: '주말 동안 골드 2배, 경험치 1.5배!\n푹 쉬시면서 용사들도 봐 주세요.', reward: D.WEEKEND_GIFT, t: Date.now() });
+      m.list.unshift({ id: G.weekendKey(), title: '여신님 쉬는 날', from: '여신 사무소', body: '여신님은 오늘 쉬세요.\n쉬는 동안 골드 2배, 경험치 1.5배!', reward: D.WEEKEND_GIFT, t: Date.now() });
       n++;
     }
     if (G.monthLeft() && !m.got['mo' + U.today()]) {
