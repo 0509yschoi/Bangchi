@@ -57,12 +57,25 @@
     UI.showOffline(G.offlineReward(sec), () => { if (!G.S.named) setTimeout(() => UI.openNaming(true), 700); });
   }
 
+  /** 타이틀을 누르면 편지를 잠깐 보여 주며 불러오고, 한 번 더 누르면 바로 시작 */
+  let loadT = 0;
+  function tapTitle() {
+    if (running) return;
+    if (loadT) { clearTimeout(loadT); start(); return; }
+    G.Audio.unlock();
+    $('title').classList.add('loading');
+    void $('title-bar').offsetWidth;
+    $('title-bar').style.width = '100%';
+    loadT = setTimeout(start, 2400);
+  }
+
   function start() {
     if (running) return;
     G.Audio.unlock();
     G.Audio.music(G.Audio.fieldMusic(D.chapterOf(G.S.stage).theme));
     $('title').classList.add('out');
     $('game').classList.remove('titling');
+    layout();
     setTimeout(() => { $('title').style.display = 'none'; }, 500);
     B.endAttract();
     running = true;
@@ -106,8 +119,8 @@
 
     R.init($('cv'), () => {
       layout();
-      $('title-start').textContent = '용사들 보러 가기 ▶';
-      $('title').addEventListener('click', start);
+      $('title-start').textContent = '눌러서 보러 가기';
+      $('title').addEventListener('click', tapTitle);
     });
 
     document.addEventListener('visibilitychange', () => {

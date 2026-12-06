@@ -589,6 +589,21 @@
     const d = D.SKILLS[key], lv = S().skills.lv[key];
     return '<div class="cell sq skill g' + d.grade + (lv || opt.forceOwn ? '' : ' locked') + (opt.cls ? ' ' + opt.cls : '') + '"' + (opt.act ? ' data-act="' + opt.act + '" data-arg="' + key + '"' : '') + (opt.style ? ' style="' + opt.style + '"' : '') + '>' + ibox('ic_sk_' + key, opt.box || 40) + (opt.isNew ? '<i class="newb">신규</i>' : '') + '</div>';
   }
+  /** 빈 칸에 넣을 후보: 아직 안 낀 것 중 등급 높은 순(동료는 오늘의 당번 먼저), 그다음 레벨 순으로 빈 칸 수만큼 */
+  function fillPick(kind) {
+    const sk = kind === 'skill', box = sk ? S().skills : S().allies, open = sk ? G.skillSlotsOpen() : G.allySlotsOpen(), defs = sk ? D.SKILLS : D.ALLIES;
+    let empty = 0;
+    const duty = sk ? null : G.duty();
+    for (let i = 0; i < open; i++) if (!box.slots[i]) empty++;
+    if (!empty) return [];
+    return (sk ? D.SKILL_ORDER : D.ALLY_ORDER).filter((k) => box.lv[k] && box.slots.indexOf(k) < 0)
+      .sort((a, b) => (defs[b].grade - defs[a].grade) || (!sk && (duty === b) - (duty === a)) || (box.lv[b] - box.lv[a])).slice(0, empty);
+  }
+  /** 일괄 레벨업과 빈 칸 채우기 버튼 줄 (해당하는 것만) */
+  function bulkRow(up, fill, fillLabel) {
+    if (!up && !fill) return '';
+    return '<div class="bulkrow">' + (fill ? '<button class="btn green" data-act="' + fill + '">' + fillLabel + '</button>' : '') + (up ? '<button class="btn gold" data-act="' + up + '">일괄 레벨업</button>' : '') + '</div>';
+  }
   function renderSkill() {
     const s = S(), sk = s.skills, open = G.skillSlotsOpen();
     let h = '<div class="presets"><span>스킬 조합</span>' + [0, 1, 2].map((i) => '<button class="pset' + (sk.preset === i ? ' on' : '') + '" data-act="preset" data-arg="' + i + '">' + (i + 1) + '</button>').join('') +
@@ -600,7 +615,7 @@
       else h += '<div class="eslot empty"></div>';
     }
     h += '</div>';
-    if (D.SKILL_ORDER.some(A.skillCanLevel)) h += '<button class="btn gold wide" data-act="skillUpAll">일괄 레벨업</button>';
+    h += bulkRow(D.SKILL_ORDER.some(A.skillCanLevel) && 'skillUpAll', fillPick('skill').length && 'skillFill', '자동 장착');
     // 4열 카드: 빛나는 아이콘, 장착(+)/해제(−) 표시, 진행 막대, 이름. 누르면 상세
     h += '<div class="cgrid">';
     const skOrder = D.SKILL_ORDER.slice().sort((a, b) => (!!sk.lv[b] - !!sk.lv[a]) || (D.SKILLS[a].grade - D.SKILLS[b].grade));
@@ -663,7 +678,7 @@
     const syn = G.C.syn;
     h += '<button class="synrow' + (syn.length ? ' on' : '') + '" data-act="synergy"><b>시너지 ' + syn.length + '개</b><span>' +
       (syn.length ? syn.map((y) => y.name + ' <em>' + y.label + ' +' + U.pct(y.v) + '</em>').join(', ') : '짝을 맞춰 출전하면 발동') + '</span><i>목록</i></button>';
-    if (D.ALLY_ORDER.some(A.allyCanLevel)) h += '<button class="btn gold wide" data-act="allyUpAll">일괄 레벨업</button>';
+    h += bulkRow(D.ALLY_ORDER.some(A.allyCanLevel) && 'allyUpAll', fillPick('ally').length && 'allyFill', '자동 출전');
     h += '<div class="cgrid">';
     D.ALLY_ORDER.slice().sort((a, b) => (!!al.lv[b] - !!al.lv[a]) || (D.ALLIES[b].grade - D.ALLIES[a].grade)).forEach((key) => {
       const d = D.ALLIES[key], lv = al.lv[key], out = al.slots.indexOf(key) >= 0, st = lv ? D.allyStars(lv) : 0;
@@ -1672,6 +1687,16 @@
       UI.dirty = true; renderNav(); sfx('tab');
     },
     sub(arg) { const p = arg.split(':'); clearNew(); UI.sub[p[0]] = p[1]; UI.dirty = true; sfx('tab'); },
+    skillFill() {
+      const ks = fillPick('skill').filter((k) => A.skillEquip(k));
+      if (!ks.length) return nope();
+      sfx('equip'); UI.toast(ks.map((k) => D.SKILLS[k].name).join(', ') + ' 장착', 'good'); UI.dirty = true; B.react('skill');
+    },
+    allyFill() {
+      const ks = fillPick('ally').filter((k) => A.allyDeploy(k));
+      if (!ks.length) return nope();
+      B.syncAllies(); sfx('equip'); UI.toast(ks.map((k) => D.ALLIES[k].name).join(', ') + ' 출전', 'good'); UI.dirty = true;
+    },
     allyUpAll() {
       let n = 0, woke = null;
       D.ALLY_ORDER.forEach((k) => { const b = D.allyStars(S().allies.lv[k] || 0); while (A.allyLevelUp(k)) n++; const st = D.allyStars(S().allies.lv[k] || 0); if (st > b) woke = { k, st }; });

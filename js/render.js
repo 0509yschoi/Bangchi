@@ -75,7 +75,9 @@
     dpr = Math.min(3, window.devicePixelRatio || 1);
     cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
     // 픽셀이 고르게 보이도록 배율은 기기 픽셀 기준 정수로만 잡는다
-    S = Math.max(2, Math.round(cv.height / DESIGN_H));
+    // 타이틀은 장면이 화면 전체를 채우므로 기준 높이를 키워 위쪽 하늘을 더 보여 준다
+    const tall = document.getElementById('game').classList.contains('titling');
+    S = Math.max(2, Math.round(cv.height / (tall ? DESIGN_H * 1.7 : DESIGN_H)));
     viewH = cv.height / S;
     yTop = WORLD_BOT - viewH;
     B.viewW = cv.width / S;
