@@ -865,9 +865,9 @@
     });
     h += '<div class="gridhead"><b>프리미엄</b></div>';
     D.IAP_ORDER.forEach((k) => {
-      const it = D.IAP[k], own = G.owns(k);
+      const it = D.IAP[k], own = G.owns(k) && !it.timed;
       h += '<div class="row shop iap' + (own ? ' sold' : '') + '"><div class="slot t-orange">' + ibox(it.icon, 32) + '</div>' +
-        '<div class="rinfo"><div class="rname">' + it.name + '<span class="lv">한 번 구매</span></div><div class="rsub">' + it.desc + '</div></div>' +
+        '<div class="rinfo"><div class="rname">' + it.name + '<span class="lv">' + (it.timed ? (G.monthLeft() ? G.monthLeft() + '일 남음' : it.days + '일') : '한 번 구매') + '</span></div><div class="rsub">' + it.desc + '</div></div>' +
         (own ? '<button class="btn max">보유 중</button>' : '<button class="btn gold" data-act="iapBuy" data-arg="' + k + '"><small>구매</small><b>' + U.comma(it.price) + '원</b></button>') + '</div>';
     });
     h += '<p class="note">구매 한도는 매일 자정에 초기화됩니다.<br>골드 자루, 강화석 교환 가격은 지금 스테이지에 맞춰 달라집니다.</p>';
@@ -936,11 +936,13 @@
     if (tab) UI.missionTab = tab;
     const render = () => {
       const st = G.dailyState();
-      let h = '<div class="tabs mtabs"><button class="tab' + ((UI.missionTab !== 'ach' && UI.missionTab !== 'week' && UI.missionTab !== 'quest') ? ' on' : '') + '" data-act="missionTab" data-arg="daily">일일<i class="dot' + (G.dailyClaimable() ? ' on' : '') + '"></i></button>' +
+      let h = '<div class="tabs mtabs"><button class="tab' + (!['ach', 'week', 'quest', 'pass'].includes(UI.missionTab) ? ' on' : '') + '" data-act="missionTab" data-arg="daily">일일<i class="dot' + (G.dailyClaimable() ? ' on' : '') + '"></i></button>' +
         '<button class="tab' + (UI.missionTab === 'week' ? ' on' : '') + '" data-act="missionTab" data-arg="week">주간<i class="dot' + (G.weeklyClaimable() ? ' on' : '') + '"></i></button>' +
         '<button class="tab' + (UI.missionTab === 'ach' ? ' on' : '') + '" data-act="missionTab" data-arg="ach">업적<i class="dot' + (G.achClaimable() ? ' on' : '') + '"></i></button>' +
-        '<button class="tab' + (UI.missionTab === 'quest' ? ' on' : '') + '" data-act="missionTab" data-arg="quest">의뢰<i class="dot' + (G.questState().done ? ' on' : '') + '"></i></button></div>';
+        '<button class="tab' + (UI.missionTab === 'quest' ? ' on' : '') + '" data-act="missionTab" data-arg="quest">의뢰<i class="dot' + (G.questState().done ? ' on' : '') + '"></i></button>' +
+        '<button class="tab' + (UI.missionTab === 'pass' ? ' on' : '') + '" data-act="missionTab" data-arg="pass">패스<i class="dot' + (G.passClaimable() ? ' on' : '') + '"></i></button></div>';
       if (UI.missionTab === 'quest') return h + questListHtml();
+      if (UI.missionTab === 'pass') return h + passHtml();
       if (UI.missionTab === 'week') {
         const w = G.weeklyState();
         h += '<p class="attsub">매주 월요일에 새로 시작합니다</p>';
@@ -971,6 +973,23 @@
       return h;
     };
     UI.modal({ key: 'daily', title: '미션', body: render(), render: () => { $('mbody').innerHTML = render(); } });
+  }
+  /** 원정 패스: 최고 스테이지 10마다 무료 한 칸, 황금 한 칸 */
+  function passHtml() {
+    const own = G.owns('pass'), ps = G.passS();
+    const rw = (r) => '<span class="prw">' + sico('ic_gem') + U.comma(r.gem) + '</span>' + (r.scroll ? '<span class="prw rl sc">두루마리 ' + r.scroll + '</span>' : '') + (r.relic ? '<span class="prw rl">유물 ' + r.relic + '</span>' : '');
+    let h = '<div class="passhead"><div><b>원정 패스</b><span>최고 스테이지 ' + D.PASS.step + '마다 보상</span></div>' +
+      (own ? '<em class="pown">황금 보상 열림</em>' : '<button class="btn gold sm" data-act="iapBuy" data-arg="pass">' + U.comma(D.IAP.pass.price) + '원</button>') + '</div>' +
+      '<div class="pcols"><span></span><span>무료</span><span class="gold">황금</span></div>';
+    for (let i = 0; i < D.PASS.n; i++) {
+      const reach = G.passReached(i), cell = (prem) => {
+        const got = ps[prem ? 'p' : 'f'][i], ready = G.passReady(i, prem), lock = prem && !own;
+        return '<button class="pcell' + (prem ? ' prem' : '') + (got ? ' got' : ready ? ' ready' : '') + (lock ? ' lock' : '') + '" data-act="passClaim" data-arg="' + i + (prem ? ':p' : '') + '">' + rw(prem ? D.passPrem(i) : D.passFree(i)) + (got ? '<i class="pchk">받음</i>' : lock ? spr('ic_lock', 1) : '') + '</button>';
+      };
+      h += '<div class="prow' + (reach ? ' on' : '') + '"><b class="pst">' + D.stageLabel((i + 1) * D.PASS.step) + '</b>' + cell(false) + cell(true) + '</div>';
+    }
+    if (G.passClaimable()) h = '<button class="btn gold wide" data-act="passAll">받을 수 있는 보상 모두 받기</button>' + h;
+    return h;
   }
   function openProfile() {
     const s = S(), C = G.C;
@@ -1046,16 +1065,16 @@
     return up[0] || null;
   }
   /** 상품 권하기: 막힌 순간에 하루 한 번만. 띄웠으면 true */
-  function offer(k) {
+  function offer(k, force) {
     const s = S(), it = D.IAP[k], day = U.today();
     if (G.owns(k) || UI.modalKey) return false;
     s.offerDay = s.offerDay || {};
-    if (s.offerDay[k] === day) return false;
+    if (s.offerDay[k] === day && !force) return false;
     s.offerDay[k] = day;
-    const [who, line] = D.IAP_PITCH[k];
+    const [who, line] = D.IAP_PITCH[k] || ['hero', '여신님, 이것도 여신님 선물이에요?'];
     const talk = (who !== 'hero' && charLine(who, line)) || '<div class="cnote"><p><b>' + esc(S().heroName) + '</b>' + (who === 'hero' ? line : '조금만 더 빨리 걸을 수 있으면 좋겠다…') + '</p></div>';
     const body = '<div class="offer"><div class="ofhead">' + ibox(it.icon, 44) + '<div><b>' + it.name + '</b><p>' + it.desc + '</p></div></div>' + talk +
-      '<p class="note">한 번 사면 계속 쓸 수 있어요</p></div>';
+      '<p class="note">' + (it.timed ? it.days + '일 동안 매일 우편으로 와요' : '한 번 사면 계속 쓸 수 있어요') + '</p></div>';
     sfx('page');
     UI.modal({ key: 'offer', title: '프리미엄', body, foot: '<button class="btn gray" data-act="close">다음에</button><button class="btn gold" data-act="iapBuy" data-arg="' + k + '"><small>구매</small><b>' + U.comma(it.price) + '원</b></button>' });
     return true;
@@ -1352,7 +1371,7 @@
   }
   function updateDots() {
     D.NAV.forEach((n) => { const el = $('dot-' + n.key); if (el) el.classList.toggle('on', dotFor(n.key)); });
-    $('btn-daily').querySelector('.dot').classList.toggle('on', G.dailyClaimable() || G.achClaimable() || G.weeklyClaimable());
+    $('btn-daily').querySelector('.dot').classList.toggle('on', G.dailyClaimable() || G.achClaimable() || G.weeklyClaimable() || G.passClaimable());
     $('btn-journal').querySelector('.dot').classList.toggle('on', S().journalNew > 0 || G.dexClaimable());
     $('btn-attend').querySelector('.dot').classList.toggle('on', G.attendCan());
     $('btn-mail').querySelector('.dot').classList.toggle('on', G.mailCount() > 0 || G.noticeNew());
@@ -1602,6 +1621,13 @@
     mergeAll() { const r = A.mergeAll(UI.sub.gear); if (r.total) { sfx('merge'); UI.toast('합성 ' + r.total + '회, 최고 ' + gearName(UI.sub.gear, r.top), 'good'); UI.dirty = true; } else fail('합성할 장비가 없습니다'); },
     skillSel(key) { openSkill(key); },
     allySel(key) { openAlly(key); },
+    passClaim(a) {
+      const [i, p] = String(a).split(':'), prem = p === 'p';
+      if (prem && !G.owns('pass')) { UI.closeModal(true); if (!offer('pass', true)) fail('결제는 아직 준비 중이에요'); return; }
+      const r = A.passClaim(+i, prem); if (!r) return nope();
+      sfx('reward'); bump('cur-gem'); UI.toast('패스 보상: 다이아 +' + U.comma(r.gem) + (r.scroll ? ', 두루마리 +' + r.scroll : '') + (r.relic ? ', 유물 조각 +' + r.relic : ''), 'good'); refreshModal(); updateDots(); UI.dirty = true;
+    },
+    passAll() { const r = A.passAll(); if (!r) return nope(); sfx('jackpot'); bump('cur-gem'); UI.toast('패스 보상: 다이아 +' + U.comma(r.gem) + (r.scroll ? ', 두루마리 +' + r.scroll : '') + (r.relic ? ', 유물 조각 +' + r.relic : ''), 'good'); refreshModal(); updateDots(); UI.dirty = true; },
     iapBuy(k) { sfx('click'); UI.toast('결제는 아직 준비 중이에요', 'bad'); },
     starUp(k) { if (!A.starUp(k)) return fail('별가루가 부족합니다'); sfx('up'); UI.dirty = true; },
     allyTalk(key) { allyTalkLine(key, true); sfx('click'); refreshModal(); },
@@ -1619,7 +1645,7 @@
     },
     skillScroll(key) {
       const sk = S().skills;
-      if (sk.n[key] >= D.skillNeed(sk.lv[key])) { fail('재료가 다 찼어요. 레벨업 하세요'); return false; }
+      if (sk.n[key] >= D.skillNeed(sk.lv[key])) { fail('재료가 다 찼어요. 먼저 레벨업!'); return false; }
       if (!A.skillScroll(key)) { fail('두루마리가 부족합니다 (던전 › 마법 서고)'); return false; }
       sfx('scroll'); UI.dirty = true; refreshModal(); return true;
     },
@@ -1718,11 +1744,11 @@
     chatOpt(n) { S().opt.chat = +n; sfx('click'); refreshModal(); },
     opt(k) { const o = S().opt; o[k] = !o[k]; sfx('click'); if (k === 'bgm') G.Audio.refresh(); refreshModal(); },
     export() { $('save-text').value = G.exportSave(); $('save-text').select(); UI.toast('세이브 코드를 복사해 보관하세요'); },
-    import() { if (G.importSave($('save-text').value)) { B.init(); UI.closeModal(true); UI.dirty = true; renderNav(); UI.toast('세이브를 불러왔습니다', 'good'); } else fail('올바른 세이브 코드가 아닙니다'); },
+    import() { if (G.importSave($('save-text').value)) { B.init(); UI.closeModal(true); UI.dirty = true; renderNav(); UI.toast('불러왔어요', 'good'); } else fail('올바른 세이브 코드가 아닙니다'); },
     reset() {
       UI.modal({ key: 'confirm', title: '데이터 초기화', body: '<p class="mtext" style="padding:8px 0">모든 진행 상황이 삭제됩니다.<br>정말 처음부터 다시 시작할까요?</p>', foot: '<button class="btn gray" data-act="close">취소</button><button class="btn red" data-act="resetYes">초기화</button>' });
     },
-    resetYes() { G.resetSave(); B.init(); UI.tab = 'grow'; UI.closeModal(true); UI.dirty = true; renderNav(); G.save(); UI.toast('새로운 모험을 시작합니다'); },
+    resetYes() { G.resetSave(); B.init(); UI.tab = 'grow'; UI.closeModal(true); UI.dirty = true; renderNav(); G.save(); UI.toast('처음부터 다시 시작해요'); },
     boss() { if (B.challengeBoss()) sfx('click'); },
     autoboss() { const s = S(); s.autoBoss = !s.autoBoss; sfx('click'); UI.toast(s.autoBoss ? '보스 자동 도전 켜짐' : '보스 자동 도전 꺼짐'); },
     autoskill() { if (!G.autoSkillOpen()) return fail('자동 스킬은 ' + lockText(D.AUTO_UNLOCK.skill)); const s = S(); s.skills.auto = !s.skills.auto; sfx('click'); },

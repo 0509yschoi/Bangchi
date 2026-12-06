@@ -176,7 +176,14 @@
   G.shopPrice = (it) => (!it.cost ? null : it.cost.gem ? { cur: 'gem', n: it.cost.gem } : { cur: 'gold', n: G.goldMinutes(it.cost.goldMin) });
   G.rebirthOpen = () => G.cleared() >= D.REBIRTH.unlock;
   G.unlocked = (n) => G.cleared() >= n;
-  G.owns = (k) => !!(G.S.iap && G.S.iap[k]);
+  G.owns = (k) => { const v = G.S.iap && G.S.iap[k]; return !!v && (!D.IAP[k] || !D.IAP[k].timed || v > Date.now()); };
+  /** 여신의 축복 남은 날 */
+  G.monthLeft = () => { const v = G.S.iap && G.S.iap.month; return v && v > Date.now() ? Math.ceil((v - Date.now()) / 86400000) : 0; };
+  // ---- 원정 패스
+  G.passS = () => (G.S.pass = G.S.pass || { f: {}, p: {} });
+  G.passReached = (i) => G.cleared() >= (i + 1) * D.PASS.step;
+  G.passReady = (i, prem) => G.passReached(i) && !G.passS()[prem ? 'p' : 'f'][i] && (!prem || G.owns('pass'));
+  G.passClaimable = () => { for (let i = 0; i < D.PASS.n; i++) if (G.passReady(i) || G.passReady(i, true)) return true; return false; };
   G.buffOn = (k) => G.owns('noAds') || G.S.buffs[k] > Date.now();
   G.skillPct = function (key, lv) {
     const d = D.SKILLS[key];
@@ -427,6 +434,11 @@
       m.list.unshift({ id: G.weekendKey(), title: '주말 축제 선물', from: '여신 사무소', body: '주말 동안 골드 2배, 경험치 1.5배!\n푹 쉬시면서 용사들도 봐 주세요.', reward: D.WEEKEND_GIFT, t: Date.now() });
       n++;
     }
+    if (G.monthLeft() && !m.got['mo' + U.today()]) {
+      m.got['mo' + U.today()] = 1;
+      m.list.unshift({ id: 'mo' + U.today(), title: '여신의 축복', from: '여신님', body: '오늘 몫이야. ' + G.monthLeft() + '일 남았어.\n…아껴 쓰라는 말은 안 할게.', reward: { gem: D.IAP.month.daily }, t: Date.now() });
+      n++;
+    }
     if (m.list.length > D.MAIL_KEEP) m.list.length = D.MAIL_KEEP;
     return n;
   };
@@ -485,6 +497,13 @@
 
   // ------------------------------------------------------------ 행동
   const A = (G.A = {});
+  A.passClaim = function (i, prem) {
+    if (!G.passReady(i, prem)) return null;
+    const r = prem ? D.passPrem(i) : D.passFree(i);
+    G.passS()[prem ? 'p' : 'f'][i] = 1; G.gain(r); if (r.relic) G.dropRelic(r.relic); G.calc();
+    return r;
+  };
+  A.passAll = function () { const sum = { gem: 0, scroll: 0, relic: 0 }; for (let i = 0; i < D.PASS.n; i++) [false, true].forEach((p) => { const r = A.passClaim(i, p); if (r) for (const k in r) sum[k] += r[k]; }); return sum.gem || sum.scroll || sum.relic ? sum : null; };
   /** 별 하나 강화 */
   A.starUp = function (k) {
     const st = G.starS(), lv = st.lv[k] || 0, c = D.STAR.cost(lv);
@@ -996,7 +1015,7 @@
   G.speeds = () => [1].concat(Object.keys(D.SPEED_UNLOCK).map(Number).filter((v) => G.unlocked(D.SPEED_UNLOCK[v])).sort((a, b) => a - b), G.owns('speed3') ? [3] : []);
   G.speedNow = () => { const v = G.S.opt.speed; return v === 1 || (v === 3 ? G.owns('speed3') : G.unlocked(D.SPEED_UNLOCK[v] || 1e9)) ? v : 1; };
   /** 결제가 끝난 뒤 혜택을 지급한다 (결제 연동이 붙으면 여기서 호출) */
-  A.iapGrant = function (k) { if (!D.IAP[k]) return false; G.S.iap = G.S.iap || {}; G.S.iap[k] = Date.now(); G.calc(); G.save(); G.emit('iap', k); return true; };
+  A.iapGrant = function (k) { if (!D.IAP[k]) return false; G.S.iap = G.S.iap || {}; const it = D.IAP[k]; if (it.timed) { G.S.iap[k] = Math.max(G.S.iap[k] || 0, Date.now()) + it.days * 86400000; G.gain({ gem: it.now }); G.mailTick(); } else G.S.iap[k] = Date.now(); G.calc(); G.save(); G.emit('iap', k); return true; };
   G.autoSkillOpen = () => G.unlocked(D.AUTO_UNLOCK.skill);
   A.buff = function (k) {
     if (G.buffOn(k) || G.buffLeft(k) <= 0) return false;
