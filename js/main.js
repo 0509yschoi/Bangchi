@@ -107,6 +107,16 @@
     const info = G.load();
     // 게임 이름은 D.TITLE 한 곳에서: 창 제목과 타이틀 화면 제목이 따라간다
     document.title = D.TITLE; document.querySelector('#title h1').textContent = D.TITLE;
+    // 여신 둘레의 별자리: 선이 천천히 그어졌다가 옅어지고, 꼭짓점 별은 반짝인다
+    { const C = [[[28, 42], [58, 28], [86, 50], [72, 86], [40, 78], [22, 112]], [[312, 36], [342, 52], [368, 30], [354, 86], [322, 98]],
+        [[18, 198], [46, 180], [70, 212], [52, 240]], [[302, 186], [332, 170], [362, 198], [344, 226]]];
+      let h = '';
+      C.forEach((pts, i) => {
+        const d = 'M' + pts.map((p) => p.join(' ')).join(' L'), len = pts.reduce((n, p, j) => n + (j ? Math.hypot(p[0] - pts[j - 1][0], p[1] - pts[j - 1][1]) : 0), 0);
+        h += '<path class="cline" d="' + d + '" style="--len:' + Math.ceil(len) + ';animation-delay:' + (i * 2.3).toFixed(1) + 's"/>';
+        pts.forEach((p, j) => { h += '<circle class="cstar" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (j % 2 ? 1.3 : 1.8) + '" style="animation-delay:' + ((i * 7 + j * 3) % 10 / 4).toFixed(2) + 's"/>'; });
+      });
+      const sv = $('title-stars'); sv.setAttribute('viewBox', '0 0 390 260'); sv.setAttribute('preserveAspectRatio', 'xMidYMin meet'); sv.innerHTML = h; }
     // 여신의 두 손에서 빛 부스러기가 천천히 떨어진다 (왼손, 오른손 번갈아)
     { let h = ''; for (let i = 0; i < 16; i++) { const L = i % 2 === 0, x = (L ? 14 : 80) + ((i * 37) % 9), d = 4.5 + ((i * 53) % 30) / 10;
       h += '<i style="left:' + x + '%;animation-delay:' + (-(i * 0.71) % d).toFixed(2) + 's;animation-duration:' + d.toFixed(1) + 's;--dx:' + (L ? 1 : -1) * (6 + (i * 13) % 14) + 'px"></i>'; }

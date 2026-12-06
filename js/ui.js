@@ -259,13 +259,17 @@
   function openEvent(popup) {
     const today = new Date().getDay(), left = untilMid();
     let h = '';
-    // 오늘부터 한 주: 오늘만 펼치고, 나머지 요일은 잠가 둔다
+    // 오늘은 크게 펼치고, 나머지 요일은 한 줄씩 흐리게 (요일, 이름, 효과)
     for (let i = 0; i < 7; i++) {
-      const d = (today + i) % 7, ev = D.EVENTS[d], on = i === 0;
-      h += '<div class="evcard' + (on ? ' on' : '') + (ev.weekend ? ' wk' : '') + '"><div class="evhead"><b>[' + D.DAY_NAMES[d] + '요일] ' + ev.name + '</b>' + (on ? '<em>오늘</em><small class="evleft">' + left + ' 남음</small>' : '') + '</div>' +
-        '<div class="evbody"><div class="evart">' + ibox(ev.icon, ev.isz ? ev.isz + 12 : 40) + '</div><div class="evtext"><p>' + ev.desc + '</p></div>' +
-        (on ? '' : lockOver(i === 1 ? '내일 열림' : '매주 ' + D.DAY_NAMES[d] + '요일')) + '</div>' +
-        (on && popup ? charLine(D.EVENT_LINE[d][0], D.EVENT_LINE[d][1]) : '') + '</div>';
+      const d = (today + i) % 7, ev = D.EVENTS[d];
+      if (i === 0) {
+        h += '<div class="evcard on' + (ev.weekend ? ' wk' : '') + '"><div class="evhead"><b>[' + D.DAY_NAMES[d] + '요일] ' + ev.name + '</b><em>오늘</em><small class="evleft">' + left + ' 남음</small></div>' +
+          '<div class="evbody"><div class="evart">' + ibox(ev.icon, ev.isz ? ev.isz + 12 : 40) + '</div><div class="evtext"><p>' + ev.desc + '</p></div></div>' +
+          (popup ? charLine(D.EVENT_LINE[d][0], D.EVENT_LINE[d][1]) : '') + '</div>';
+        h += '<div class="gridhead evnext"><b>다음 이벤트</b></div>';
+      } else {
+        h += '<div class="evrow' + (ev.weekend ? ' wk' : '') + '"><b class="evday">' + (i === 1 ? '내일' : D.DAY_NAMES[d]) + '</b><div><b>' + ev.name + '</b><span>' + ev.desc + '</span></div></div>';
+      }
     }
     h += '<p class="note">기기 날짜 기준입니다. 여신님 쉬는 날(토, 일)에는 우편으로 다이아 ' + D.WEEKEND_GIFT.gem + '이 한 번 와요.</p>';
     UI.modal({ key: 'event', title: '오늘의 이벤트', body: h, foot: '<button class="btn gray" data-act="close">확인</button>' });

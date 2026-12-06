@@ -473,3 +473,21 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 @media (prefers-reduced-motion: reduce) { #title-glim, #title-moon { animation: none; } #title-glim { display: none; } }
 /* 소환 결과: 고급, 희귀도 등급 색 테두리로 한눈에 */
 .gres .cell.g1, .gres .cell.g2 { box-shadow: inset 0 0 0 2px rgba(var(--gr), .75); }
+/* 오늘의 이벤트: 다른 요일은 한 줄씩 */
+.evnext { margin-top: 12px; }
+.evrow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 6px; background: var(--p2, #241b13); border: 2px solid var(--k, #000); box-shadow: inset 0 0 0 1px var(--edge, #3a2f22); clip-path: var(--notch); }
+.evrow .evday { flex: none; width: 34px; text-align: center; font-size: 12px; color: #b9aa93; }
+.evrow > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.evrow > div b { font-size: 13px; color: #e9dcc0; }
+.evrow > div span { font-size: 11px; color: #9c8f7a; }
+.evrow.wk .evday, .evrow.wk > div b { color: #ffe08a; }
+/* 타이틀: 여신 둘레의 별자리 */
+#title-stars { position: absolute; left: 0; top: calc(var(--safe-t) + 2%); width: 100%; height: 36%; pointer-events: none; overflow: visible; }
+#title-stars .cline { fill: none; stroke: rgba(255, 236, 180, .55); stroke-width: .8; stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: cdraw 9.2s ease-in-out infinite; }
+#title-stars .cstar { fill: #fff6d6; filter: drop-shadow(0 0 2px rgba(255, 230, 160, .9)); animation: ctwink 2.6s ease-in-out infinite; }
+@keyframes cdraw { 0% { stroke-dashoffset: var(--len); opacity: 1; } 35% { stroke-dashoffset: 0; opacity: 1; } 75% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes ctwink { 50% { opacity: .35; } }
+#title.loading #title-stars { opacity: 0; transition: opacity .3s; }
+@media (prefers-reduced-motion: reduce) { #title-stars .cline { animation: none; stroke-dashoffset: 0; } #title-stars .cstar { animation: none; } }
+/* 좁은 화면: 이벤트 판이 집 지붕을 덮지 않게 조금 위로, 한 줄 더 작게 */
+@media (max-width: 359px) { #title .title-ev { top: calc(39% + 150px); padding: 4px 10px; } #title .title-ev span { font-size: 11px; } #title .title-ev em { font-size: 10px; } }
