@@ -176,7 +176,8 @@
   G.shopPrice = (it) => (!it.cost ? null : it.cost.gem ? { cur: 'gem', n: it.cost.gem } : { cur: 'gold', n: G.goldMinutes(it.cost.goldMin) });
   G.rebirthOpen = () => G.cleared() >= D.REBIRTH.unlock;
   G.unlocked = (n) => G.cleared() >= n;
-  G.buffOn = (k) => G.S.buffs[k] > Date.now();
+  G.owns = (k) => !!(G.S.iap && G.S.iap[k]);
+  G.buffOn = (k) => G.owns('noAds') || G.S.buffs[k] > Date.now();
   G.skillPct = function (key, lv) {
     const d = D.SKILLS[key];
     if (lv === undefined) lv = Math.max(1, G.S.skills.lv[key]);
@@ -992,8 +993,10 @@
   /** 가호 오늘 남은 무료 횟수 (날짜가 바뀌면 daily와 함께 다시 채워진다) */
   G.buffLeft = (k) => { G.dailyTick(); return Math.max(0, D.BUFF_FREE - ((G.S.daily.buff || {})[k] || 0)); };
   /** 열린 배속 단계 */
-  G.speeds = () => [1].concat(Object.keys(D.SPEED_UNLOCK).map(Number).filter((v) => G.unlocked(D.SPEED_UNLOCK[v])).sort((a, b) => a - b));
-  G.speedNow = () => { const v = G.S.opt.speed; return v === 1 || G.unlocked(D.SPEED_UNLOCK[v] || 1e9) ? v : 1; };
+  G.speeds = () => [1].concat(Object.keys(D.SPEED_UNLOCK).map(Number).filter((v) => G.unlocked(D.SPEED_UNLOCK[v])).sort((a, b) => a - b), G.owns('speed3') ? [3] : []);
+  G.speedNow = () => { const v = G.S.opt.speed; return v === 1 || (v === 3 ? G.owns('speed3') : G.unlocked(D.SPEED_UNLOCK[v] || 1e9)) ? v : 1; };
+  /** 결제가 끝난 뒤 혜택을 지급한다 (결제 연동이 붙으면 여기서 호출) */
+  A.iapGrant = function (k) { if (!D.IAP[k]) return false; G.S.iap = G.S.iap || {}; G.S.iap[k] = Date.now(); G.calc(); G.save(); return true; };
   G.autoSkillOpen = () => G.unlocked(D.AUTO_UNLOCK.skill);
   A.buff = function (k) {
     if (G.buffOn(k) || G.buffLeft(k) <= 0) return false;

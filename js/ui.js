@@ -860,6 +860,13 @@
       else h += '<button class="btn' + (p.cur === 'gold' ? ' green' : '') + cant(p.cur, p.n) + '" data-act="shopBuy" data-arg="' + it.k + '"' + need(p.cur, p.n) + '><small>구매</small>' + cost(p.cur === 'gem' ? 'ic_gem' : 'ic_gold', p.n) + '</button>';
       h += '</div>';
     });
+    h += '<div class="gridhead"><b>프리미엄</b></div>';
+    D.IAP_ORDER.forEach((k) => {
+      const it = D.IAP[k], own = G.owns(k);
+      h += '<div class="row shop iap' + (own ? ' sold' : '') + '"><div class="slot t-orange">' + ibox(it.icon, 32) + '</div>' +
+        '<div class="rinfo"><div class="rname">' + it.name + '<span class="lv">한 번 구매</span></div><div class="rsub">' + it.desc + '</div></div>' +
+        (own ? '<button class="btn max">보유 중</button>' : '<button class="btn gold" data-act="iapBuy" data-arg="' + k + '"><small>구매</small><b>' + U.comma(it.price) + '원</b></button>') + '</div>';
+    });
     h += '<p class="note">구매 한도는 매일 자정에 초기화됩니다.<br>골드 자루, 강화석 교환 가격은 지금 스테이지에 맞춰 달라집니다.</p>';
     return h;
   }
@@ -1514,8 +1521,8 @@
       ['atk', 'gold'].forEach((k) => {
         const el = $('buff-' + k), on = G.buffOn(k);
         setCls(el, 'on', on, 'buff' + k);
-        const t = on ? U.clock((s.buffs[k] - Date.now()) / 1000) : (k === 'atk' ? '공격x2' : '골드x2'), left = G.buffLeft(k);
-        if (cache['bt' + k] !== t + left) { cache['bt' + k] = t + left; el.querySelector('em').textContent = t; const d = el.querySelector('.dot'); d.classList.toggle('on', !on && left > 0); d.classList.add('num'); d.textContent = left; el.classList.toggle('spent', !on && !left); }
+        const inf = G.owns('noAds'), t = on && !inf ? U.clock((s.buffs[k] - Date.now()) / 1000) : (k === 'atk' ? '공격x2' : '골드x2'), left = G.buffLeft(k);
+        if (cache['bt' + k] !== t + left + inf) { cache['bt' + k] = t + left + inf; el.querySelector('em').textContent = t; const d = el.querySelector('.dot'); d.classList.toggle('on', !on && left > 0); d.classList.add('num'); d.textContent = left; el.classList.toggle('spent', !on && !left); }
       });
       // 브라우저 상단 바 색을 지금 장면의 하늘색에 맞춘다
       const sky = G.R.skyTop();
@@ -1577,6 +1584,7 @@
     mergeAll() { const r = A.mergeAll(UI.sub.gear); if (r.total) { sfx('merge'); UI.toast('합성 ' + r.total + '회, 최고 ' + gearName(UI.sub.gear, r.top), 'good'); UI.dirty = true; } else fail('합성할 장비가 없습니다'); },
     skillSel(key) { openSkill(key); },
     allySel(key) { openAlly(key); },
+    iapBuy(k) { sfx('click'); UI.toast('결제는 아직 준비 중이에요', 'bad'); },
     starUp(k) { if (!A.starUp(k)) return fail('별가루가 부족합니다'); sfx('up'); UI.dirty = true; },
     allyTalk(key) { allyTalkLine(key, true); sfx('click'); refreshModal(); },
     skillEquip(key) { if (A.skillEquip(key)) { sfx('equip'); UI.dirty = true; refreshModal(); B.react('skill'); } else fail(G.skillSlotsOpen() ? '빈 슬롯이 없습니다. 먼저 스킬을 해제하세요' : '스킬 슬롯이 아직 열리지 않았습니다'); },
@@ -1700,12 +1708,12 @@
     boss() { if (B.challengeBoss()) sfx('click'); },
     autoboss() { const s = S(); s.autoBoss = !s.autoBoss; sfx('click'); UI.toast(s.autoBoss ? '보스 자동 도전 켜짐' : '보스 자동 도전 꺼짐'); },
     autoskill() { if (!G.autoSkillOpen()) return fail('자동 스킬은 ' + lockText(D.AUTO_UNLOCK.skill)); const s = S(); s.skills.auto = !s.skills.auto; sfx('click'); },
-    speed() { const s = S(), list = G.speeds(); if (list.length < 2) return fail('배속은 ' + lockText(D.SPEED_UNLOCK[1.5])); const i = list.indexOf(G.speedNow()); s.opt.speed = list[(i + 1) % list.length]; sfx('click'); if (s.opt.speed === list[list.length - 1] && list.length < 3) UI.toast('2배속은 ' + lockText(D.SPEED_UNLOCK[2])); },
+    speed() { const s = S(), list = G.speeds(); if (list.length < 2) return fail('배속은 ' + lockText(D.SPEED_UNLOCK[1.5])); const i = list.indexOf(G.speedNow()); s.opt.speed = list[(i + 1) % list.length]; sfx('click'); if (s.opt.speed === 1.5 && !G.unlocked(D.SPEED_UNLOCK[2])) UI.toast('2배속은 ' + lockText(D.SPEED_UNLOCK[2])); },
     cheerInfo() {
       const n = G.cheerStep(), c = D.CHEER;
       UI.modal({ key: 'cheer', title: '여신의 응원', body: '<p class="mtext" style="padding:8px 0">지금 <b>' + n + '단계</b>: 공격력과 체력 +' + U.pct(n * c.per) + '<br><br>이번 원정의 최고 기록 근처에서 오래 막혀 있으면<br>' + (c.step / 60) + '분마다 한 단계씩 올라요. (최대 ' + c.max + '단계)<br>기록을 넘을 때마다 ' + c.clear + '단계씩 줄어들어요.</p>', foot: '<button class="btn gray" data-act="close">확인</button>' });
     },
-    buff(k) { if (!G.buffOn(k) && G.buffLeft(k) <= 0) return fail('오늘 가호는 다 받았어요. 내일 다시 채워져요'); if (A.buff(k)) { sfx('buff'); B.emote(B.hero, 'hearts', 1.4); UI.toast('여신의 가호: ' + (k === 'atk' ? '공격력 2배' : '골드 획득 2배') + ' (' + (D.BUFF_DUR / 60) + '분, 오늘 ' + G.buffLeft(k) + '번 남음)', 'good'); } else UI.toast('가호가 이미 적용 중입니다'); },
+    buff(k) { if (G.owns('noAds')) return UI.toast('광고 제거 혜택으로 가호가 늘 켜져 있어요', 'good'); if (!G.buffOn(k) && G.buffLeft(k) <= 0) return fail('오늘 가호는 다 받았어요. 내일 다시 채워져요'); if (A.buff(k)) { sfx('buff'); B.emote(B.hero, 'hearts', 1.4); UI.toast('여신의 가호: ' + (k === 'atk' ? '공격력 2배' : '골드 획득 2배') + ' (' + (D.BUFF_DUR / 60) + '분, 오늘 ' + G.buffLeft(k) + '번 남음)', 'good'); } else UI.toast('가호가 이미 적용 중입니다'); },
     bless(arg, el, ev) { const r = el.getBoundingClientRect(), R = G.R; B.bless(R.worldX(ev.clientX - r.left), R.worldY(ev.clientY - r.top)); },
     slot(i) {
       const s = S(), key = s.skills.slots[+i];
