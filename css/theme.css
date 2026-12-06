@@ -380,3 +380,6 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 .colbon em { font-style: normal; font-weight: 700; color: #8ff07c; }
 .row.notice:not(.on) { min-height: 0; padding-top: 10px; padding-bottom: 10px; align-items: center; }
 .row.notice:not(.on) .ncaret { margin-top: 0; }
+.row .tbtns { flex-direction: row; gap: 6px; }
+.row .tbtns .btn { min-width: 52px; }
+.cgrid .cname { letter-spacing: -.5px; }

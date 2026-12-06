@@ -218,10 +218,10 @@
         const d = D.TRAITS[k], n = s.traits[k], max = n >= d.max;
         h += '<div class="row' + (UI.flashKey === k ? ' flash' : '') + '"><div class="slot t-' + d.tone + '">' + ibox(d.icon, 30) + '</div>' +
           '<div class="rinfo"><div class="rname">' + d.name + '<span class="lv">Lv.' + n + '</span></div>' +
-          '<div class="rval">' + d.desc + ' <u>+' + U.pct(Math.min(n, d.max) * d.per) + '</u> <em>(+' + U.pct(d.per) + '/pt)</em></div></div>' +
+          '<div class="rval">' + d.desc + ' <u>+' + U.pct(Math.min(n, d.max) * d.per) + '</u></div><div class="rsub">포인트당 +' + U.pct(d.per) + '</div></div>' +
           (max ? '<button class="btn max sm">최대</button>'
-            : '<button class="btn green sm' + (s.tp > 0 ? '' : ' cant') + '" data-act="trait" data-arg="' + k + ':1" data-hold="1">+1</button>' +
-            '<button class="btn green sm' + (s.tp > 0 ? '' : ' cant') + '" data-act="trait" data-arg="' + k + ':10">+10</button>') +
+            : '<div class="btns tbtns"><button class="btn green sm' + (s.tp > 0 ? '' : ' cant') + '" data-act="trait" data-arg="' + k + ':1" data-hold="1">+1</button>' +
+            '<button class="btn green sm' + (s.tp > 0 ? '' : ' cant') + '" data-act="trait" data-arg="' + k + ':10">+10</button></div>') +
           '</div>';
       });
     }
@@ -353,7 +353,7 @@
     h += '<div class="row"><div class="rinfo"><div class="rname">다음 칭호: ' + next.name + '</div>' +
       '<div class="rsub">레벨 ' + next.lv + ' 이상, 시험관 40초 안에 처치</div>' + prog(Math.min(s.lv, next.lv), next.lv, 'Lv.' + s.lv + ' / ' + next.lv) + '</div>' +
       '<button class="btn red' + (can ? '' : ' cant') + '" data-act="rankTry"><small>승급 시련</small>도전</button></div>';
-    h += '<button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">' + (G.lookClaimable() ? '외형 보상 받기' : '외형') + '</button>';
+    h += '<button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">' + (G.lookClaimable() ? '보상 수령' : '외형') + '</button>';
     h += '<p class="note">시련에 실패해도 잃는 것은 없습니다. 더 강해져서 다시 도전하세요.<br>승급하면 다이아 ' + D.RANK_GEM + '을 받고 기사의 외형이 달라집니다.</p>';
     return h;
   }
@@ -467,13 +467,13 @@
   const relicVal = (k, lv) => '+' + U.pct(D.RELICS[k].per * lv);
   function renderRelics() {
     const s = S();
-    let h = '<p class="note" style="margin:0 0 8px">보스를 쓰러뜨리면 가끔 유물 조각이 떨어집니다. 챕터 첫 정복 5개, 시련의 탑 2개</p><div class="cgrid">';
+    let h = '<div class="cgrid">';
     D.RELIC_ORDER.forEach((k) => {
       const r = D.RELICS[k], lv = s.relic.lv[k] || 0, n = s.relic.n[k] || 0, need = D.relicNeed(lv), max = lv >= D.RELIC_MAX;
       h += '<div class="ccard g' + Math.min(5, Math.floor(lv / 6) + 1) + (lv ? '' : ' locked') + (A.relicCanUp(k) ? ' up' : '') + '" data-act="relicSel" data-arg="' + k + '">' +
         '<div class="cicon">' + ibox('ic_rl_' + k, 64, 2) + '</div>' +
         '<div class="cbar' + (max || n >= need ? ' full' : '') + '"><i style="width:' + (max ? 100 : Math.min(100, n / need * 100)) + '%"></i><span>' + (max ? '최대' : n + ' / ' + need) + '</span></div>' +
-        '<b class="cname">' + r.name + '</b><span class="clv">' + (lv ? 'Lv.' + lv + ' ' + r.label + ' ' + relicVal(k, lv) : '조각 ' + need + '개로 획득') + '</span></div>';
+        '<b class="cname">' + r.name + '</b><span class="clv">' + (lv ? 'Lv.' + lv + ' ' + r.label + ' ' + relicVal(k, lv) : '') + '</span></div>';
     });
     return h + '</div>';
   }
@@ -656,7 +656,7 @@
     h += '</div>';
     const syn = G.C.syn;
     h += '<button class="synrow' + (syn.length ? ' on' : '') + '" data-act="synergy"><b>시너지 ' + syn.length + '개</b><span>' +
-      (syn.length ? syn.map((y) => y.name + ' <em>' + y.label + ' +' + U.pct(y.v) + '</em>').join(', ') : '짝이 맞는 동료를 함께 출전시키면 발동') + '</span><i>목록</i></button>';
+      (syn.length ? syn.map((y) => y.name + ' <em>' + y.label + ' +' + U.pct(y.v) + '</em>').join(', ') : '짝을 맞춰 출전하면 발동') + '</span><i>목록</i></button>';
     h += '<div class="cgrid">';
     D.ALLY_ORDER.slice().sort((a, b) => (!!al.lv[b] - !!al.lv[a]) || (D.ALLIES[b].grade - D.ALLIES[a].grade)).forEach((key) => {
       const d = D.ALLIES[key], lv = al.lv[key], out = al.slots.indexOf(key) >= 0, st = lv ? D.allyStars(lv) : 0;
@@ -736,13 +736,13 @@
     if (eq) {
       const p = D.PETS[eq];
       h += '<div class="rbhero pethero"><div class="rbglow">' + spr(G.petSprite(eq), 3) + '</div><div class="rbtitle">' + p.name + ' <b>Lv.' + s.pets.lv[eq] + '</b></div><p>함께 다니는 중: ' + petBonus(eq) + '<br>' + (G.petTier(eq) >= 3 ? '장식을 모두 갖췄어요' : 'Lv.' + D.PET_LOOK_LV[G.petTier(eq)] + '에 ' + U.josa(D.PET_LOOK[eq][G.petTier(eq)], '이/가') + ' 생겨요') + '</p></div>';
-    } else h += '<p class="note" style="margin:2px 0 8px">펫을 데려오면 기사 옆을 따라다니며 보너스를 줍니다.</p>';
+    }
     D.PET_ORDER.forEach((k) => {
       const p = D.PETS[k], lv = s.pets.lv[k], locked = !G.unlocked(p.unlock), max = lv >= D.PET_MAX_LV;
       h += '<div class="row acard' + (lv ? '' : ' locked') + '"><div class="slot t-' + ({ gold: 'yellow', hp: 'green', idle: 'orange', exp: 'blue', atk: 'red', critD: 'purple' }[p.bonus]) + '">' + ibox(G.petSprite(k), 40, 2) + '</div>' +
         '<div class="rinfo"><div class="rname">' + p.name + (lv ? '<span class="lv">Lv.' + lv + '</span>' : '') + '<small>' + p.kind + '</small></div>' +
         '<div class="rsub habit">' + D.PET_HABIT[k] + '</div>' +
-        '<div class="rsub">' + (lv ? petBonus(k) + (max ? '' : ' <u>▶ +' + U.pct(G.petValue(k, lv + 1)) + '</u>') : locked ? lockTag(p.unlock) : petBonus(k, 1) + ' (레벨마다 +' + U.pct(p.per) + ')') + '</div></div>';
+        '<div class="rsub">' + (lv ? petBonus(k) + (max ? '' : ' <u>▶ +' + U.pct(G.petValue(k, lv + 1)) + '</u>') : locked ? lockTag(p.unlock) : petBonus(k, 1)) + '</div></div>';
       if (!lv) h += '<button class="btn' + (locked ? ' max' : cant('gem', p.gem)) + '" data-act="petAdopt" data-arg="' + k + '"' + (p.gem ? need('gem', p.gem) : '') + '>' + (locked ? '잠김' : p.gem ? '<small>데려오기</small>' + cost('ic_gem', p.gem) : '<small>데려오기</small>무료') + '</button>';
       else {
         h += '<div class="btns">' + (eq === k ? '<button class="btn max">장착 중</button>' : '<button class="btn gray" data-act="petEquip" data-arg="' + k + '">데리고 가기</button>') +
@@ -1055,7 +1055,7 @@
       const own = G.skinOwned(sk), on = s.skin.eq === sk.k;
       skins += '<button class="skin' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="skin" data-arg="' + sk.k + '">' + ibox(G.heroSkin(null, sk.k) + '_idle_f0', 40) + '<b>' + sk.name + '</b><span>' + (on ? '착용 중' : own ? '착용하기' : sk.desc) + '</span></button>';
     });
-    skins += '</div><button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">' + (G.lookClaimable() ? '외형 보상 받기' : '외형') + '</button>';
+    skins += '</div><button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">' + (G.lookClaimable() ? '보상 수령' : '외형') + '</button>';
     let nicks = '<p class="attsub">별명</p><div class="nicks">';
     D.ACH.forEach((a) => {
       const n = D.NICK[a.k], own = G.nickOwned(a.k), on = own && s.nick === a.k;
