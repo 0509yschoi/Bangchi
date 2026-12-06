@@ -15,6 +15,8 @@ if (process.env.SIM) {
   const apply = (dst, src) => { for (const k in src) { if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k])) apply(dst[k], src[k]); else dst[k] = src[k]; } };
   apply(D, ov);
 }
+// PATCH='자바스크립트': 함수로 된 밸런스 값까지 바꿔 보는 실험용 (예: PATCH='D.rebirthGain = (b) => ...')
+if (process.env.PATCH) eval(process.env.PATCH);
 // OLD=1: 본부, 세트, 시너지, 별명: 두루마리가 없던 때와 비교
 if (process.env.OLD) { D.HQ_UNLOCK = 1e9; D.SET_BONUS = D.SET_BONUS.map(() => 0); D.SYNERGY = []; D.NICK_TIER = 99; D.DUNGEONS.tome.unlock = 1e9; }
 const reach = {}, reachLv = {};

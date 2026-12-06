@@ -1044,9 +1044,11 @@
     UI.offlineClaim = function (x2) {
       if (x2) { if (S().gem < D.OFFLINE_X2) return fail('다이아가 부족합니다'); S().gem -= D.OFFLINE_X2; r = { sec: r.sec, gold: r.gold * 2, exp: r.exp * 2, stone: r.stone * 2 }; UI.toast('방치 보상 2배!', 'good'); }
       G.gain(r); UI.offlineClaim = null; sfx('reward'); UI.closeModal(true); UI.dirty = true; B.emote(B.hero, 'heart', 1.6); G.emit('say', 'hero', U.pick(B.LINES.back)); if (onClaim) onClaim(); };
-    const s = S();
-    const meta = '골드 +' + U.fmt(r.gold) + ', 경험치 +' + U.fmt(r.exp) + (r.stone ? ', 강화석 +' + r.stone : '');
-    const e = G.addLetter({ kind: 'idle', title: U.time(r.sec) + ' 방치', body: idleLetter(r), sign: '— ' + s.heroName + ' 올림', meta });
+    const s = S(), found = lostAway(r.sec);
+    if (found) { const after = onClaim; onClaim = () => { if (after) after(); lostCheckDone(1500); }; bump('cur-gem'); }
+    const meta = '골드 +' + U.fmt(r.gold) + ', 경험치 +' + U.fmt(r.exp) + (r.stone ? ', 강화석 +' + r.stone : '') + (found ? ', 다이아 +' + D.LOST.gem : '');
+    const ps = found ? '\n참, ' + (found.who ? U.josa(found.who, '이/가') : '저희가') + ' ' + U.josa(found.item.name, '을/를') + ' 주워 뒀어요. 여신님 거 맞죠?' : '';
+    const e = G.addLetter({ kind: 'idle', title: U.time(r.sec) + ' 방치', body: idleLetter(r) + ps, sign: '— ' + s.heroName + ' 올림', meta });
     const bonus = G.C.pet.idle + G.C.relic.idle;
     s.journalNew = Math.max(0, s.journalNew - 1);      // 지금 바로 읽으므로 새 편지로 세지 않는다
     UI.modal({ key: 'offline', title: '방치 일지 #' + e.n, noClose: true, silent: true,
@@ -1332,6 +1334,24 @@
     el.classList.add('on');
   }
   UI.lostShow = () => { lost.next = 0; };
+  /** 지금 묶음을 다 모았으면 delay 뒤에 보상과 장면 */
+  function lostCheckDone(delay) {
+    const s = S(), got = s.lostGot || {}, set = lostSet();
+    if (!set || !D.LOST.items.slice(set.from, set.from + set.n).every((x, i) => got[set.from + i])) return;
+    s.story[set.story] = 1;
+    setTimeout(() => { G.gain({ gem: set.done }); bump('cur-gem'); UI.toast('분실물을 다 모았다! 다이아 +' + set.done, 'good'); UI.playStory(set.story, true); }, delay);
+  }
+  /** 자리를 비운 동안 대원이 주워 둔 분실물 (없으면 null) */
+  function lostAway(sec) {
+    const s = S(), set = lostSet();
+    if (!set || !s.named || sec < D.LOST.away || Math.random() >= D.LOST.awayP) return null;
+    const got = s.lostGot || (s.lostGot = {}), left = [];
+    for (let i = set.from; i < set.from + set.n; i++) if (!got[i]) left.push(i);
+    if (!left.length) return null;
+    const i = U.pick(left); got[i] = 1; s.cnt.lost = (s.cnt.lost || 0) + 1; G.gain({ gem: D.LOST.gem });
+    const out = s.allies.slots.filter(Boolean);
+    return { item: D.LOST.items[i], who: out.length ? D.ALLIES[U.pick(out)].name : '' };
+  }
   /** 지금 모으는 묶음 (다 모았으면 null) */
   function lostSet() { return D.LOST.sets.find((x) => !S().story[x.story]) || null; }
   UI.update = function (dt) {
@@ -1711,11 +1731,7 @@
       sfx('reward'); bump('cur-gem'); UI.dirty = true; B.text(B.hero.x, B.hero.y - 40, '다이아 +' + D.LOST.gem, 'item');
       B.emote(B.hero, 'heart', 1.2); G.emit('say', 'hero', it.line);
       const got = s.lostGot || (s.lostGot = {}); got[D.LOST.items.indexOf(it)] = 1;
-      const set = lostSet();
-      if (set && D.LOST.items.slice(set.from, set.from + set.n).every((x, i) => got[set.from + i])) {
-        setTimeout(() => { G.gain({ gem: set.done }); bump('cur-gem'); UI.toast('분실물을 다 모았다! 다이아 +' + set.done, 'good'); UI.playStory(set.story, true); }, 3200);
-        s.story[set.story] = 1;
-      }
+      lostCheckDone(3200);
     },
     mail() { openMail(S().mail.list.length || !G.noticeNew() ? 'mail' : 'notice'); },
     mailTab(t) { UI.mailTab = t; sfx('tab'); refreshModal(); },
@@ -1981,7 +1997,15 @@
   // ------------------------------------------------------------ 게임 이벤트
   function bindEvents() {
     let lastCleared = G.cleared();
-    G.on('stage', () => { const ch = D.chapterOf(S().stage); if (ch.loop === 0 && ch.sub === 1 && !S().story[ch.index]) setTimeout(() => playStory(ch.index), 1600); });
+    G.on('stage', () => {
+      const ch = D.chapterOf(S().stage);
+      if (ch.loop === 0 && ch.sub === 1 && !S().story[ch.index]) setTimeout(() => playStory(ch.index), 1600);
+      else if (ch.sub === 1 && G.chatLevel() > 0 && D.ARRIVE[ch.index % D.CHAPTERS.length]) {
+        // 이미 아는 지역에 다시 들어설 때: 출전한 대원이 그곳 이야기를 한마디
+        const ok = D.ARRIVE[ch.index % D.CHAPTERS.length].filter((l) => B.allies.some((x) => x.key === l[0]));
+        if (ok.length) { const l = U.pick(ok); setTimeout(() => { if (B.mode === 'stage') G.emit('say', l[0], l[1]); }, 1800); }
+      }
+    });
     G.on('stageclear', (e) => {
       if (e.first) { UI.advT = Date.now(); UI.stuckTold = false; }
       if (e.chapterBoss) UI.banner('챕터 정복!', 'gold', D.chapterOf(e.stage).name + ' 클리어');
