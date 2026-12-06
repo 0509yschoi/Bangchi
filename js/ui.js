@@ -238,18 +238,21 @@
   }
 
   // ============================================================ 요일 이벤트
+  /** 잠긴 칸 위에 얹는 자물쇠와 한 줄 안내 */
+  const lockOver = (text) => '<div class="lockover"><span class="lk"></span><b>' + text + '</b></div>';
   function openEvent(popup) {
-    const today = new Date().getDay(), t = D.EVENTS[today];
-    // 오늘: 큰 카드 + 대원 한마디
-    let h = '<div class="evtoday' + (t.weekend ? ' weekend' : '') + '">' + ibox(t.icon, 44) + '<div><span>' + D.DAY_NAMES[today] + '요일</span><b>' + t.name + '</b><p>' + t.desc + '</p></div></div>' +
-      (popup ? charLine(D.EVENT_LINE[today][0], D.EVENT_LINE[today][1]) : '');
-    // 이번 주: 한 줄 달력
-    h += '<div class="evweek">';
-    [1, 2, 3, 4, 5, 6, 0].forEach((d) => {
-      const ev = D.EVENTS[d];
-      h += '<div class="evd' + (d === today ? ' today' : '') + (ev.weekend ? ' wk' : '') + '"><i>' + D.DAY_NAMES[d] + '</i>' + ibox(ev.icon, ev.isz || 24) + '<em>' + ev.short + '</em></div>';
-    });
-    h += '</div><p class="note">요일마다 이벤트가 바뀝니다 (기기 날짜 기준). 주말 축제에는 우편으로 다이아 ' + D.WEEKEND_GIFT.gem + '이 한 번 와요.</p>';
+    const today = new Date().getDay(), now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const sec = (mid - now) / 1000, left = sec >= 3600 ? Math.floor(sec / 3600) + '시간' : Math.max(1, Math.floor(sec / 60)) + '분';
+    let h = '';
+    // 오늘부터 한 주: 오늘만 펼치고, 나머지 요일은 잠가 둔다
+    for (let i = 0; i < 7; i++) {
+      const d = (today + i) % 7, ev = D.EVENTS[d], on = i === 0;
+      h += '<div class="evcard' + (on ? ' on' : '') + (ev.weekend ? ' wk' : '') + '"><div class="evhead"><b>[' + D.DAY_NAMES[d] + '요일] ' + ev.name + '</b>' + (on ? '<em>오늘</em><small class="evleft">' + left + ' 남음</small>' : '') + '</div>' +
+        '<div class="evbody"><div class="evart">' + ibox(ev.icon, ev.isz ? ev.isz + 12 : 40) + '</div><div class="evtext"><p>' + ev.desc + '</p></div>' +
+        (on ? '' : lockOver(i === 1 ? '내일 열림' : '매주 ' + D.DAY_NAMES[d] + '요일')) + '</div>' +
+        (on && popup ? charLine(D.EVENT_LINE[d][0], D.EVENT_LINE[d][1]) : '') + '</div>';
+    }
+    h += '<p class="note">기기 날짜 기준입니다. 주말 축제에는 우편으로 다이아 ' + D.WEEKEND_GIFT.gem + '이 한 번 와요.</p>';
     UI.modal({ key: 'event', title: '오늘의 이벤트', body: h, foot: '<button class="btn gray" data-act="close">확인</button>' });
   }
 
@@ -748,30 +751,30 @@
     G.raidWeek();
     const next = r.got < D.RAID_TIERS.length ? D.RAID_TIERS[r.got] : null, prev = r.got ? D.RAID_TIERS[r.got - 1] : 0;
     let h = '<div class="dcard raid' + (open ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(G.raidBoss() + '_idle_f0', 54) + '</div>' +
-      '<div class="rinfo"><div class="dname">' + def.name + newTag('raid') + '<small>이번 주: ' + D.MOBS[G.raidBoss()].name + '</small></div>' +
-      '<p>' + (open ? '45초 동안 거대 보스에게 준 피해가 점수가 됩니다. 이번 주 누적 점수 단계마다 다이아와 유물 조각!' : lockText(def.unlock)) + '</p>';
+      '<div class="rinfo"><div class="dname">' + def.name + newTag('raid') + (open ? '<small>이번 주: ' + D.MOBS[G.raidBoss()].name + '</small>' : '') + '</div>' +
+      '<p>' + (open ? '45초 동안 거대 보스에게 준 피해가 점수가 됩니다. 이번 주 누적 점수 단계마다 다이아와 유물 조각!' : '') + '</p>';
     if (open) {
       h += prog(next ? r.total - prev : 1, next ? next - prev : 1, next ? '누적 ' + U.comma(r.total) + ' / ' + U.comma(next) : '이번 주 완료!') +
         '<div class="meta"><span class="keys' + (keys > 0 ? '' : ' none') + '">입장 ' + keys + '회</span><span style="font:10px var(--px9);color:var(--sub)">최고 ' + U.comma(r.best) + '점, 단계 ' + r.got + '/' + D.RAID_TIERS.length + '</span></div>';
     }
     h += '</div>';
     if (open) h += '<div class="btns"><button class="btn red' + (keys > 0 ? '' : ' cant') + '" data-act="dgEnter" data-arg="raid">토벌</button></div>';
-    return h + '</div></div>';
+    return h + '</div>' + (open ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
   }
   function rushCard() {
     const s = S(), r = s.rush, def = D.DUNGEONS.rush, open = G.unlocked(def.unlock), keys = s.dg.rush.keys;
     G.rushWeek();
     const T = D.RUSH_TIERS, next = r.got < T.length ? T[r.got] : null, prev = r.got ? T[r.got - 1] : 0;
     let h = '<div class="dcard raid rush' + (open ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 54) + '</div>' +
-      '<div class="rinfo"><div class="dname">' + def.name + newTag('rush') + '<small>주간 도전</small></div>' +
-      '<p>' + (open ? def.time + '초 안에 점점 강해지는 보스를 연달아 처치! 한 마리마다 +' + D.RUSH.bonus + '초. 주간 최고 기록 단계마다 다이아, 강화석' : lockText(def.unlock)) + '</p>';
+      '<div class="rinfo"><div class="dname">' + def.name + newTag('rush') + (open ? '<small>주간 도전</small>' : '') + '</div>' +
+      '<p>' + (open ? def.time + '초 안에 점점 강해지는 보스를 연달아 처치! 한 마리마다 +' + D.RUSH.bonus + '초. 주간 최고 기록 단계마다 다이아, 강화석' : '') + '</p>';
     if (open) {
       h += prog(next ? Math.max(0, r.best - prev) : 1, next ? next - prev : 1, next ? '최고 ' + r.best + ' / ' + next + '마리' : '이번 주 완료!') +
         '<div class="meta"><span class="keys' + (keys > 0 ? '' : ' none') + '">입장 ' + keys + '회</span><span class="dsub">역대 최고 ' + s.dg.rush.lv + '마리, 단계 ' + r.got + '/' + T.length + '</span></div>';
     }
     h += '</div>';
     if (open) h += '<div class="btns"><button class="btn red' + (keys > 0 ? '' : ' cant') + '" data-act="dgEnter" data-arg="rush">도전</button></div>';
-    return h + '</div></div>';
+    return h + '</div>' + (open ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
   }
   function renderDungeon() {
     const s = S();
@@ -782,7 +785,7 @@
       if (r.gold) r.gold = Math.floor(r.gold * G.C.goldMul);
       h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48) + '</div>' +
         '<div class="rinfo"><div class="dname">' + def.name + newTag(k) + '<small>' + (unlocked ? (k === 'tower' ? next + '층' : 'Lv.' + next) : '잠김') + '</small></div>' +
-        '<p>' + (unlocked ? def.desc : lockText(def.unlock)) + '</p>';
+        '<p>' + (unlocked ? def.desc : '') + '</p>';
       if (unlocked) {
         h += '<div class="meta">' + rewardLine(r) + (def.keys ? '<span class="keys' + (st.keys > 0 ? '' : ' none') + '">입장 ' + st.keys + '회</span>' : '') + '</div>';
       }
@@ -794,7 +797,7 @@
         if (k === 'tower') h += '<button class="btn gray" data-act="climb">연속 등반</button>';
         h += '</div>';
       }
-      h += '</div></div>';
+      h += '</div>' + (unlocked ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
     });
     h += charNote('dungeon', '황금 던전, 강화석 광산, 마법 서고의 입장 횟수는 매일 충전됩니다.<br>실패하면 횟수가 차감되지 않습니다. 소탕은 클리어한 최고 단계 보상을 바로 받습니다.');
     return h;
