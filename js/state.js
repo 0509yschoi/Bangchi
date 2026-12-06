@@ -176,6 +176,8 @@
   G.shopPrice = (it) => (!it.cost ? null : it.cost.gem ? { cur: 'gem', n: it.cost.gem } : { cur: 'gold', n: G.goldMinutes(it.cost.goldMin) });
   G.rebirthOpen = () => G.cleared() >= D.REBIRTH.unlock;
   G.unlocked = (n) => G.cleared() >= n;
+  /** 보상형 광고 자리: 실제 광고가 붙으면 여기서 광고를 띄우고, 끝까지 본 뒤에 done을 부른다. 지금은 바로 넘어간다 */
+  G.showAd = (done) => { done(); };
   G.owns = (k) => { const v = G.S.iap && G.S.iap[k]; return !!v && (!D.IAP[k] || !D.IAP[k].timed || v > Date.now()); };
   /** 여신의 축복 남은 날 */
   G.monthLeft = () => { const v = G.S.iap && G.S.iap.month; return v && v > Date.now() ? Math.ceil((v - Date.now()) / 86400000) : 0; };

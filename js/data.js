@@ -640,7 +640,7 @@
   D.BUFF_FREE = 3;                                              // 가호(공격x2, 골드x2) 하루 무료 횟수
   // 유료 상품 (결제 연동 전: 가격과 혜택만 정해 두고, 버튼은 '준비 중'으로 안내)
   D.IAP = {
-    noAds: { name: '광고 제거', icon: 'ic_st_fire', price: 7900, desc: '공격x2, 골드x2 늘 켜짐' },
+    noAds: { name: '광고 제거', icon: 'ic_noads', price: 7900, desc: '가호 늘 켜짐, 방치 보상 늘 2배' },
     speed3: { name: '3배속', icon: 'ic_sk_haste', price: 4400, desc: '배속 버튼에 x3이 생겨요' },
     pass: { name: '원정 패스', icon: 'ic_scroll', price: 9900, desc: '패스의 황금 칸이 열려요' },
     month: { name: '여신의 축복', icon: 'ic_gem', price: 4900, desc: '다이아 300, 매일 100', days: 30, now: 300, daily: 100, timed: true },
@@ -691,6 +691,7 @@
   D.HQ_UNLOCK = 50; D.HQ_MAX = 50; D.HQ_Q = 1.45;
   D.hqCost = (k, lv) => Math.ceil(D.HQ[k].cost * Math.pow(D.HQ_Q, lv) / 1000) * 1000;
   D.NOTICES = [
+    { id: 46, title: '방치 보상 2배는 무료', body: '방치 일지의 2배로 받기에 다이아가 들지 않아요.\n광고 제거를 산 분은 방치 보상을 늘 2배로 받습니다.' },
     { id: 45, title: '여신님 둘레에 별자리', body: '타이틀 하늘에 별자리가 천천히 그어졌다 사라져요.\n오늘의 이벤트 창은 다른 요일을 한 줄씩 보기 쉽게 정리했어요.' },
     { id: 44, title: '여신님 곁에 달무리와 빛', body: '타이틀 여신님 뒤로 달무리가 비치고, 두 손에서 빛 부스러기가 떨어져요.\n소환 결과는 고급, 희귀 등급도 테두리 색으로 보이고, 스킬 목록은 높은 등급부터 보여요.' },
     { id: 43, title: '이름이 여신 원정대로 바뀌었어요', body: '게임 이름을 여신 원정대로 바꿨어요. 타이틀 하늘에 여신님의 그림자가 떠 있어요.\n미션의 일일, 주간, 업적 탭에 모두 받기 버튼이 생겼습니다.' },
@@ -762,7 +763,6 @@
     att: { name: '개근상', bonus: 'aspd', label: '공격 속도', v: 0.03 },
     rb: { name: '돌아온 용사', bonus: 'ally', label: '동료 피해', v: 0.1 },
   };
-  D.OFFLINE_X2 = 100;                              // 방치 보상 2배에 드는 다이아
   D.ACH_REWARD = [50, 100, 150, 200, 300, 400, 500, 700];
   // 상점: 하루 구매 한도는 일일 미션과 함께 자정에 초기화
   //   cost.gem = 다이아 / cost.goldMin = 지금 스테이지 기준 '방치 n분어치' 골드

@@ -18,7 +18,10 @@
   }
   /** 정사각 박스 안에 맞춘 아이콘 — 픽셀이 고르게 보이도록 배율은 정수로만 쓴다 (1배보다 작아질 때만 0.5배).
    *  force: 배율을 직접 지정 (무기처럼 비스듬히 놓여 박스를 조금 넘쳐도 되는 그림) */
+  /** 광고 제거 아이콘: 'ADS' 글자에 빨간 사선 (직접 그린 16x16 픽셀) */
+  const NOADS_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#1a1208" d="M1 4h10v1h-10zM14 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM14 10h1v1h-1zM1 11h1v1h-1zM14 11h1v1h-1zM1 12h2v1h-2zM6 12h9v1h-9z"/><path fill="#f3e6c4" d="M2 5h8v1h-8zM13 5h1v1h-1zM2 6h2v1h-2zM5 6h2v1h-2zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM12 7h2v1h-2zM2 8h1v1h-1zM6 8h1v1h-1zM10 8h1v1h-1zM2 9h1v1h-1zM4 9h1v1h-1zM10 9h3v1h-3zM2 10h1v1h-1zM4 10h1v1h-1zM9 10h2v1h-2zM2 11h2v1h-2zM7 11h7v1h-7z"/><path fill="#3a2a14" d="M4 6h1v1h-1zM7 6h2v1h-2zM12 6h2v1h-2zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM11 7h1v1h-1zM3 8h3v1h-3zM11 8h3v1h-3zM3 9h1v1h-1zM5 9h1v1h-1zM9 9h1v1h-1zM13 9h1v1h-1zM3 10h1v1h-1zM8 10h1v1h-1zM11 10h3v1h-3z"/><path fill="#e8443c" d="M14 1h1v1h-1zM13 2h2v1h-2zM12 3h2v1h-2zM11 4h2v1h-2zM10 5h2v1h-2zM9 6h2v1h-2zM8 7h2v1h-2zM7 8h2v1h-2zM6 9h2v1h-2zM5 10h2v1h-2zM4 11h2v1h-2zM3 12h2v1h-2zM2 13h2v1h-2zM1 14h2v1h-2z"/><path fill="#7a1616" d="M13 4h1v1h-1zM12 5h1v1h-1zM11 6h1v1h-1zM10 7h1v1h-1zM9 8h1v1h-1zM8 9h1v1h-1zM7 10h1v1h-1zM6 11h1v1h-1zM5 12h1v1h-1z"/></svg>';
   function ibox(name, box, force) {
+    if (name === 'ic_noads') return '<span class="ibox" style="width:' + box + 'px;height:' + box + 'px">' + NOADS_SVG.replace('<svg ', '<svg width="' + Math.round(box * 0.9) + '" height="' + Math.round(box * 0.9) + '" ') + '</span>';
     if (name === 'ic_gem') name = 'ic_gem_s';      // 다이아는 어디서나 위쪽 재화 표시와 같은 그림
     const f = globalThis.ATLAS.f[name];
     if (!f) return '<span class="ibox" style="width:' + box + 'px;height:' + box + 'px"></span>';
@@ -1245,7 +1248,10 @@
   UI.showOffline = function (r, onClaim) {
     if (!(r.gold > 0)) return;
     UI.offlineClaim = function (x2) {
-      if (x2) { if (S().gem < D.OFFLINE_X2) return fail('다이아가 부족합니다'); S().gem -= D.OFFLINE_X2; r = { sec: r.sec, gold: r.gold * 2, exp: r.exp * 2, stone: r.stone * 2, dust: (r.dust || 0) * 2 }; UI.toast('방치 보상 2배!', 'good'); }
+      // 2배: 광고 제거를 샀으면 바로, 아니면 광고를 본 뒤 (광고가 붙기 전까지는 G.showAd가 바로 넘어간다)
+      if (x2 && !G.owns('noAds') && !UI.offlineAdDone) { G.showAd(() => { UI.offlineAdDone = true; if (UI.offlineClaim) UI.offlineClaim(true); }); return; }
+      UI.offlineAdDone = false;
+      if (x2) { r = { sec: r.sec, gold: r.gold * 2, exp: r.exp * 2, stone: r.stone * 2, dust: (r.dust || 0) * 2 }; UI.toast('방치 보상 2배!', 'good'); }
       G.gain(r); UI.offlineClaim = null; sfx('reward'); UI.closeModal(true); UI.dirty = true; B.emote(B.hero, 'heart', 1.6); G.emit('say', 'hero', U.pick(B.LINES.back)); if (onClaim) onClaim(); };
     const s = S(), found = lostAway(r.sec);
     if (found) { const after = onClaim; onClaim = () => { if (after) after(); lostCheckDone(1500); }; bump('cur-gem'); }
@@ -1262,7 +1268,8 @@
         '<div class="rw">' + ibox('ic_exp', 42, 2) + '<b>' + U.fmt(r.exp) + '</b><span>경험치</span></div>' +
         (r.stone ? '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>' : '') +
         (r.dust ? '<div class="rw"><span class="ibox">' + starIco('#bfe3ff', 30) + '</span><b>' + U.fmt(r.dust) + '</b><span>별가루</span></div>' : '') + '</div>',
-      foot: '<button class="btn gray" data-act="offlineClaim">받기</button><button class="btn gold' + (s.gem >= D.OFFLINE_X2 ? '' : ' cant') + '" data-act="offlineX2"><small>2배로 받기</small>' + cost('ic_gem', D.OFFLINE_X2) + '</button>' });
+      foot: G.owns('noAds') ? '<button class="btn gold" data-act="offlineX2">2배로 받기</button>'
+        : '<button class="btn gray" data-act="offlineClaim">받기</button><button class="btn gold" data-act="offlineX2"><small>무료</small><b>2배로 받기</b></button>' });
     sfx('welcome');
   };
   const INTRO = '여신님께.\n\n용사로 소환해 놓으시고는\n벌써 사흘째 소식이 없으시네요…\n\n기다리다 지쳐서 저희끼리 먼저 출발합니다.\n가끔이라도 들여다봐 주세요.\n화면을 눌러 주시면 힘이 날 거예요.';
