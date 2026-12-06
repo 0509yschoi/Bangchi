@@ -197,10 +197,13 @@
   /** 별자리 상태 (없으면 만든다) */
   G.starS = () => G.S.star || (G.S.star = { dust: 0, lv: {} });
   G.starOpen = () => Math.max(G.S.rb.best || 0, G.S.maxStage || 0) >= D.STAR.from || !!G.S.star;
+  /** 별자리 완성 단계 (여섯 별 중 가장 낮은 레벨 기준) */
+  G.starSet = () => { const st = G.S.star; if (!st) return 0; const m = Math.min(...D.STAR_ORDER.map((k) => st.lv[k] || 0)); return D.STAR_SET.filter((x) => m >= x.lv).length; };
   G.starBonus = function () {
-    const o = { atk: 0, hp: 0, bless: 0, ally: 0, boss: 0, gold: 0 };
+    const o = { atk: 0, hp: 0, bless: 0, ally: 0, boss: 0, gold: 0, set: 0, final: 0 };
     if (!G.S.star) return o;
     D.STAR_ORDER.forEach((k) => { o[k] = (G.S.star.lv[k] || 0) * D.STARS[k].per; });
+    o.set = G.starSet(); o.final = D.STAR_SET.slice(0, o.set).reduce((n, x) => n + x.final, 0);
     return o;
   };
   /** 수다 빈도 0~3 (없으면 보통) */
@@ -289,7 +292,7 @@
     C.critC = Math.min(1, G.upValue('critC'));
     C.critD = G.upValue('critD') + ao.critD + pet.critD + runeCritD;
     C.aspd = 1.7 * (1 + Math.min(tr.agi, D.TRAITS.agi.max) * D.TRAITS.agi.per) * (1 + rel.aspd);
-    C.final = 1 + eq.acc + ao.final;
+    C.final = (1 + eq.acc + ao.final) * (1 + G.starBonus().final);
     C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (1 + colB.gold) * (1 + pet.gold) * (1 + rel.gold) * (G.event().gold || 1) * (G.buffOn('gold') ? 2 : 1);
     C.goldMul *= 1 + st.gold;
     C.goldMulBase = C.goldMul / (G.buffOn('gold') ? 2 : 1);
@@ -508,7 +511,7 @@
   A.starUp = function (k) {
     const st = G.starS(), lv = st.lv[k] || 0, c = D.STAR.cost(lv);
     if (!D.STARS[k] || lv >= D.STAR.max || st.dust < c) return false;
-    st.dust -= c; st.lv[k] = lv + 1; G.calc();
+    const before = G.starSet(); st.dust -= c; st.lv[k] = lv + 1; G.calc(); if (G.starSet() > before) G.emit('starSet', G.starSet());
     return true;
   };
 

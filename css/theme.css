@@ -292,3 +292,5 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 .btn.wide { width: 100%; margin-bottom: 8px; }
 .pcell .prw.rl { font-size: 11px; color: #e8c7ff; }
 .pcell .prw.sc { color: #bfe3ff; }
+.row.sset { border-color: #5d4f8c; background: linear-gradient(90deg, #221a3a, #1a1428); }
+.row.sset .sset-v { min-width: 52px; text-align: right; font-weight: 700; color: #ffe08a; }

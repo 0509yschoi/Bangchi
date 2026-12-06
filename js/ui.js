@@ -138,6 +138,10 @@
     });
     let h = '<div class="starboard"><svg class="slines" viewBox="0 0 100 100" preserveAspectRatio="none">' + lines + '</svg>' + nodes +
       '<div class="sdust">' + starIco('#bfe3ff', 18) + '<b>' + U.comma(st.dust) + '</b><span>별가루</span></div></div>';
+    { const set = G.starSet(), nx = D.STAR_SET[set], low = Math.min(...D.STAR_ORDER.map((k) => st.lv[k] || 0)), got = D.STAR_SET.slice(0, set).reduce((n, x) => n + x.final, 0);
+      h += '<div class="row sset"><div class="rinfo"><div class="rname">별자리 완성<span class="lv">' + set + '단계 / ' + D.STAR_SET.length + '</span></div>' +
+        '<div class="rsub">' + (nx ? '모든 별 Lv.' + nx.lv + ' 되면 최종 피해 +' + U.pct(nx.final) : '모두 완성했어요') + '</div>' +
+        (nx ? prog(low, nx.lv, 'Lv.' + low + ' / ' + nx.lv) : '') + '</div><div class="sset-v">' + (got ? '+' + U.pct(got) : '') + '</div></div>'; }
     D.STAR_ORDER.forEach((k) => {
       const a = D.STARS[k], lv = st.lv[k] || 0, max = lv >= D.STAR.max, c = D.STAR.cost(lv);
       h += '<div class="row"><div class="slot">' + starIco(a.color, 28, !lv) + '</div>' +
@@ -1763,7 +1767,7 @@
       const s = S(), key = s.skills.slots[+i];
       if (+i >= G.skillSlotsOpen()) return fail(lockText(D.SKILL_SLOT_UNLOCK[+i]));
       if (!key) { if (G.unlocked(5)) ACT.nav('skill'); return; }
-      if (!B.cast(key, false)) { if (B.cd[key] > 0) sfx('error'); }
+      if (!B.cast(key, false)) { if (B.cd[key] > 0) sfx('error'); } else s.cnt.skillTap = (s.cnt.skillTap || 0) + 1;
     },
     leave() { B.leaveDungeon(); },
     offlineClaim() { if (UI.offlineClaim) UI.offlineClaim(); },
@@ -1941,6 +1945,9 @@
   function guideTarget() {
     const st = G.questState(), q = st.q;
     if (st.done) return UI.modalKey ? null : { el: $('questbar'), tip: '의뢰 완료! 눌러서 다이아 받기' };
+    // 자동 스킬이 열리기 전: 스킬을 직접 눌러 쓰는 법을 세 번까지 짚어 준다
+    { const s = S(), k = s.skills.slots[0];
+      if (!UI.modalKey && k && !G.autoSkillOpen() && (s.cnt.skillTap || 0) < 3 && B.mode === 'stage' && !(B.cd[k] > 0) && $('ss-0')) return { el: $('ss-0'), tip: '눌러서 스킬 사용' }; }
     let step, sel, tip = '눌러 보세요';
     const ok = (el) => (el && !el.classList.contains('cant') ? el : null);
     switch (q.t) {
@@ -2105,6 +2112,10 @@
     G.on('iap', (k) => {
       UI.closeModal(true); UI.dirty = true; sfx('jackpot'); UI.toast(D.IAP[k].name + ' 구매 완료!', 'good');
       setTimeout(() => { if (!S().story.thanks) { S().story.thanks = 1; playStory('thanks', true); } }, 1200);
+    });
+    G.on('starSet', (n) => {
+      sfx('jackpot'); UI.banner('별자리 완성 ' + n + '단계', 'gold', '최종 피해 +' + U.pct(D.STAR_SET[n - 1].final));
+      setTimeout(() => G.emit('say', 'hero', n === 1 ? '여신님, 하늘에 별자리가 떴어요! 보이세요?' : '별자리가 더 밝아졌어요!'), 1800);
     });
     G.on('starOpen', () => {
       UI.toast('여신님의 별자리가 열렸다! (성장 › 별자리)', 'good'); UI.dirty = true;

@@ -859,6 +859,36 @@
     for (let x = -o; x < B.viewW + 2; x += wrapW) ctx.drawImage(canvas, x, y);
   }
 
+  /** 켠 별자리가 전투 하늘에도 뜬다 (밤에는 또렷하게, 낮에는 옅게) */
+  function drawConstellation(sc) {
+    const st = G.S && G.S.star;
+    if (!st) return;
+    const night = !!sc.stars, base = night ? 0.9 : 0.35, top = Math.round(yTop + (HORIZON - yTop) * 0.4), h = Math.max(16, HORIZON - 46 - top);
+    const pos = (a) => [Math.round(B.viewW * (0.22 + a.x * 0.0058)), Math.round(top + a.y * 0.01 * h)];
+    let prev = null;
+    for (const k of D.STAR_ORDER) {
+      const a = D.STARS[k], lv = st.lv[k] || 0, p = pos(a);
+      if (prev && lv && prev.lv) {
+        ctx.strokeStyle = 'rgba(255,240,190,' + (base * 0.35) + ')'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(prev.p[0] + 0.5, prev.p[1] + 0.5); ctx.lineTo(p[0] + 0.5, p[1] + 0.5); ctx.stroke();
+      }
+      prev = { p, lv };
+    }
+    for (const k of D.STAR_ORDER) {
+      const a = D.STARS[k], lv = st.lv[k] || 0;
+      if (!lv) continue;
+      const [x, y] = pos(a), tw = 0.75 + 0.25 * Math.sin(B.t * 2.2 + x), r = lv >= 30 ? 2 : lv >= 10 ? 1 : 0;
+      ctx.globalAlpha = base * tw;
+      ctx.globalCompositeOperation = 'lighter';
+      glow(x + 0.5, y + 0.5, 5 + r * 2, hexRgb(a.color), night ? 0.35 : 0.18);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = a.color;
+      ctx.fillRect(x - 1 - r, y, 3 + r * 2, 1); ctx.fillRect(x, y - 1 - r, 1, 3 + r * 2);
+      ctx.fillStyle = '#fff'; ctx.fillRect(x, y, 1, 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function drawOutdoor(st, dt) {
     const sc = st.sc, vw = B.viewW + 4;
     // 하늘: 계단식 그라데이션 — 화면 맨 위부터 지평선까지
@@ -873,6 +903,7 @@
       ctx.fillStyle = 'rgba(255,255,230,' + (0.5 + 0.5 * Math.sin(B.t * 2 + s[2])) + ')';
       ctx.fillRect(Math.floor(s[0] * B.viewW), Math.floor(yTop + 2 + s[1] * (HORIZON - 12 - yTop)), s[3], s[3]);
     }
+    drawConstellation(sc);
     // 해 / 달
     const ox = Math.round(B.viewW * sc.orb[1]), oy = HORIZON - sc.orb[2], or = sc.orb[3];
     ctx.globalCompositeOperation = 'lighter';
