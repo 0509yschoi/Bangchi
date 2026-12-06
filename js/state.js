@@ -344,6 +344,7 @@
     if (r.gem) S.gem += r.gem;
     if (r.scroll) S.scroll += r.scroll;
     if (r.stone) S.stone += r.stone;
+    if (r.dust) G.starS().dust += r.dust;
     if (r.exp) G.addExp(r.exp);
   };
 
@@ -1038,6 +1039,8 @@
       gold: Math.floor(D.monGold(S.stage) * C.goldMulBase * kills * (1 + C.pet.idle + C.relic.idle)),
       exp: Math.floor(D.monExp(S.stage) * C.expMul * kills * (1 + C.pet.idle + C.relic.idle)),
       stone: Math.floor(sec / 600) * (G.event().stone || 1),
+      // 별가루: 자리를 비운 동안 깬 스테이지 수의 절반만큼
+      dust: S.star ? Math.floor((kills / D.KILLS_PER_STAGE) * D.STAR.dust(S.stage) * 0.5) : 0,
     };
   };
 })(globalThis.G = globalThis.G || {});

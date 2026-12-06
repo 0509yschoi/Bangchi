@@ -239,7 +239,7 @@
       S.maxStage = S.stage + 1;
     }
     // 별가루: 200 이후 스테이지는 깰 때마다 (처음이 아니어도)
-    { const d = D.STAR.dust(S.stage); if (d > 0) { const open = !!S.star; G.starS().dust += d; reward.dust = d; if (!open) G.emit('starOpen'); } }
+    { const d = D.STAR.dust(S.stage); if (d > 0) { const open = !!S.star; G.starS(); reward.dust = d; if (!open) G.emit('starOpen'); if (B.hero) B.text(B.hero.x, B.hero.y - 34, '별가루 +' + d, 'item'); } }
     G.gain(reward);
     // 유물 조각: 챕터 첫 정복 5개, 보스 25% 확률로 1개
     const drops = first && chapterBoss ? 5 : Math.random() < 0.25 ? 1 : 0;

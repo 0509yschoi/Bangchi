@@ -237,15 +237,15 @@
   }
 
   // ============================================================ 요일 이벤트
-  function openEvent() {
-    const today = new Date().getDay();
-    let h = '<p class="attsub">요일마다 다른 이벤트가 열려요. 기기 날짜 기준</p>';
+  function openEvent(popup) {
+    const today = new Date().getDay(), t = D.EVENTS[today];
+    let h = (popup ? '<div class="evtoday' + (t.weekend ? ' weekend' : '') + '"><b>' + t.name + '</b><p>' + t.desc + '</p></div>' + charLine(D.EVENT_LINE[today][0], D.EVENT_LINE[today][1]) : '') + '<p class="attsub">요일마다 다른 이벤트가 열려요. 기기 날짜 기준</p>';
     [1, 2, 3, 4, 5, 6, 0].forEach((d) => {
       const ev = D.EVENTS[d];
-      h += '<div class="row evrow' + (d === today ? ' today' : '') + '"><div class="evday">' + D.DAY_NAMES[d] + '</div><div class="rinfo"><div class="rname">' + ev.name + (d === today ? '<span class="lv">오늘</span>' : '') + '</div><div class="rsub">' + ev.desc + '</div></div></div>';
+      h += '<div class="row evrow' + (d === today ? ' today' : '') + '"><div class="evday" style="transform:rotate(' + [-3, 2, -2, 3, -4, 1, -1][d] + 'deg)">' + D.DAY_NAMES[d] + '</div><div class="rinfo"><div class="rname">' + ev.name + (d === today ? '<span class="lv">오늘</span>' : '') + '</div><div class="rsub">' + ev.desc + '</div></div></div>';
     });
     h += '<p class="note">주말 축제 동안에는 우편으로 다이아 ' + D.WEEKEND_GIFT.gem + '이 한 번 도착합니다.</p>';
-    UI.modal({ key: 'event', title: '이벤트: ' + D.EVENTS[today].name, body: h, foot: '<button class="btn gray" data-act="close">확인</button>' });
+    UI.modal({ key: 'event', title: popup ? '오늘의 이벤트' : '이벤트: ' + D.EVENTS[today].name, body: h, foot: '<button class="btn gray" data-act="close">확인</button>' });
   }
 
   // ============================================================ 우편함, 공지
@@ -1138,11 +1138,11 @@
   UI.showOffline = function (r, onClaim) {
     if (!(r.gold > 0)) return;
     UI.offlineClaim = function (x2) {
-      if (x2) { if (S().gem < D.OFFLINE_X2) return fail('다이아가 부족합니다'); S().gem -= D.OFFLINE_X2; r = { sec: r.sec, gold: r.gold * 2, exp: r.exp * 2, stone: r.stone * 2 }; UI.toast('방치 보상 2배!', 'good'); }
+      if (x2) { if (S().gem < D.OFFLINE_X2) return fail('다이아가 부족합니다'); S().gem -= D.OFFLINE_X2; r = { sec: r.sec, gold: r.gold * 2, exp: r.exp * 2, stone: r.stone * 2, dust: (r.dust || 0) * 2 }; UI.toast('방치 보상 2배!', 'good'); }
       G.gain(r); UI.offlineClaim = null; sfx('reward'); UI.closeModal(true); UI.dirty = true; B.emote(B.hero, 'heart', 1.6); G.emit('say', 'hero', U.pick(B.LINES.back)); if (onClaim) onClaim(); };
     const s = S(), found = lostAway(r.sec);
     if (found) { const after = onClaim; onClaim = () => { if (after) after(); lostCheckDone(1500); }; bump('cur-gem'); }
-    const meta = '골드 +' + U.fmt(r.gold) + ', 경험치 +' + U.fmt(r.exp) + (r.stone ? ', 강화석 +' + r.stone : '') + (found ? ', 다이아 +' + D.LOST.gem : '');
+    const meta = '골드 +' + U.fmt(r.gold) + ', 경험치 +' + U.fmt(r.exp) + (r.stone ? ', 강화석 +' + r.stone : '') + (r.dust ? ', 별가루 +' + U.comma(r.dust) : '') + (found ? ', 다이아 +' + D.LOST.gem : '');
     const ps = found ? '\n참, ' + (found.who ? U.josa(found.who, '이/가') : '저희가') + ' ' + U.josa(found.item.name, '을/를') + ' 주워 뒀어요. 여신님 거 맞죠?' : '';
     const e = G.addLetter({ kind: 'idle', title: U.time(r.sec) + ' 방치', body: idleLetter(r) + ps, sign: '— ' + s.heroName + ' 올림', meta });
     const bonus = G.C.pet.idle + G.C.relic.idle;
@@ -1153,7 +1153,8 @@
         '<p class="offsum">자리 비운 시간 <b>' + U.time(r.sec) + '</b>' + (bonus > 0 ? ', 방치 보너스 <b>+' + U.pct(bonus) + '</b>' : '') + '</p>' +
         '<div class="rewards"><div class="rw">' + ibox('ic_ingot', 40) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>' +
         '<div class="rw">' + ibox('ic_exp', 42, 2) + '<b>' + U.fmt(r.exp) + '</b><span>경험치</span></div>' +
-        (r.stone ? '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>' : '') + '</div>',
+        (r.stone ? '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>' : '') +
+        (r.dust ? '<div class="rw"><span class="ibox">' + starIco('#bfe3ff', 30) + '</span><b>' + U.fmt(r.dust) + '</b><span>별가루</span></div>' : '') + '</div>',
       foot: '<button class="btn gray" data-act="offlineClaim">받기</button><button class="btn gold' + (s.gem >= D.OFFLINE_X2 ? '' : ' cant') + '" data-act="offlineX2"><small>2배로 받기</small>' + cost('ic_gem', D.OFFLINE_X2) + '</button>' });
     sfx('welcome');
   };
@@ -1574,7 +1575,9 @@
       const ev = G.event();
       { const nx = nextUnlock(), key = nx ? nx.join() : '';
         if (cache.nx !== key) { cache.nx = key; $('nextchip').style.display = nx ? '' : 'none'; if (nx) { $('t-next').textContent = nx[1]; $('t-nextat').textContent = D.stageLabel(nx[0]); } } }
-      if (cache.ev !== ev.name) { cache.ev = ev.name; $('t-event').textContent = ev.name + ': ' + ev.desc.split(', ')[0]; $('evchip').classList.toggle('weekend', !!ev.weekend); $('evchip').classList.remove('mini'); $('btn-event').style.display = 'none'; clearTimeout(UI.evT); UI.evT = setTimeout(() => { $('evchip').classList.add('mini'); $('btn-event').style.display = ''; }, 6000); G.calc(); }
+      if (cache.ev !== ev.name) { cache.ev = ev.name; $('t-event').textContent = ev.name + ': ' + ev.desc.split(', ')[0]; $('evchip').classList.toggle('weekend', !!ev.weekend); $('evchip').classList.add('mini'); $('btn-event').style.display = ''; G.calc(); }
+      // 오늘의 이벤트: 하루 한 번, 처음 들어왔을 때 창으로 알려 준다
+      if (S().evSeen !== U.today() && S().named && S().maxStage > 5 && !UI.modalKey && B.mode === 'stage' && !$('story').classList.contains('on') && (UI.evWait = (UI.evWait || 0) + 1) > 4) { S().evSeen = U.today(); openEvent(true); }
       if (navSig !== navSignature()) renderNav(); else updateDots();
       // MAX 단위 강화는 골드가 쌓일수록 살 수 있는 수가 달라지므로 주기적으로 다시 그린다
       if (UI.tab === 'grow' && UI.sub.grow === 'up' && s.opt.mult === 'max' && !hold) UI.dirty = true;

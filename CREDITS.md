@@ -14,6 +14,7 @@
 | 배경 음악 | Music Loops — "Retro Mystic", "Mission Plausible" | [Kenney](https://kenney.nl) | CC0 1.0 |
 | 글꼴 | Galmuri (Galmuri11 · Galmuri11 Bold · Galmuri9 · Galmuri14) | [quiple](https://github.com/quiple/galmuri) | SIL Open Font License 1.1 |
 | 글꼴 | Pretendard (Medium · ExtraBold, 게임에 쓰는 글자만 남긴 서브셋) | [orioncactus](https://github.com/orioncactus/pretendard) | SIL Open Font License 1.1 |
+| 글꼴 | 나눔손글씨 펜 (Nanum Pen Script, 요일 글자만 남긴 서브셋) | NHN, 산돌커뮤니케이션 ([Google Fonts](https://fonts.google.com/specimen/Nanum+Pen+Script)) | SIL Open Font License 1.1 |
 
 ## 참고
 
