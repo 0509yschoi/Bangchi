@@ -212,9 +212,9 @@
       h += renderRank();
     } else {
       const used = s.traits.str + s.traits.vit + s.traits.agi + s.traits.luk;
-      // 맨 위 작은 글씨로 남은 포인트, 그 아래 한 줄에 초기화(왼쪽)와 투자 단위(오른쪽)
+      // 오른쪽 위 작은 글씨로 남은 포인트, 그 아래 한 줄에 초기화(왼쪽)와 투자 단위(오른쪽)
       const tm = s.opt.tmult || 1;
-      h += '<p class="tphead">남은 포인트 <b>' + s.tp + '</b>, 레벨업마다 +1</p>' +
+      h += '<p class="tphead">남은 포인트 <b>' + s.tp + '</b></p>' +
         '<div class="upgrade-tools"><button class="btn gray sm rowbtn' + (used ? '' : ' cant') + '" data-act="traitReset">초기화' + cost('ic_gem', D.TRAIT_RESET_COST) + '</button>' +
         '<div class="chips" role="group" aria-label="투자 단위">' + [1, 10, 100].map((m) => '<button class="chip' + (tm === m ? ' on' : '') + '" data-act="tmult" data-arg="' + m + '">x' + m + '</button>').join('') + '</div></div>';
       D.TRAIT_ORDER.forEach((k) => {
@@ -499,7 +499,7 @@
     const s = S(), open = G.unlocked(D.RUNE_UNLOCK), list = s.rune[type] || [];
     let lines = '';
     if (!open) lines = '<span class="rline">' + lockTag(D.RUNE_UNLOCK) + '</span>';
-    else if (!list.length) lines = '<span class="rline">아직 각인이 없어요. 강화석으로 새겨 보세요</span>';
+    else if (!list.length) lines = '<span class="rline">각인 없음</span>';
     else list.forEach((r) => { const p = D.RUNE_POOL.find((x) => x.k === r.k); lines += '<span class="rline g' + r.g + '"><i class="gtag">' + gname(r.g) + '</i> ' + p.label + ' <b>+' + U.pct(G.runeValue(r)) + '</b></span>'; });
     return '<div class="runerow"><div class="rinfo"><div class="rname">' + D.GEAR[type].name + ' 칸 각인</div>' + lines + '</div>' +
       (open ? '<button class="btn sm' + cant('stone', D.RUNE_COST) + '" data-act="runeRoll" data-arg="' + type + '"' + need('stone', D.RUNE_COST) + '><small>' + (list.length ? '다시 새기기' : '새기기') + '</small>' + cost('ic_stone', D.RUNE_COST) + '</button>' : '') + '</div>';
@@ -793,6 +793,29 @@
     UI.modal({ key: 'week', title: def.name, body, foot: '<button class="btn gray" data-act="close">닫기</button>' +
       '<button class="btn red' + (keys > 0 ? '' : ' cant') + '" data-act="dgEnter" data-arg="' + k + '"><small>' + (keys > 0 ? '남은 횟수 ' + keys : untilMid() + ' 뒤 충전') + '</small><b>' + (raid ? '토벌 시작' : '도전 시작') + '</b></button>' });
   }
+  /** 일반 던전 카드: 보상은 종류만 그림으로 */
+  const DG_ICONS = { gold: ['ic_gold'], stone: ['ic_stone'], tome: ['ic_sscroll'], tower: ['ic_gem', 'ic_stone'] };
+  const dgIcons = (k) => '<span class="rwico">' + DG_ICONS[k].map((i) => ibox(i, 22)).join('') + '</span>';
+  const DG_RULE = { gold: '황금 미믹을 모두 처치', stone: '광산 골렘 처치', tome: '서고 사서 처치', tower: '층마다 수호자 처치' };
+  /** 일반 던전 자세히: 다음 단계 보상, 소탕 보상, 입장과 소탕 */
+  function openDungeon(k) {
+    const render = () => {
+      const def = D.DUNGEONS[k], st = S().dg[k], next = st.lv + 1, tower = k === 'tower';
+      const rw = (lv) => { const r = D.dungeonReward(k, lv); if (r.gold) r.gold = Math.floor(r.gold * G.C.goldMul); return rewardLine(r); };
+      const lbl = (lv) => (tower ? lv + '층' : 'Lv.' + lv);
+      let body = '<div class="wkhead">' + ibox(def.icon, 54) + '<div><b>' + def.name + '</b><span>' + def.time + '초 안에 ' + DG_RULE[k] + '</span></div></div>' +
+        '<div class="gridhead wkgrid"><b>보상</b>' + (def.keys ? '<span>' + (st.keys > 0 ? '남은 횟수 ' + st.keys : untilMid() + ' 뒤 충전') + '</span>' : '') + '</div>' +
+        '<div class="row tier now"><div class="rinfo"><div class="rname">' + (tower ? '다음 층' : '다음 단계') + ' <span class="lv">' + lbl(next) + '</span></div><div class="meta">' + rw(next) + '</div></div></div>';
+      if (def.keys && st.lv > 0) body += '<div class="row tier"><div class="rinfo"><div class="rname">소탕 <span class="lv">' + lbl(st.lv) + '</span></div><div class="meta">' + rw(st.lv) + '</div></div></div>';
+      const can = !def.keys || st.keys > 0;
+      const foot = '<button class="btn gray" data-act="close">닫기</button>' +
+        (def.keys ? '<button class="btn gray' + (st.lv > 0 && st.keys > 0 ? '' : ' cant') + '" data-act="dgSweep" data-arg="' + k + '">소탕</button>' : '') +
+        '<button class="btn red' + (can ? '' : ' cant') + '" data-act="dgEnter" data-arg="' + k + '">' + (tower ? '도전' : '입장') + '</button>';
+      return { body, foot };
+    };
+    const x = render();
+    UI.modal({ key: 'dg', title: D.DUNGEONS[k].name, body: x.body, foot: x.foot, render: () => { const y = render(); $('mbody').innerHTML = y.body; $('mfoot').innerHTML = y.foot; } });
+  }
   /** 지금 바로 소탕할 수 있는 횟수 (한 번 이상 클리어했고 입장 횟수가 남은 던전) */
   function sweepLeft() { const s = S(); return D.DUNGEON_ORDER.reduce((n, k) => n + (D.DUNGEONS[k].keys && s.dg[k].lv > 0 && G.unlocked(D.DUNGEONS[k].unlock) ? s.dg[k].keys : 0), 0); }
   function renderDungeon() {
@@ -803,12 +826,11 @@
     h += raidCard() + rushCard();
     D.DUNGEON_ORDER.forEach((k) => {
       const def = D.DUNGEONS[k], st = s.dg[k], unlocked = G.unlocked(def.unlock), next = st.lv + 1;
-      const r = D.dungeonReward(k, next);
-      if (r.gold) r.gold = Math.floor(r.gold * G.C.goldMul);
-      h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(def.icon, 48) + '</div>' +
-        '<div class="rinfo"><div class="dname">' + def.name + newTag(k) + (unlocked ? '<small>' + (k === 'tower' ? next + '층' : 'Lv.' + next) + '</small>' : '') + '</div>';
+      const tap = unlocked ? ' data-act="dgInfo" data-arg="' + k + '"' : '';
+      h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art"' + tap + '>' + ibox(def.icon, 48) + '</div>' +
+        '<div class="rinfo"' + tap + '><div class="dname">' + def.name + newTag(k) + (unlocked ? '<small>' + (k === 'tower' ? next + '층' : 'Lv.' + next) + '</small>' : '') + '</div>';
       if (unlocked) {
-        h += '<div class="meta">' + rewardLine(r) + (def.keys ? keyTag(st.keys) : '') + '</div>';
+        h += '<div class="meta">' + dgIcons(k) + (def.keys ? keyTag(st.keys) : '') + '</div>';
       }
       h += '</div>';
       if (unlocked) {
@@ -1777,7 +1799,7 @@
       if (st.lv <= 0) return fail('먼저 한 번 클리어해야 소탕할 수 있습니다');
       const r = B.sweep(k);
       if (!r) return fail('오늘의 입장 횟수를 모두 사용했습니다');
-      sfx('reward'); UI.toast('소탕 완료: ' + (r.gold ? '골드 +' + U.fmt(r.gold) : r.scroll ? '두루마리 +' + r.scroll : '강화석 +' + U.fmt(r.stone)), 'good'); UI.dirty = true;
+      sfx('reward'); UI.toast('소탕 완료: ' + (r.gold ? '골드 +' + U.fmt(r.gold) : r.scroll ? '두루마리 +' + r.scroll : '강화석 +' + U.fmt(r.stone)), 'good'); UI.dirty = true; refreshModal();
     },
     sweepAll() {
       const sum = {}; let n = 0;
@@ -1796,6 +1818,7 @@
     },
     rates(k) { openRates(k); },
     weekInfo(k) { openWeek(k); },
+    dgInfo(k) { openDungeon(k); },
     noticeOpen(id) { UI.noticeOpen = UI.noticeOpen === +id || (UI.noticeOpen === undefined && +id === D.NOTICES[0].id) ? 0 : +id; sfx('click'); refreshModal(); },
     goGrow() { UI.closeModal(true); UI.sub.grow = 'up'; ACT.nav('grow'); },
     dexKill() {
