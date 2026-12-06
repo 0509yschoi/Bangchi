@@ -981,7 +981,7 @@
     }
 
     // ---- 자동 스킬
-    if (S.skills.auto && h.state !== 'dead') {
+    if (S.skills.auto && G.autoSkillOpen() && h.state !== 'dead') {
       const slots = S.skills.slots;
       for (let i = 0; i < slots.length; i++) if (slots[i] && !(B.cd[slots[i]] > 0)) B.cast(slots[i], true);
     }

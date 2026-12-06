@@ -242,3 +242,22 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 .sdust b { font-size: 13px; }
 .sdust span { opacity: .75; font-size: 11px; }
 .cost .pstar { vertical-align: middle; margin-right: 2px; }
+
+/* 가호 남은 횟수, 잠긴 버튼 */
+.sqbtn .dot.num { width: auto; min-width: 15px; height: 15px; padding: 0 3px; top: 1px; right: 1px; border-radius: 8px;
+  font: 700 10px/15px inherit; font-family: inherit; color: #fff; text-align: center; font-style: normal; }
+.sqbtn.spent { filter: grayscale(.8) brightness(.75); }
+.togglebtn.locked { filter: grayscale(.9) brightness(.7); }
+.togglebtn.locked { position: relative; }
+.togglebtn.locked::after { content: ''; position: absolute; right: -4px; top: -5px; width: 11px; height: 13px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23201408' d='M2 0h3v1h1v2h1v5H0V3h1V1h1z'/%3E%3Cpath fill='%23cfc6b0' d='M2 1h3v2H4V2H3v1H2zM1 4h5v3H1z'/%3E%3Cpath fill='%23201408' d='M3 5h1v1H3z'/%3E%3C/svg%3E") no-repeat center/contain; image-rendering: pixelated; filter: none; }
+
+/* 다음 열림 */
+#nextchip { position: absolute; left: 0; right: 0; top: calc(var(--safe-t) + 146px); z-index: 3; width: max-content; max-width: 62%; margin: 0 auto;
+  display: flex; align-items: center; gap: 5px; padding: 2px 9px 2px 6px; border: 1px solid #6b5a3a; border-radius: 11px; background: #1b130ad0;
+  box-shadow: 0 2px 8px #0007; color: #f0e2c0; font: 500 12px/18px var(--font); white-space: nowrap; }
+#nextchip b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+#nextchip small { color: #b9a57c; font-size: 11px; }
+#nextchip .nlock { width: 9px; height: 11px; flex: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23201408' d='M2 0h3v1h1v2h1v5H0V3h1V1h1z'/%3E%3Cpath fill='%23cfc6b0' d='M2 1h3v2H4V2H3v1H2zM1 4h5v3H1z'/%3E%3Cpath fill='%23201408' d='M3 5h1v1H3z'/%3E%3C/svg%3E") no-repeat center/contain; image-rendering: pixelated; }
+#evchip:not(.mini) ~ #nextchip, .dgmode #nextchip, .bossmode #nextchip { display: none !important; }
+@media (max-height: 650px) { #nextchip { display: none !important; } }

@@ -989,8 +989,15 @@
     S.gem += D.DAILY_BONUS;
     return D.DAILY_BONUS;
   };
+  /** 가호 오늘 남은 무료 횟수 (날짜가 바뀌면 daily와 함께 다시 채워진다) */
+  G.buffLeft = (k) => { G.dailyTick(); return Math.max(0, D.BUFF_FREE - ((G.S.daily.buff || {})[k] || 0)); };
+  /** 열린 배속 단계 */
+  G.speeds = () => [1].concat(Object.keys(D.SPEED_UNLOCK).map(Number).filter((v) => G.unlocked(D.SPEED_UNLOCK[v])).sort((a, b) => a - b));
+  G.speedNow = () => { const v = G.S.opt.speed; return v === 1 || G.unlocked(D.SPEED_UNLOCK[v] || 1e9) ? v : 1; };
+  G.autoSkillOpen = () => G.unlocked(D.AUTO_UNLOCK.skill);
   A.buff = function (k) {
-    if (G.buffOn(k)) return false;
+    if (G.buffOn(k) || G.buffLeft(k) <= 0) return false;
+    const d = G.S.daily; d.buff = d.buff || {}; d.buff[k] = (d.buff[k] || 0) + 1;
     G.S.buffs[k] = Date.now() + D.BUFF_DUR * 1000;
     G.calc();
     return true;

@@ -1024,6 +1024,17 @@
     const nf = S().newFeat;
     D.FEATURES.forEach((f) => { if (nf[f.k] && f.tab === UI.tab && (!f.sub || UI.sub[f.tab] === f.sub)) delete nf[f.k]; });
   }
+  /** 아직 안 열린 것 중 가장 가까운 것 (전투 화면 위 '다음 열림' 표시) */
+  function nextUnlock() {
+    const now = G.cleared(), list = [];
+    D.NAV.forEach((n) => list.push([n.unlock, n.name + ' 메뉴']));
+    D.SKILL_SLOT_UNLOCK.forEach((u, i) => i && list.push([u, '스킬 슬롯 ' + (i + 1)]));
+    D.ALLY_SLOT_UNLOCK.forEach((u, i) => i && list.push([u, '동료 슬롯 ' + (i + 1)]));
+    D.FEATURES.forEach((f) => list.push([f.unlock, f.name]));
+    list.push([D.STAR.from, '여신님의 별자리']);
+    const up = list.filter((x) => x[0] > now).sort((a, b) => a[0] - b[0]);
+    return up[0] || null;
+  }
   function openFeatures() {
     const now = G.cleared();
     let h = '<p class="attsub">무엇이 언제 어디에 열리는지 한눈에</p>';
@@ -1465,9 +1476,11 @@
       if (cache['cdt' + i] !== txt) { cache['cdt' + i] = txt; el.lastChild.textContent = txt; }
       setCls(el, 'ready', cd <= 0, 'rdy' + i);
     }
-    setCls($('btn-auto'), 'on', s.skills.auto, 'autoskill');
-    setCls($('btn-speed'), 'on', s.opt.speed > 1, 'speedon');
-    setText('t-speed', 'x' + s.opt.speed);
+    setCls($('btn-auto'), 'on', s.skills.auto && G.autoSkillOpen(), 'autoskill');
+    setCls($('btn-auto'), 'locked', !G.autoSkillOpen(), 'autolock');
+    setCls($('btn-speed'), 'on', G.speedNow() > 1, 'speedon');
+    setCls($('btn-speed'), 'locked', G.speeds().length < 2, 'speedlock');
+    setText('t-speed', 'x' + G.speedNow());
 
     // 퀘스트
     const q = G.questState();
@@ -1501,8 +1514,8 @@
       ['atk', 'gold'].forEach((k) => {
         const el = $('buff-' + k), on = G.buffOn(k);
         setCls(el, 'on', on, 'buff' + k);
-        const t = on ? U.clock((s.buffs[k] - Date.now()) / 1000) : (k === 'atk' ? '공격x2' : '골드x2');
-        if (cache['bt' + k] !== t) { cache['bt' + k] = t; el.querySelector('em').textContent = t; el.querySelector('.dot').classList.toggle('on', !on); }
+        const t = on ? U.clock((s.buffs[k] - Date.now()) / 1000) : (k === 'atk' ? '공격x2' : '골드x2'), left = G.buffLeft(k);
+        if (cache['bt' + k] !== t + left) { cache['bt' + k] = t + left; el.querySelector('em').textContent = t; const d = el.querySelector('.dot'); d.classList.toggle('on', !on && left > 0); d.classList.add('num'); d.textContent = left; el.classList.toggle('spent', !on && !left); }
       });
       // 브라우저 상단 바 색을 지금 장면의 하늘색에 맞춘다
       const sky = G.R.skyTop();
@@ -1511,6 +1524,8 @@
       if (s.auto.rb && G.unlocked(D.AUTO_UNLOCK.rb) && rebirthReady() && B.mode === 'stage' && !UI.modalKey && B.hero.state !== 'dead' && !$('story').classList.contains('on')) { UI.toast('자동 재소환', 'good'); ACT.rebirthYes(); }
       else if (!UI.stuckTold && G.rebirthHint().k === 'ok' && stuck()) { UI.stuckTold = true; UI.toast('진행이 막혔나요? 재소환하면 축복 +' + U.comma(G.rebirthGain()) + ' (성장 › 재소환)', 'good'); UI.dirty = true; }
       const ev = G.event();
+      { const nx = nextUnlock(), key = nx ? nx.join() : '';
+        if (cache.nx !== key) { cache.nx = key; $('nextchip').style.display = nx ? '' : 'none'; if (nx) { $('t-next').textContent = nx[1]; $('t-nextat').textContent = D.stageLabel(nx[0]); } } }
       if (cache.ev !== ev.name) { cache.ev = ev.name; $('t-event').textContent = ev.name + ': ' + ev.desc.split(', ')[0]; $('evchip').classList.toggle('weekend', !!ev.weekend); $('evchip').classList.remove('mini'); $('btn-event').style.display = 'none'; clearTimeout(UI.evT); UI.evT = setTimeout(() => { $('evchip').classList.add('mini'); $('btn-event').style.display = ''; }, 6000); G.calc(); }
       if (navSig !== navSignature()) renderNav(); else updateDots();
       // MAX 단위 강화는 골드가 쌓일수록 살 수 있는 수가 달라지므로 주기적으로 다시 그린다
@@ -1684,13 +1699,13 @@
     resetYes() { G.resetSave(); B.init(); UI.tab = 'grow'; UI.closeModal(true); UI.dirty = true; renderNav(); G.save(); UI.toast('새로운 모험을 시작합니다'); },
     boss() { if (B.challengeBoss()) sfx('click'); },
     autoboss() { const s = S(); s.autoBoss = !s.autoBoss; sfx('click'); UI.toast(s.autoBoss ? '보스 자동 도전 켜짐' : '보스 자동 도전 꺼짐'); },
-    autoskill() { const s = S(); s.skills.auto = !s.skills.auto; sfx('click'); },
-    speed() { const s = S(); s.opt.speed = s.opt.speed === 1 ? 1.5 : (s.opt.speed === 1.5 ? 2 : 1); sfx('click'); },
+    autoskill() { if (!G.autoSkillOpen()) return fail('자동 스킬은 ' + lockText(D.AUTO_UNLOCK.skill)); const s = S(); s.skills.auto = !s.skills.auto; sfx('click'); },
+    speed() { const s = S(), list = G.speeds(); if (list.length < 2) return fail('배속은 ' + lockText(D.SPEED_UNLOCK[1.5])); const i = list.indexOf(G.speedNow()); s.opt.speed = list[(i + 1) % list.length]; sfx('click'); if (s.opt.speed === list[list.length - 1] && list.length < 3) UI.toast('2배속은 ' + lockText(D.SPEED_UNLOCK[2])); },
     cheerInfo() {
       const n = G.cheerStep(), c = D.CHEER;
       UI.modal({ key: 'cheer', title: '여신의 응원', body: '<p class="mtext" style="padding:8px 0">지금 <b>' + n + '단계</b>: 공격력과 체력 +' + U.pct(n * c.per) + '<br><br>이번 원정의 최고 기록 근처에서 오래 막혀 있으면<br>' + (c.step / 60) + '분마다 한 단계씩 올라요. (최대 ' + c.max + '단계)<br>기록을 넘을 때마다 ' + c.clear + '단계씩 줄어들어요.</p>', foot: '<button class="btn gray" data-act="close">확인</button>' });
     },
-    buff(k) { if (A.buff(k)) { sfx('buff'); B.emote(B.hero, 'hearts', 1.4); UI.toast('여신의 가호: ' + (k === 'atk' ? '공격력 2배' : '골드 획득 2배') + ' (' + (D.BUFF_DUR / 60) + '분)', 'good'); } else UI.toast('가호가 이미 적용 중입니다'); },
+    buff(k) { if (!G.buffOn(k) && G.buffLeft(k) <= 0) return fail('오늘 가호는 다 받았어요. 내일 다시 채워져요'); if (A.buff(k)) { sfx('buff'); B.emote(B.hero, 'hearts', 1.4); UI.toast('여신의 가호: ' + (k === 'atk' ? '공격력 2배' : '골드 획득 2배') + ' (' + (D.BUFF_DUR / 60) + '분, 오늘 ' + G.buffLeft(k) + '번 남음)', 'good'); } else UI.toast('가호가 이미 적용 중입니다'); },
     bless(arg, el, ev) { const r = el.getBoundingClientRect(), R = G.R; B.bless(R.worldX(ev.clientX - r.left), R.worldY(ev.clientY - r.top)); },
     slot(i) {
       const s = S(), key = s.skills.slots[+i];

@@ -23,7 +23,7 @@
     if (!(dt > 0)) return;
     if (dt > 0.1) dt = 0.1;
     if (running) {
-      let left = dt * G.S.opt.speed;
+      let left = dt * G.speedNow();
       while (left > 0.0001) {
         const step = Math.min(left, 1 / 30);
         B.update(step);
