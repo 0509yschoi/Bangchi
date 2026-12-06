@@ -83,6 +83,30 @@
     if (pendingOffline >= 60) { grantOffline(pendingOffline); pendingOffline = 0; } else if (!G.S.introSeen) UI.showIntro(); else if (!G.S.named) UI.openNaming(true);
   }
 
+  /** 타이틀 하늘에 희미하게 비치는 여신의 옆모습 (픽셀 실루엣, 머리 위 후광) */
+  function goddessArt() {
+    const W = 48, H = 56, K = 4, c = document.createElement('canvas'); c.width = W * K; c.height = H * K; const g = c.getContext('2d');
+    g.scale(K, K); g.fillStyle = '#fff';
+    const poly = (pts) => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); };
+    // 옆얼굴 (왼쪽 아래를 내려다봄)
+    poly([23, 8, 20, 11, 18.5, 14.5, 18, 17.5, 13, 22.5, 16.2, 23.4, 16, 25, 15, 26.3, 16.6, 27, 16.4, 28.6, 18.5, 30.5, 22.5, 30.5, 24, 33, 23, 40, 34, 40, 33, 22, 30, 10]);
+    // 뒤통수
+    g.beginPath(); g.arc(29.5, 17, 9, 0, 6.283); g.fill();
+    // 길게 흘러내리는 머리카락
+    g.beginPath(); g.moveTo(22, 9); g.bezierCurveTo(30, 4, 40, 8, 39, 20); g.bezierCurveTo(38, 30, 43, 36, 46, 42);
+    g.bezierCurveTo(42, 42, 40, 40, 38, 38); g.bezierCurveTo(40, 44, 44, 48, 47, 52); g.bezierCurveTo(40, 50, 35, 44, 33, 36); g.lineTo(30, 20); g.closePath(); g.fill();
+    // 어깨와 옷자락
+    g.beginPath(); g.moveTo(22, 38); g.bezierCurveTo(14, 41, 9, 46, 6, 56); g.lineTo(44, 56); g.bezierCurveTo(42, 48, 38, 42, 34, 38); g.closePath(); g.fill();
+    // 후광
+    g.lineWidth = 1.6; g.strokeStyle = '#fff'; g.beginPath(); g.ellipse(30, 6, 9, 2.6, -0.25, 0, 6.283); g.stroke();
+    const big = g.getImageData(0, 0, W * K, H * K).data;
+    const o = document.createElement('canvas'); o.width = W; o.height = H; const og = o.getContext('2d'), d = og.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let a = 0; for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) a += big[((y * K + j) * W * K + x * K + i) * 4 + 3];
+      const p = (y * W + x) * 4; d.data[p] = d.data[p + 1] = d.data[p + 2] = 255; d.data[p + 3] = a / (K * K) > 120 ? 255 : 0;
+    }
+    og.putImageData(d, 0, 0); return o.toDataURL();
+  }
   /** 타이틀의 편지: 이어 하는 사람에게는 자리를 비운 시간과 지금 있는 곳을 적어 보낸다 */
   function titleLetter(fresh) {
     const s = G.S;
@@ -104,6 +128,9 @@
 
   function boot() {
     const info = G.load();
+    // 게임 이름은 D.TITLE 한 곳에서: 창 제목과 타이틀 화면 제목이 따라간다
+    document.title = D.TITLE; document.querySelector('#title h1').textContent = D.TITLE;
+    try { $('title-goddess').style.backgroundImage = 'url(' + goddessArt() + ')'; } catch (e) { /* 그림이 없어도 타이틀은 뜬다 */ }
     { const e = G.event(); $('title-ev').innerHTML = UI.ibox(e.icon, 24) + '<span><b>오늘은 ' + e.name + '</b><em>' + e.desc + '</em></span>'; }
     if (!info.fresh) pendingOffline = Math.max(0, (Date.now() - G.S.lastSeen) / 1000);
     titleLetter(info.fresh);

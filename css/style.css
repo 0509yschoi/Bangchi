@@ -1,4 +1,4 @@
-/* 방치 원정대 — 다크 판타지 UI
+/* 여신 원정대 — 다크 판타지 UI
    짙은 패널 + 금속 질감의 금테 + 입체감 있는 버튼 + 굵은 외곽선 글씨.
    장면 속 그림(스프라이트)만 도트로 두고, UI 글씨는 매끈한 고딕(Pretendard)을 쓴다. */
 @font-face { font-family: 'Pretendard'; font-weight: 500; font-display: swap; src: url('../assets/fonts/Pretendard-Medium.subset.woff2') format('woff2'); }

@@ -1035,7 +1035,7 @@
       if (UI.missionTab === 'pass') return h + passHtml();
       if (UI.missionTab === 'week') {
         const w = G.weeklyState();
-        h += '<p class="attsub">매주 월요일에 새로 시작합니다</p>';
+        h += '<p class="attsub">매주 월요일에 새로 시작합니다</p>' + claimAllBtn('week');
         w.list.forEach((x) => {
           h += '<div class="row mission' + (x.claimed ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">' + x.m.text + '</div>' + prog(x.cur, x.m.n, U.fmt(x.cur) + '/' + U.fmt(x.m.n)) + '</div>' +
             (x.claimed ? '<button class="btn max">완료</button>' : '<button class="btn wk' + (x.done ? ' gold' : ' gray cant') + '" data-act="weeklyClaim" data-arg="' + x.m.k + '">' + cost('ic_gem', x.m.r.gem) + (x.m.r.scroll ? '<small>두루마리 +' + x.m.r.scroll + '</small>' : '') + '</button>') + '</div>';
@@ -1047,6 +1047,7 @@
       if (UI.missionTab === 'ach') {
         // 받을 수 있는 것 → 진행 중 → 다 끝난 것 순서
         const list = D.ACH.map(G.achState).sort((x, y) => (y.ready - x.ready) || (x.done - y.done));
+        h += claimAllBtn('ach');
         list.forEach((x) => {
           h += '<div class="row mission' + (x.done ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">' + x.a.name + '<span class="lv">' + Math.min(x.got + 1, x.a.tiers.length) + '단계 / ' + x.a.tiers.length + '</span></div>' +
             '<div class="rsub">' + U.comma(x.goal) + x.a.unit + (x.got < D.NICK_TIER ? ', ' + D.NICK_TIER + '단계에서 별명' : ', 별명 ‘' + D.NICK[x.a.k].name + '’') + '</div>' + prog(Math.min(x.cur, x.goal), x.goal, U.fmt(Math.min(x.cur, x.goal)) + '/' + U.fmt(x.goal)) + '</div>' +
@@ -1054,6 +1055,7 @@
         });
         return h;
       }
+      h += claimAllBtn('daily');
       st.list.forEach((x) => {
         h += '<div class="row mission' + (x.claimed ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">' + x.m.text + '</div>' + prog(x.cur, x.m.n) + '</div>' +
           (x.claimed ? '<button class="btn max">완료</button>' : '<button class="btn' + (x.done ? ' gold' : ' gray cant') + '" data-act="dailyClaim" data-arg="' + x.m.k + '">' + cost('ic_gem', x.m.r) + '</button>') + '</div>';
@@ -1064,6 +1066,14 @@
     };
     UI.modal({ key: 'daily', title: '미션', body: render(), render: () => { $('mbody').innerHTML = render(); } });
   }
+  /** 미션 탭에서 지금 받을 수 있는 개수 (완료 보너스 포함) */
+  function claimCount(tab) {
+    if (tab === 'ach') return D.ACH.filter((a) => G.achState(a).ready).length;
+    if (tab === 'week') { const w = G.weeklyState(); return w.list.filter((x) => x.done && !x.claimed).length + (w.allClaimed && !w.bonus ? 1 : 0); }
+    const st = G.dailyState(); return st.list.filter((x) => x.done && !x.claimed).length + (st.allClaimed && !st.bonus ? 1 : 0);
+  }
+  /** 두 개 이상 받을 게 있으면 탭 맨 위에 '모두 받기' */
+  const claimAllBtn = (tab) => (claimCount(tab) >= 2 ? '<button class="btn gold wide" data-act="claimAll" data-arg="' + tab + '">모두 받기</button>' : '');
   /** 원정 패스: 최고 스테이지 10마다 무료 한 칸, 황금 한 칸 */
   function passHtml() {
     const own = G.owns('pass'), ps = G.passS();
@@ -1871,6 +1881,22 @@
       else if (!st.q.go && !UI.modalKey) openDaily('quest');
     },
     daily() { openDaily(); },
+    claimAll(tab) {
+      let gem = 0, scroll = 0, relic = 0, n = 0;
+      if (tab === 'ach') {
+        D.ACH.forEach((a) => { let r; while ((r = A.claimAch(a.k))) { gem += r; n++; if (S().ach[a.k] === D.NICK_TIER) { UI.toast('별명 획득: ' + D.NICK[a.k].name, 'good'); if (!S().nick) A.nickSet(a.k); } } });
+      } else if (tab === 'week') {
+        G.weeklyState().list.forEach((x) => { const r = x.done && !x.claimed && A.claimWeekly(x.m.k); if (r) { gem += r.gem; scroll += r.scroll || 0; n++; } });
+        const b = A.claimWeeklyBonus(); if (b) { gem += b.gem; relic += D.WEEKLY_BONUS.relic; n++; }
+      } else {
+        G.dailyState().list.forEach((x) => { const r = x.done && !x.claimed && A.claimDaily(x.m.k); if (r) { gem += r; n++; } });
+        const b = A.claimDailyBonus(); if (b) { gem += b; n++; B.react('daily'); }
+      }
+      if (!n) return nope();
+      sfx('jackpot'); bump('cur-gem');
+      UI.toast('보상 ' + n + '개: 다이아 +' + U.comma(gem) + (scroll ? ', 두루마리 +' + scroll : '') + (relic ? ', 유물 조각 +' + relic : ''), 'good');
+      refreshModal(); updateDots(); UI.dirty = true;
+    },
     dailyClaim(k) { const r = A.claimDaily(k); if (r) { sfx('reward'); bump('cur-gem'); refreshModal(); UI.dirty = true; } else nope(); },
     dailyBonus() { const r = A.claimDailyBonus(); if (r) { sfx('jackpot'); bump('cur-gem'); UI.toast('일일 미션 올클리어! 다이아 +' + r, 'good'); refreshModal(); B.react('daily'); } else nope(); },
     settings() { openSettings(); },
