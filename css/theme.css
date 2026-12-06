@@ -399,3 +399,12 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 .rlinfo .prog { max-width: none; margin: 0; }
 .rlinfo .btn { align-self: flex-end; min-width: 76px; }
 .rlinfo .prog span { white-space: nowrap; }
+.tphead { margin: 0 2px 6px; font-size: 12px; color: var(--sub, #b9aa93); }
+.tphead b { color: var(--goldtext, #ffe08a); }
+/* 유물 카드 줄이기: 한 화면에 셋 */
+.rlcard { gap: 10px; margin-bottom: 6px; padding: 8px 10px; }
+.rlart { width: 76px; height: 76px; }
+.rlinfo { gap: 4px; }
+.rlname b { font-size: 15px; }
+.rleff { font-size: 12px; }
+.rlcard > .btn { flex: none; min-width: 64px; }
