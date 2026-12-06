@@ -1242,8 +1242,8 @@
     s.journalNew = Math.max(0, s.journalNew - 1);      // 지금 바로 읽으므로 새 편지로 세지 않는다
     UI.modal({ key: 'offline', title: '방치 일지 #' + e.n, noClose: true, silent: true,
       body: '<div class="letters">' + letterHtml({ kind: e.kind, title: e.title, body: e.body, sign: e.sign, t: e.t, n: e.n }) + '</div>' +
-        (r.sec >= D.OFFLINE_MAX ? '<p class="mtext"><small>방치 보상은 최대 12시간까지 쌓입니다.</small></p>' : '') +
-        '<p class="offsum">자리 비운 시간 <b>' + U.time(r.sec) + '</b>' + (bonus > 0 ? ', 방치 보너스 <b>+' + U.pct(bonus) + '</b>' : '') + '</p>' +
+        (r.sec >= D.OFFLINE_MAX ? '<p class="mtext"><small>방치 보상은 최대 12시간까지 쌓여요</small></p>' : '') +
+        (bonus > 0 ? '<p class="offsum">방치 보너스 <b>+' + U.pct(bonus) + '</b></p>' : '') +
         '<div class="rewards"><div class="rw">' + ibox('ic_ingot', 40) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>' +
         '<div class="rw">' + ibox('ic_exp', 42, 2) + '<b>' + U.fmt(r.exp) + '</b><span>경험치</span></div>' +
         (r.stone ? '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>' : '') +
@@ -1357,7 +1357,7 @@
       UI.modal({ key: 'journal', title: '지난 이야기', body: h, silent: true });
       return;
     }
-    const body = tabs + (list.length ? '<div class="letters">' + list.map(letterHtml).join('') + '</div><p class="note">최근 ' + G.JOURNAL_MAX + '통까지 보관합니다.</p>'
+    const body = tabs + (list.length ? '<div class="letters">' + list.map(letterHtml).join('') + '</div>'
       : '<p class="mtext" style="padding:16px 0">아직 받은 편지가 없어요.<br><small>자리를 비우거나 챕터를 깨면 편지가 와요</small></p>');
     UI.modal({ key: 'journal', title: '방치 일지 ' + list.length + '통', body, silent: true });
     sfx('page');

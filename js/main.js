@@ -104,6 +104,7 @@
 
   function boot() {
     const info = G.load();
+    { const e = G.event(); $('title-ev').innerHTML = UI.ibox(e.icon, 24) + '<span><b>오늘은 ' + e.name + '</b><em>' + e.desc + '</em></span>'; }
     if (!info.fresh) pendingOffline = Math.max(0, (Date.now() - G.S.lastSeen) / 1000);
     titleLetter(info.fresh);
     B.init();
