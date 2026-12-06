@@ -429,3 +429,9 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 /* 스킬, 동료: 자동 장착과 일괄 레벨업을 한 줄에 */
 .bulkrow { display: flex; gap: 8px; margin-bottom: 10px; }
 .bulkrow > .btn { flex: 1; min-width: 0; }
+/* 타이틀 제목은 화면 가운데에 */
+#title .title-top { height: 100%; }
+#title h1 { top: calc(var(--safe-t) + 39%); }
+#title .title-sub { top: calc(var(--safe-t) + 39% + 62px); }
+#title .title-start { top: calc(39% + 130px); }
+@media (max-width: 340px) { #title .title-sub { top: calc(var(--safe-t) + 39% + 50px); } #title .title-start { top: calc(39% + 110px); } }
