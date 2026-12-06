@@ -274,7 +274,7 @@
         h += '<div class="evrow' + (ev.weekend ? ' wk' : '') + '"><b class="evday">' + (i === 1 ? '내일' : D.DAY_NAMES[d]) + '</b><div><b>' + ev.name + '</b><span>' + ev.desc + '</span></div></div>';
       }
     }
-    h += '<p class="note">기기 날짜 기준입니다. 여신님 쉬는 날(토, 일)에는 우편으로 다이아 ' + D.WEEKEND_GIFT.gem + '이 한 번 와요.</p>';
+    h += '<p class="note">주말에는 추가로 다이아 선물이 있어요!</p>';
     UI.modal({ key: 'event', title: '오늘의 이벤트', body: h, foot: '<button class="btn gray" data-act="close">확인</button>' });
   }
 
@@ -905,22 +905,20 @@
     return h;
   }
   function renderCollection() {
-    let h = '';
-    const B2 = G.C.colB;
-    h += '<div class="colbon"><b>도감 보너스</b><span>공격력 <em>+' + U.pct(B2.atk) + '</em></span><span>체력 <em>+' + U.pct(B2.hp) + '</em></span><span>골드 <em>+' + U.pct(B2.gold) + '</em></span></div>';
-    D.COL.forEach((c) => {
-      const st = G.colState(c);
-      h += '<div class="dcard colcard"><div class="dname">' + c.name + '<small>' + st.have + ' / ' + st.total + '</small></div>' +
-        prog(st.have, st.total, Math.floor(st.have / st.total * 100) + '%') +
-        '<div class="colgrid' + (st.total <= 12 ? ' few' : '') + '">' + colIcons(c.k) + '</div><div class="colsteps">';
-      st.goals.forEach((g, i) => {
-        const done = i < st.got, ready = i === st.got && st.have >= g;
-        h += '<button class="colstep' + (done ? ' done' : ready ? ' ready' : '') + '"' + (ready ? ' data-act="colClaim" data-arg="' + c.k + '"' : '') + '>' +
-          '<em>' + Math.round(D.COL_STEPS[i] * 100) + '%</em><b>' + c.label.replace(' 획득', '') + ' +' + Math.round(D.COL_BONUS * 100) + '%</b><span>' + (done ? '받음' : sico('ic_gem') + D.COL_GEM[i]) + '</span></button>';
-      });
-      h += '</div></div>';
+    // 종류별 메뉴로 나눠 한 번에 하나만 (한 화면에 다 들어오게): 무기, 방어구, 장신구, 스킬, 동료
+    if (!D.COL.some((c) => c.k === UI.colTab)) { const r = D.COL.find((c) => G.colState(c).ready); UI.colTab = r ? r.k : D.COL[0].k; }
+    let h = '<div class="coltabs">' + D.COL.map((c) => '<button class="ctab' + (c.k === UI.colTab ? ' on' : '') + '" data-act="colTab" data-arg="' + c.k + '">' + c.name.replace(' 도감', '') +
+      '<i class="dot' + (G.colState(c).ready ? ' on' : '') + '"></i></button>').join('') + '</div>';
+    const c = D.COL.find((x) => x.k === UI.colTab), st = G.colState(c), lab = c.label.replace(' 획득', '');
+    h += '<div class="dcard colcard"><div class="colhead"><b>' + st.have + ' / ' + st.total + '</b><div class="pbar"><i style="width:' + Math.floor(st.have / st.total * 100) + '%"></i></div>' +
+      '<span>' + lab + ' <em>+' + Math.round(st.got * D.COL_BONUS * 100) + '%</em></span></div>' +
+      '<div class="colgrid' + (st.total <= 12 ? ' few' : '') + '">' + colIcons(c.k) + '</div><div class="colsteps">';
+    st.goals.forEach((g, i) => {
+      const done = i < st.got, ready = i === st.got && st.have >= g;
+      h += '<button class="colstep' + (done ? ' done' : ready ? ' ready' : '') + '"' + (ready ? ' data-act="colClaim" data-arg="' + c.k + '"' : '') + '>' +
+        '<em>' + Math.round(D.COL_STEPS[i] * 100) + '%<span>' + (done ? '받음' : sico('ic_gem') + D.COL_GEM[i]) + '</span></em><b>' + lab + ' +' + Math.round(D.COL_BONUS * 100) + '%</b></button>';
     });
-    return h;
+    return h + '</div></div>';
   }
 
   // ============================================================ 상점
@@ -1831,6 +1829,7 @@
       UI.closeModal(true); UI.tab = f.tab; if (f.sub) UI.sub[f.tab] = f.sub; $('panel').scrollTop = 0; UI.dirty = true; renderNav(); sfx('tab');
     },
     nick(k) { if (!G.nickOwned(k)) return fail('업적 ' + D.NICK_TIER + '단계를 받으면 얻어요'); A.nickSet(k); sfx('equip'); UI.dirty = true; refreshModal(); },
+    colTab(k) { UI.colTab = k; sfx('tab'); UI.dirty = true; },
     offlineX2() { if (UI.offlineClaim) UI.offlineClaim(true); },
     allyDeploy(key) { if (A.allyDeploy(key)) { B.syncAllies(); sfx('equip'); UI.toast(D.ALLIES[key].name + ' 출전!', 'good'); UI.dirty = true; refreshModal(); setTimeout(() => G.emit('say', key, D.ALLIES[key].talk.hi), 250); } else fail(G.allySlotsOpen() ? '빈 자리가 없습니다. 먼저 동료를 쉬게 하세요' : lockText(D.ALLY_SLOT_UNLOCK[0])); },
     allyRecall(key) { if (A.allyRecall(key)) { B.syncAllies(); sfx('cloth'); UI.dirty = true; refreshModal(); } },

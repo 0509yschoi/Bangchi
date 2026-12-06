@@ -233,7 +233,7 @@
     const chapterBoss = ch.sub === D.STAGES_PER_CHAPTER;
     const reward = { gem: 0, stone: 0 };
     if (first) {
-      reward.gem = (chapterBoss ? D.CHAPTER_GEM : D.STAGE_GEM) * (G.event().bossGem || 1);
+      reward.gem = chapterBoss ? D.CHAPTER_GEM : D.STAGE_GEM;
       reward.stone = chapterBoss ? 10 : 2;
       if (chapterBoss && ch.loop >= 1) { reward.gem += D.LOOP_BONUS.gem; reward.scroll = D.LOOP_BONUS.scroll; reward.loop = true; }
       S.maxStage = S.stage + 1;
@@ -242,7 +242,7 @@
     { const d = D.STAR.dust(S.stage); if (d > 0) { const open = !!S.star; G.starS(); reward.dust = d; if (!open) G.emit('starOpen'); if (B.hero) B.text(B.hero.x, B.hero.y - 34, '별가루 +' + d, 'item'); } }
     G.gain(reward);
     // 유물 조각: 챕터 첫 정복 5개, 보스 25% 확률로 1개
-    const drops = first && chapterBoss ? 5 : Math.random() < 0.25 ? 1 : 0;
+    const drops = first && chapterBoss ? 5 : Math.random() < 0.25 * (G.event().bossRelic || 1) ? 1 : 0;
     if (drops) G.emit('relicdrop', G.dropRelic(drops));
     G.count('boss');
     const prevTheme = D.chapterOf(S.stage).theme;
@@ -411,6 +411,7 @@
     if (m.state === 'dead') return;
     opt = opt || {};
     if (m.boss && G.C.relic.boss) d.dmg *= 1 + G.C.relic.boss;
+    if (m.boss && G.event().bossDmg) d.dmg *= G.event().bossDmg;     // 보스 사냥의 날
     if (B.dg && B.dg.type === 'raid' && m.boss) B.dg.dmg += Math.min(d.dmg, Math.max(0, m.hp));
     m.hp -= d.dmg;
     m.hitT = 0.12;

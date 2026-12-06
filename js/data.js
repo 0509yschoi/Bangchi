@@ -617,7 +617,7 @@
   D.EVENTS = [
     { name: '여신님 쉬는 날', desc: '골드 ×2, 경험치 ×1.5', gold: 2, exp: 1.5, weekend: true, icon: 'ic_gold', short: '휴무' },
     { name: '강화석의 날', desc: '강화석 광산, 방치 강화석 ×2', stone: 2, icon: 'ic_stone', short: '강화석' },
-    { name: '보스 사냥의 날', desc: '스테이지 첫 클리어 다이아 ×2', bossGem: 2, icon: 'big_demon_idle_f0', isz: 30, short: '보스' },
+    { name: '보스 사냥의 날', desc: '보스 피해 ×1.5, 유물 조각 확률 ×2', bossDmg: 1.5, bossRelic: 2, icon: 'big_demon_idle_f0', isz: 30, short: '보스' },
     { name: '수련의 날', desc: '경험치 ×2', exp: 2, icon: 'ic_exp', short: '수련' },
     { name: '황금의 날', desc: '황금 던전 보상 ×2, 골드 ×1.3', goldDg: 2, gold: 1.3, icon: 'ic_ingot', short: '황금' },
     { name: '여신의 날', desc: '여신의 손길(화면 터치) 피해 ×3', bless: 3, icon: 'em_heart', short: '여신' },
@@ -691,6 +691,7 @@
   D.HQ_UNLOCK = 50; D.HQ_MAX = 50; D.HQ_Q = 1.45;
   D.hqCost = (k, lv) => Math.ceil(D.HQ[k].cost * Math.pow(D.HQ_Q, lv) / 1000) * 1000;
   D.NOTICES = [
+    { id: 48, title: '도감 메뉴, 보스 사냥의 날', body: '도감을 무기, 방어구, 장신구, 스킬, 동료로 나눴어요.\n보스 사냥의 날은 보스 피해 ×1.5, 유물 조각 확률 ×2로 바뀌었습니다.' },
     { id: 47, title: '기사 소환 중', body: '게임을 불러오는 동안 마법진 위로 기사가 떠올라요.\n방치 일지 편지가 한 문단으로 이어지고, 보상 숫자가 차오릅니다.' },
     { id: 46, title: '방치 보상 2배는 무료', body: '방치 일지의 2배로 받기에 다이아가 들지 않아요.\n광고 제거를 산 분은 방치 보상을 늘 2배로 받습니다.' },
     { id: 45, title: '여신님 둘레에 별자리', body: '타이틀 하늘에 별자리가 천천히 그어졌다 사라져요.\n오늘의 이벤트 창은 다른 요일을 한 줄씩 보기 쉽게 정리했어요.' },
