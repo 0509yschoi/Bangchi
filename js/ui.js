@@ -286,7 +286,9 @@
         '<button class="tab' + (UI.mailTab === 'notice' ? ' on' : '') + '" data-act="mailTab" data-arg="notice">공지<i class="dot' + (G.noticeNew() ? ' on' : '') + '"></i></button></div>';
       if (UI.mailTab === 'notice') {
         s.mail.notice = D.NOTICES[0].id; updateDots();
-        D.NOTICES.forEach((n) => { h += '<div class="row notice"><div class="rinfo"><div class="rname">' + esc(n.title) + '</div><p class="nbody">' + esc(n.body) + '</p></div></div>'; });
+        // 맨 위 공지만 펼쳐 두고, 나머지는 제목만. 누르면 펼친다
+        const openId = UI.noticeOpen === undefined ? D.NOTICES[0].id : UI.noticeOpen;
+        D.NOTICES.forEach((n) => { const on = n.id === openId; h += '<div class="row notice' + (on ? ' on' : '') + '" data-act="noticeOpen" data-arg="' + n.id + '"><div class="rinfo"><div class="rname">' + esc(n.title) + '</div>' + (on ? '<p class="nbody">' + esc(n.body) + '</p>' : '') + '</div><i class="ncaret"></i></div>'; });
         return { body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' };
       }
       if (!list.length) h += (charLine('elf_f', '우편이 하나도 없어요. 여신님은 편지를 잘 안 쓰시거든요. 챕터를 넘거나 처음 해내는 일이 있으면 와요!') || '<p class="mtext" style="padding:22px 0">받을 우편이 없어요.<br><small>챕터를 넘거나 처음 해내는 일이 있으면 우편이 옵니다.</small></p>');
@@ -351,7 +353,7 @@
     h += '<div class="row"><div class="rinfo"><div class="rname">다음 칭호: ' + next.name + '</div>' +
       '<div class="rsub">레벨 ' + next.lv + ' 이상, 시험관 40초 안에 처치</div>' + prog(Math.min(s.lv, next.lv), next.lv, 'Lv.' + s.lv + ' / ' + next.lv) + '</div>' +
       '<button class="btn red' + (can ? '' : ' cant') + '" data-act="rankTry"><small>승급 시련</small>도전</button></div>';
-    h += '<button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">' + (G.lookClaimable() ? '외형 도감 보상 받기' : '외형 도감') + '</button>';
+    h += '<button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">' + (G.lookClaimable() ? '외형 보상 받기' : '외형') + '</button>';
     h += '<p class="note">시련에 실패해도 잃는 것은 없습니다. 더 강해져서 다시 도전하세요.<br>승급하면 다이아 ' + D.RANK_GEM + '을 받고 기사의 외형이 달라집니다.</p>';
     return h;
   }
@@ -854,7 +856,7 @@
   function renderCollection() {
     let h = '';
     const B2 = G.C.colB;
-    h += '<p class="note" style="margin:0 0 8px">한 번이라도 얻으면 도감에 기록됩니다. 도감 보너스 공격력 +' + U.pct(B2.atk) + ', 체력 +' + U.pct(B2.hp) + ', 골드 +' + U.pct(B2.gold) + '</p>';
+    h += '<div class="colbon"><b>도감 보너스</b><span>공격력 <em>+' + U.pct(B2.atk) + '</em></span><span>체력 <em>+' + U.pct(B2.hp) + '</em></span><span>골드 <em>+' + U.pct(B2.gold) + '</em></span></div>';
     D.COL.forEach((c) => {
       const st = G.colState(c);
       h += '<div class="dcard colcard"><div class="dname">' + c.name + '<small>' + st.have + ' / ' + st.total + '</small></div>' +
@@ -1053,7 +1055,7 @@
       const own = G.skinOwned(sk), on = s.skin.eq === sk.k;
       skins += '<button class="skin' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="skin" data-arg="' + sk.k + '">' + ibox(G.heroSkin(null, sk.k) + '_idle_f0', 40) + '<b>' + sk.name + '</b><span>' + (on ? '착용 중' : own ? '착용하기' : sk.desc) + '</span></button>';
     });
-    skins += '</div><button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">' + (G.lookClaimable() ? '외형 도감 보상 받기' : '외형 도감') + '</button>';
+    skins += '</div><button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">' + (G.lookClaimable() ? '외형 보상 받기' : '외형') + '</button>';
     let nicks = '<p class="attsub">별명</p><div class="nicks">';
     D.ACH.forEach((a) => {
       const n = D.NICK[a.k], own = G.nickOwned(a.k), on = own && s.nick === a.k;
@@ -1243,7 +1245,7 @@
     D.PET_ORDER.forEach((k) => { const t = G.petTier(k); n += t;
       D.PET_LOOK[k].forEach((nm, i) => { c += cell(t > i, ibox(G.petSprite(k, i + 1), 48, 2), nm, D.PETS[k].name + ' Lv.' + D.PET_LOOK_LV[i]); }); });
     body += sec('펫 장식', c, n, D.PET_ORDER.length * 3);
-    UI.modal({ key: 'looks', title: '외형 도감', body: (() => { const nx = G.lookNext(), can = G.lookClaimable(), lg = s.lookGot || 0;
+    UI.modal({ key: 'looks', title: '외형', body: (() => { const nx = G.lookNext(), can = G.lookClaimable(), lg = s.lookGot || 0;
         return '<div class="row dexkill"><div class="rinfo"><div class="rname">모은 외형 ' + got + ' / ' + all + '</div><div class="rsub">' + (lg ? '받은 보너스: 공격력, 체력 +' + U.pct(lg * D.LOOK_PER) + '<br>' : '') + (nx ? nx.n + '개를 모으면 다이아와 공격력, 체력 +' + U.pct(D.LOOK_PER) : '모든 보상을 받았어요') + '</div></div>' +
           (nx ? '<button class="btn' + (can ? ' gold' : ' gray cant') + '" data-act="lookClaim">' + (can ? '<small>받기</small>' : '<small>' + got + ' / ' + nx.n + '</small>') + cost('ic_gem', nx.gem) + '</button>' : '<button class="btn max">완료</button>') + '</div>'; })() + body, foot: '<button class="btn gray" data-act="close">확인</button>' });
   }
@@ -1312,7 +1314,7 @@
       return;
     }
     const body = tabs + (list.length ? '<div class="letters">' + list.map(letterHtml).join('') + '</div><p class="note">최근 ' + G.JOURNAL_MAX + '통까지 보관합니다.</p>'
-      : '<p class="mtext" style="padding:16px 0">아직 받은 편지가 없어요.<br><small>잠시 자리를 비우거나 챕터를 정복하면<br>' + esc(U.josa(s.heroName, '이/가')) + ' 일지를 남깁니다.</small></p>');
+      : '<p class="mtext" style="padding:16px 0">아직 받은 편지가 없어요.<br><small>자리를 비우거나 챕터를 깨면 편지가 와요</small></p>');
     UI.modal({ key: 'journal', title: '방치 일지 ' + list.length + '통', body, silent: true });
     sfx('page');
   }
@@ -1773,6 +1775,7 @@
     },
     rates(k) { openRates(k); },
     weekInfo(k) { openWeek(k); },
+    noticeOpen(id) { UI.noticeOpen = UI.noticeOpen === +id || (UI.noticeOpen === undefined && +id === D.NOTICES[0].id) ? 0 : +id; sfx('click'); refreshModal(); },
     goGrow() { UI.closeModal(true); UI.sub.grow = 'up'; ACT.nav('grow'); },
     dexKill() {
       const r = A.dexKillClaim();

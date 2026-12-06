@@ -369,3 +369,14 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 /* 출석부 7일차: 상자와 수량을 옆으로 */
 .acell.d7 { flex-direction: row; gap: 12px; padding-top: 16px; }
 .acell.d7 .aday { position: absolute; top: 5px; left: 0; right: 0; text-align: center; }
+/* 공지: 접고 펼치기 */
+.row.notice { cursor: pointer; align-items: flex-start; }
+.row.notice .ncaret { flex: none; width: 8px; height: 8px; margin: 6px 4px 0 8px; border-right: 2px solid #9c8a6a; border-bottom: 2px solid #9c8a6a; transform: rotate(45deg); }
+.row.notice.on .ncaret { transform: rotate(-135deg); margin-top: 10px; }
+.row.notice:not(.on) .rname { color: #d8c8a8; }
+/* 도감 보너스 한 줄 */
+.colbon { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid #3a2f22; background: #18120c; font-size: 13px; color: var(--sub, #b9aa93); }
+.colbon > b { color: #ffe08a; font-size: 13px; margin-right: 2px; }
+.colbon em { font-style: normal; font-weight: 700; color: #8ff07c; }
+.row.notice:not(.on) { min-height: 0; padding-top: 10px; padding-bottom: 10px; align-items: center; }
+.row.notice:not(.on) .ncaret { margin-top: 0; }
