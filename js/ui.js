@@ -159,7 +159,7 @@
         '<div class="rval"><b>' + a.label + ' +' + U.pct(lv * a.per) + '</b>' + (max ? '' : ARR + '<u>+' + U.pct((lv + 1) * a.per) + '</u>') + '</div></div>' +
         (max ? '<button class="btn max">최대</button>' : '<button class="btn green' + (st.dust >= c ? '' : ' cant') + '" data-act="starUp" data-arg="' + k + '" data-hold="1"><small>강화 +1</small>' + dustCost(c) + '</button>') + '</div>';
     });
-    return h + charNote('star', '별가루는 ' + D.STAR.from + ' 스테이지부터 깰 때마다 모입니다. 재소환해도 남아요.');
+    return h + charNote('star', '별가루는 ' + D.STAR.from + ' 스테이지부터 모여요. 재소환해도 남아요.');
   }
   /** 한 줄 도구 안에 들어가는 작은 자동 스위치. 잠겨 있으면 빈 문자열 */
   function autoChip(k, label) {
@@ -201,7 +201,7 @@
             : '<button class="btn green' + (b.afford ? '' : ' cant') + '" data-act="up" data-arg="' + k + '" data-hold="1"' + need('gold', b.cost) + '><small>강화 +' + b.n + '</small>' + cost('ic_gold', b.cost) + '</button>') +
           '</div>';
       });
-      h += charNote('up', '버튼을 길게 누르면 연속으로 강화합니다.');
+      h += charNote('up', '길게 누르면 계속 강화돼요.');
     } else if (UI.sub.grow === 'hq') {
       h += renderHq();
     } else if (UI.sub.grow === 'star') {
@@ -232,7 +232,7 @@
   function renderHq() {
     const s = S(), total = G.hqLevel(), full = D.HQ_ORDER.length * D.HQ_MAX;
     let h = '<div class="hqhead"><div class="hqmark">' + ibox('ic_nav_shield', 36) + '</div><div class="hqinfo"><b>원정대 본부 <em>Lv.' + total + '</em></b>' +
-      '<span>골드로 시설을 키웁니다. 재소환해도 유지</span><div class="hqbar"><i style="width:' + (total / full * 100).toFixed(1) + '%"></i></div></div></div>';
+      '<span>재소환해도 남아요</span><div class="hqbar"><i style="width:' + (total / full * 100).toFixed(1) + '%"></i></div></div></div>';
     if (!G.hqOpen()) {
       // 잠겨 있어도 어떤 시설이 생기는지는 흐리게 보여 준다
       let pv = '';
@@ -248,7 +248,7 @@
           : '<button class="btn green' + (s.gold >= c ? '' : ' cant') + '" data-act="hqUp" data-arg="' + k + '" data-hold="1"' + need('gold', c) + '><small>증축</small>' + cost('ic_gold', c) + '</button>') +
         '</div>';
     });
-    return h + charNote('rb', '재소환하면 골드는 사라지지만 본부는 남습니다.<br>재소환 전에 남은 골드를 본부에 써 두세요.');
+    return h + charNote('rb', '재소환하면 골드는 사라져요. 남은 골드는 본부에 써 두세요.');
   }
 
   // ============================================================ 요일 이벤트
@@ -537,7 +537,7 @@
     else h += autoRow('gear', '자동 합성과 장착', '');
     h += '<div class="grid">';
     for (let i = 0; i < 24; i++) h += gearCell(type, i, { act: 'gearSel' });
-    h += '</div>' + charNote('gear', '같은 장비 ' + D.MERGE_NEED + '개를 합성하면 다음 단계 장비 1개가 됩니다.<br>한 번이라도 얻은 장비는 보유 효과가 계속 적용됩니다.');
+    h += '</div>' + charNote('gear', '같은 장비 ' + D.MERGE_NEED + '개를 합치면 다음 단계 1개가 돼요.');
     return h;
   }
   function openGear(type, i) {
@@ -605,7 +605,7 @@
         '<b class="cname gname g' + d.grade + '">' + d.name + '</b><span class="clv">' + (lv ? 'Lv.' + lv : gname(d.grade)) + '</span></div>';
     });
     h += '</div>';
-    h += charNote('skill', '스킬은 보유만 해도 공격력이 오릅니다.<br>중복으로 얻은 스킬은 레벨업 재료가 됩니다.');
+    h += charNote('skill', '갖고만 있어도 공격력이 올라요. 겹친 스킬은 레벨업 재료예요.');
     return h;
   }
   function openSkill(key) {
@@ -665,7 +665,7 @@
         '<b class="cname gname g' + d.grade + '">' + d.name + '</b><span class="clv">' + (lv ? 'Lv.' + lv : gname(d.grade)) + '</span></div>';
     });
     h += '</div>';
-    h += charNote('ally', '동료는 영웅 공격력의 일정 비율로 함께 공격합니다.<br>출전하지 않아도 보유 효과는 적용됩니다.');
+    h += charNote('ally', '출전하지 않아도 보유 효과는 들어가요.');
     return h;
   }
 
@@ -748,7 +748,7 @@
       }
       h += '</div>';
     });
-    h += charNote('pet', '펫은 한 마리만 데리고 다닐 수 있습니다. 레벨업 비용은 지금 스테이지에 맞춰 달라집니다.');
+    h += charNote('pet', '펫은 한 마리만 데리고 다닐 수 있어요.');
     return h;
   }
 
@@ -794,9 +794,14 @@
     if (open) h += '<div class="btns"><button class="btn red' + (keys > 0 ? '' : ' cant') + '" data-act="dgEnter" data-arg="rush">도전</button></div>';
     return h + '</div>' + (open ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
   }
+  /** 지금 바로 소탕할 수 있는 횟수 (한 번 이상 클리어했고 입장 횟수가 남은 던전) */
+  function sweepLeft() { const s = S(); return D.DUNGEON_ORDER.reduce((n, k) => n + (D.DUNGEONS[k].keys && s.dg[k].lv > 0 && G.unlocked(D.DUNGEONS[k].unlock) ? s.dg[k].keys : 0), 0); }
   function renderDungeon() {
     const s = S();
-    let h = raidCard() + rushCard();
+    let h = '';
+    const sw = sweepLeft();
+    if (sw >= 2) h += '<button class="btn gold wide" data-act="sweepAll">모두 소탕 ' + sw + '회</button>';
+    h += raidCard() + rushCard();
     D.DUNGEON_ORDER.forEach((k) => {
       const def = D.DUNGEONS[k], st = s.dg[k], unlocked = G.unlocked(def.unlock), next = st.lv + 1;
       const r = D.dungeonReward(k, next);
@@ -816,7 +821,7 @@
       }
       h += '</div>' + (unlocked ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
     });
-    h += charNote('dungeon', '황금 던전, 강화석 광산, 마법 서고의 입장 횟수는 매일 충전됩니다.<br>실패하면 횟수가 차감되지 않습니다. 소탕은 클리어한 최고 단계 보상을 바로 받습니다.');
+    h += charNote('dungeon', '실패하면 입장 횟수가 줄지 않아요. 소탕은 최고 단계 보상을 바로 줘요.');
     return h;
   }
 
@@ -843,7 +848,7 @@
       }
       h += (unlocked ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
     });
-    h += charNote('summon', '소환할수록 소환 레벨이 올라 높은 등급 확률이 증가합니다.<br>다이아는 스테이지 첫 클리어, 가이드, 일일 미션, 시련의 탑에서 얻습니다.');
+    h += charNote('summon', '많이 소환할수록 좋은 등급이 잘 나와요.');
     return h;
   }
   // ============================================================ 도감
@@ -911,7 +916,7 @@
       h += '<tr' + (i + 1 === lv ? ' class="now"' : '') + '><td>' + (i + 1) + '</td>' + row.map((v) => '<td>' + (v ? v + '%' : '-') + '</td>').join('') + '</tr>';
     });
     h += '</table>';
-    if (kind === 'gear') h += '<p class="credits">같은 등급 안의 단계 확률 — 4등급 ' + def.tier[0] + '%, 3등급 ' + def.tier[1] + '%, 2등급 ' + def.tier[2] + '%, 1등급 ' + def.tier[3] + '%<br>무기, 방어구, 장신구는 같은 확률로 등장합니다.</p>';
+    if (kind === 'gear') h += '<p class="credits">같은 등급 안의 단계 확률: 4등급 ' + def.tier[0] + '%, 3등급 ' + def.tier[1] + '%, 2등급 ' + def.tier[2] + '%, 1등급 ' + def.tier[3] + '%<br>무기, 방어구, 장신구는 같은 확률로 등장합니다.</p>';
     { const g = gname(D.SUMMON_PITY[kind].grade); h += '<p class="credits">' + g + ' 등급이 나올 수 있는 소환 레벨부터, ' + D.SUMMON_PITY.n + '회 동안 ' + g + ' 이상이 없으면 다음 한 번은 ' + g + ' 확정입니다. ' + (kind === 'gear' ? '가장 약한 부위로 나옵니다.' : '아직 없는 것부터 나옵니다.') + '</p>'; }
     UI.modal({ key: 'rates', title: def.name + ' 확률표', body: h, foot: '<button class="btn gray" data-act="close">확인</button>' });
   }
@@ -1139,7 +1144,7 @@
         '<div class="setrow" style="border:0;padding-bottom:4px">세이브 데이터</div>' +
         '<textarea class="save" id="save-text" placeholder="내보내기를 누르면 세이브 코드가 여기에 표시됩니다. 다른 기기에서는 코드를 붙여넣고 불러오기를 누르세요." spellcheck="false"></textarea>' +
         '<div class="btnrow"><button class="btn gray" data-act="export">내보내기</button><button class="btn gray" data-act="import">불러오기</button><button class="btn red" data-act="reset">초기화</button></div>' +
-        '<p class="credits"><b>크레딧</b> — 캐릭터와 던전: 0x72 DungeonTileset II, 아이콘과 이펙트: Dungeon Crawl Stone Soup tiles, 효과음과 음악: Kenney (모두 CC0), 글꼴: Pretendard, Galmuri (SIL OFL)</p>';
+        '<p class="credits"><b>크레딧</b><br>캐릭터와 던전: 0x72 DungeonTileset II, 아이콘과 이펙트: Dungeon Crawl Stone Soup tiles, 효과음과 음악: Kenney (모두 CC0), 글꼴: Pretendard, Galmuri (SIL OFL)</p>';
     };
     UI.modal({ key: 'settings', title: '설정', body: render(), render: () => { const t = $('save-text'), v = t ? t.value : ''; $('mbody').innerHTML = render(); if ($('save-text')) $('save-text').value = v; } });
   }
@@ -1741,6 +1746,13 @@
       if (!r) return fail('오늘의 입장 횟수를 모두 사용했습니다');
       sfx('reward'); UI.toast('소탕 완료: ' + (r.gold ? '골드 +' + U.fmt(r.gold) : r.scroll ? '두루마리 +' + r.scroll : '강화석 +' + U.fmt(r.stone)), 'good'); UI.dirty = true;
     },
+    sweepAll() {
+      const sum = {}; let n = 0;
+      D.DUNGEON_ORDER.forEach((k) => { if (!G.unlocked(D.DUNGEONS[k].unlock)) return; let r; while ((r = B.sweep(k))) { n++; for (const x in r) if (typeof r[x] === 'number') sum[x] = (sum[x] || 0) + r[x]; } });
+      if (!n) return nope();
+      const parts = [sum.gold && '골드 +' + U.fmt(sum.gold), sum.stone && '강화석 +' + U.fmt(sum.stone), sum.scroll && '두루마리 +' + sum.scroll, sum.gem && '다이아 +' + U.comma(sum.gem)].filter(Boolean);
+      sfx('jackpot'); bump('cur-gold'); UI.toast('소탕 ' + n + '회: ' + parts.join(', '), 'good'); UI.dirty = true; updateDots();
+    },
     summon(arg) {
       const p = arg.split(':'), n = +p[1];
       if (S().gem < D.SUMMON_COST[n]) return fail('다이아가 부족합니다');
@@ -2240,7 +2252,7 @@
       clearTimeout(timers[who]);
       timers[who] = setTimeout(() => el.classList.remove('on'), 2600);
     });
-    G.on('bossfail', (why) => { UI.banner('도전 실패', 'red', why === 'time' ? '시간 초과 — 더 강해져서 다시 도전하세요' : '쓰러졌습니다 — 체력을 강화하세요'); UI.dirty = true; });
+    G.on('bossfail', (why) => { UI.banner('도전 실패', 'red', why === 'time' ? '시간이 모자랐어요' : '쓰러졌어요'); UI.dirty = true; });
     G.on('cheer', (n) => { UI.toast('여신의 응원 ' + n + '단계: 공격력과 체력 +' + U.pct(n * D.CHEER.per), 'good'); sfx('buff'); B.emote(B.hero, 'heart', 1.6); if (n === 1) G.emit('say', 'hero', '어, 힘이 나요. 여신님이 보고 계신가?'); UI.dirty = true; });
     G.on('retreat', () => { UI.banner('후퇴', 'blue', '체력을 강화한 뒤 다시 도전하세요'); UI.dirty = true; });
     G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, '레벨 업!', 'level'); B.levelFx(); sfx('levelup'); if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
