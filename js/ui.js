@@ -214,14 +214,16 @@
       const used = s.traits.str + s.traits.vit + s.traits.agi + s.traits.luk;
       h += '<div class="head"><p>남은 포인트 <b>' + s.tp + '</b>, 레벨업마다 +1</p>' +
         '<button class="btn gray sm rowbtn' + (used ? '' : ' cant') + '" data-act="traitReset">초기화' + cost('ic_gem', D.TRAIT_RESET_COST) + '</button></div>';
+      // 투자 단위: 능력치 강화 단위처럼 위에서 고르고, 줄마다 버튼은 하나
+      const tm = s.opt.tmult || 1;
+      h += '<div class="upgrade-tools"><span>투자 단위</span><div class="chips" role="group" aria-label="투자 단위">' + [1, 10, 100].map((m) => '<button class="chip' + (tm === m ? ' on' : '') + '" data-act="tmult" data-arg="' + m + '">x' + m + '</button>').join('') + '</div></div>';
       D.TRAIT_ORDER.forEach((k) => {
         const d = D.TRAITS[k], n = s.traits[k], max = n >= d.max;
         h += '<div class="row' + (UI.flashKey === k ? ' flash' : '') + '"><div class="slot t-' + d.tone + '">' + ibox(d.icon, 30) + '</div>' +
           '<div class="rinfo"><div class="rname">' + d.name + '<span class="lv">Lv.' + n + '</span></div>' +
           '<div class="rval">' + d.desc + ' <u>+' + U.pct(Math.min(n, d.max) * d.per) + '</u></div><div class="rsub">포인트당 +' + U.pct(d.per) + '</div></div>' +
           (max ? '<button class="btn max sm">최대</button>'
-            : '<div class="btns tbtns"><button class="btn green sm' + (s.tp > 0 ? '' : ' cant') + '" data-act="trait" data-arg="' + k + ':1" data-hold="1">+1</button>' +
-            '<button class="btn green sm' + (s.tp > 0 ? '' : ' cant') + '" data-act="trait" data-arg="' + k + ':10">+10</button></div>') +
+            : '<button class="btn green' + (s.tp > 0 ? '' : ' cant') + '" data-act="trait" data-arg="' + k + ':' + tm + '" data-hold="1">+' + tm + '</button>') +
           '</div>';
       });
     }
@@ -467,21 +469,24 @@
   const relicVal = (k, lv) => '+' + U.pct(D.RELICS[k].per * lv);
   function renderRelics() {
     const s = S();
-    let h = '<div class="cgrid">';
+    // 한 줄에 하나: 큰 그림, 이름과 효과, 조각 막대, 강화 버튼
+    let h = '';
     D.RELIC_ORDER.forEach((k) => {
-      const r = D.RELICS[k], lv = s.relic.lv[k] || 0, n = s.relic.n[k] || 0, need = D.relicNeed(lv), max = lv >= D.RELIC_MAX;
-      h += '<div class="ccard g' + Math.min(5, Math.floor(lv / 6) + 1) + (lv ? '' : ' locked') + (A.relicCanUp(k) ? ' up' : '') + '" data-act="relicSel" data-arg="' + k + '">' +
-        '<div class="cicon">' + ibox('ic_rl_' + k, 64, 2) + '</div>' +
-        '<div class="cbar' + (max || n >= need ? ' full' : '') + '"><i style="width:' + (max ? 100 : Math.min(100, n / need * 100)) + '%"></i><span>' + (max ? '최대' : n + ' / ' + need) + '</span></div>' +
-        '<b class="cname">' + r.name + '</b><span class="clv">' + (lv ? 'Lv.' + lv + ' ' + r.label + ' ' + relicVal(k, lv) : '') + '</span></div>';
+      const r = D.RELICS[k], lv = s.relic.lv[k] || 0, n = s.relic.n[k] || 0, need = D.relicNeed(lv), max = lv >= D.RELIC_MAX, can = A.relicCanUp(k);
+      h += '<div class="rlcard g' + Math.min(5, Math.floor(lv / 6) + 1) + (lv ? '' : ' locked') + (can ? ' up' : '') + '" data-act="relicSel" data-arg="' + k + '">' +
+        '<div class="rlart">' + ibox('ic_rl_' + k, 96, 3) + '</div>' +
+        '<div class="rlinfo"><div class="rlname"><b>' + r.name + '</b>' + (lv ? '<span>Lv.' + lv + '</span>' : '') + '</div>' +
+        '<div class="rleff">' + r.label + ' <b>' + relicVal(k, lv) + '</b>' + (max ? '' : ' <u>▶ ' + relicVal(k, lv + 1) + '</u>') + '</div>' +
+        prog(max ? 1 : n, max ? 1 : need, max ? '최대' : '조각 ' + n + ' / ' + need) +
+        (max ? '' : '<button class="btn sm ' + (can ? 'gold' : 'gray cant') + '" data-act="relicUp" data-arg="' + k + '">' + (lv ? '강화' : '획득') + '</button>') + '</div></div>';
     });
-    return h + '</div>';
+    return h;
   }
   function openRelic(k) {
     const render = () => {
       const r = D.RELICS[k], s = S(), lv = s.relic.lv[k] || 0, n = s.relic.n[k] || 0, max = lv >= D.RELIC_MAX;
       const body = '<div class="rays">' + ibox('ic_rl_' + k, 64, 2) + '</div><p class="mtext"><b>' + r.name + '</b>' + (lv ? ' Lv.' + lv : '') + '</p>' +
-        '<div class="statbox"><div>' + r.label + '<b>' + relicVal(k, lv) + (max ? '' : ' <u>▶ ' + relicVal(k, lv + 1) + '</u>') + '</b></div><div>모은 조각<b>' + n + (max ? '' : ' / ' + D.relicNeed(lv)) + '</b></div></div>';
+        '<div class="statbox"><div>' + r.label + '<b>' + relicVal(k, lv) + (max ? '' : ' <u>▶ ' + relicVal(k, lv + 1) + '</u>') + '</b></div><div>모은 조각<b>' + n + (max ? '' : ' / ' + D.relicNeed(lv)) + '</b></div></div><p class="note">조각은 보스, 챕터 첫 정복, 시련의 탑에서 나와요</p>';
       const foot = '<button class="btn gray" data-act="close">닫기</button>' + (max ? '<button class="btn max">최대</button>' : '<button class="btn gold' + (A.relicCanUp(k) ? '' : ' cant') + '" data-act="relicUp" data-arg="' + k + '">' + (lv ? '강화' : '획득') + '</button>');
       return { body, foot };
     };
@@ -595,6 +600,7 @@
       else h += '<div class="eslot empty"></div>';
     }
     h += '</div>';
+    if (D.SKILL_ORDER.some(A.skillCanLevel)) h += '<button class="btn gold wide" data-act="skillUpAll">일괄 레벨업</button>';
     // 4열 카드: 빛나는 아이콘, 장착(+)/해제(−) 표시, 진행 막대, 이름. 누르면 상세
     h += '<div class="cgrid">';
     const skOrder = D.SKILL_ORDER.slice().sort((a, b) => (!!sk.lv[b] - !!sk.lv[a]) || (D.SKILLS[a].grade - D.SKILLS[b].grade));
@@ -1643,6 +1649,13 @@
       UI.dirty = true; renderNav(); sfx('tab');
     },
     sub(arg) { const p = arg.split(':'); clearNew(); UI.sub[p[0]] = p[1]; UI.dirty = true; sfx('tab'); },
+    skillUpAll() {
+      let n = 0;
+      D.SKILL_ORDER.forEach((k) => { while (A.skillLevelUp(k)) n++; });
+      if (!n) return nope();
+      sfx('jackpot'); UI.toast('스킬 레벨업 ' + n + '번', 'good'); UI.dirty = true;
+    },
+    tmult(arg) { S().opt.tmult = +arg; UI.dirty = true; sfx('tab'); },
     mult(arg) { S().opt.mult = arg === 'max' ? 'max' : +arg; UI.dirty = true; sfx('tab'); },
     up(k) {
       const n = A.upgradeN(k, S().opt.mult || 1);

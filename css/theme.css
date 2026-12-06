@@ -383,3 +383,19 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 .row .tbtns { flex-direction: row; gap: 6px; }
 .row .tbtns .btn { min-width: 52px; }
 .cgrid .cname { letter-spacing: -.5px; }
+/* 유물: 한 줄에 하나 */
+.rlcard { position: relative; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 12px; border: 2px solid #3a2f22; background: #1c150e; cursor: pointer; }
+.rlcard.g2 { border-color: #3f6a3a; } .rlcard.g3 { border-color: #3a5a8a; } .rlcard.g4 { border-color: #6a3f8a; } .rlcard.g5 { border-color: #b08a3a; }
+.rlcard.up { box-shadow: 0 0 0 1px #f6c945, 0 0 10px #f6c94555; }
+.rlart { flex: none; width: 104px; height: 104px; display: grid; place-items: center; background: radial-gradient(circle, #2e2416, #120d08 70%); border: 1px solid #3a2f22; }
+.rlcard.locked .rlart { filter: grayscale(1) brightness(.55); }
+.rlinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.rlname { display: flex; align-items: baseline; gap: 6px; }
+.rlname b { font-size: 16px; color: #ffe08a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rlcard.locked .rlname b { color: #b9aa93; }
+.rlname span { flex: none; font-size: 12px; color: #d8bf8a; }
+.rleff { font-size: 13px; color: var(--sub, #b9aa93); }
+.rleff b { color: #f0e2c0; } .rleff u { text-decoration: none; color: #8ff07c; }
+.rlinfo .prog { max-width: none; margin: 0; }
+.rlinfo .btn { align-self: flex-end; min-width: 76px; }
+.rlinfo .prog span { white-space: nowrap; }
