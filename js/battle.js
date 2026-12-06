@@ -971,7 +971,7 @@
       const cl = G.chatLevel();      // 설정의 수다 빈도: 0 끄기, 1 적게, 2 보통, 3 자주
       if (B.chatT <= 0 && cl > 0) {
         B.chatT = U.rand(14, 26) * D.CHAT[cl].gap;
-        const out = B.allies.map((x) => x.key), bt = B.fxOn && Math.random() < D.CHAT[cl].banter ? D.BANTER.filter((c) => c.every((l) => out.indexOf(l[0]) >= 0)) : [];
+        const out = B.allies.map((x) => x.key), bt = B.fxOn && Math.random() < D.CHAT[cl].banter ? D.BANTER.concat(G.S.star && D.STAR_ORDER.some((k) => G.S.star.lv[k]) ? D.BANTER_STAR : []).filter((c) => c.every((l) => out.indexOf(l[0]) >= 0)) : [];
         if (bt.length) {
           // 대원끼리 주고받기: 한 줄씩 2.8초 간격
           const c = U.pick(bt); B.chatT = (14 + c.length * 2.8) * Math.max(1, D.CHAT[cl].gap);

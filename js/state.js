@@ -509,6 +509,16 @@
   };
   A.passAll = function () { const sum = { gem: 0, scroll: 0, relic: 0 }; for (let i = 0; i < D.PASS.n; i++) [false, true].forEach((p) => { const r = A.passClaim(i, p); if (r) for (const k in r) sum[k] += r[k]; }); return sum.gem || sum.scroll || sum.relic ? sum : null; };
   /** 별 하나 강화 */
+  /** 별가루가 바닥날 때까지 가장 싼 별부터 고르게 올린다. 올린 횟수 */
+  A.starAuto = function () {
+    let n = 0;
+    for (;;) {
+      const st = G.starS(), k = D.STAR_ORDER.filter((x) => (st.lv[x] || 0) < D.STAR.max).sort((a, b) => D.STAR.cost(st.lv[a] || 0) - D.STAR.cost(st.lv[b] || 0))[0];
+      if (!k || !A.starUp(k)) break;
+      n++;
+    }
+    return n;
+  };
   A.starUp = function (k) {
     const st = G.starS(), lv = st.lv[k] || 0, c = D.STAR.cost(lv);
     if (!D.STARS[k] || lv >= D.STAR.max || st.dust < c) return false;

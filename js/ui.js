@@ -138,6 +138,7 @@
     });
     let h = '<div class="starboard"><svg class="slines" viewBox="0 0 100 100" preserveAspectRatio="none">' + lines + '</svg>' + nodes +
       '<div class="sdust">' + starIco('#bfe3ff', 18) + '<b>' + U.comma(st.dust) + '</b><span>별가루</span></div></div>';
+    if (starDot()) h += '<button class="btn green wide" data-act="starAuto">별가루 모두 써서 고르게 올리기</button>';
     { const set = G.starSet(), nx = D.STAR_SET[set], low = Math.min(...D.STAR_ORDER.map((k) => st.lv[k] || 0)), got = D.STAR_SET.slice(0, set).reduce((n, x) => n + x.final, 0);
       h += '<div class="row sset"><div class="rinfo"><div class="rname">별자리 완성<span class="lv">' + set + '단계 / ' + D.STAR_SET.length + '</span></div>' +
         '<div class="rsub">' + (nx ? '모든 별 Lv.' + nx.lv + ' 되면 최종 피해 +' + U.pct(nx.final) : '모두 완성했어요') + '</div>' +
@@ -239,13 +240,17 @@
   // ============================================================ 요일 이벤트
   function openEvent(popup) {
     const today = new Date().getDay(), t = D.EVENTS[today];
-    let h = (popup ? '<div class="evtoday' + (t.weekend ? ' weekend' : '') + '"><b>' + t.name + '</b><p>' + t.desc + '</p></div>' + charLine(D.EVENT_LINE[today][0], D.EVENT_LINE[today][1]) : '') + '<p class="attsub">요일마다 다른 이벤트가 열려요. 기기 날짜 기준</p>';
+    // 오늘: 큰 카드 + 대원 한마디
+    let h = '<div class="evtoday' + (t.weekend ? ' weekend' : '') + '">' + ibox(t.icon, 44) + '<div><span>' + D.DAY_NAMES[today] + '요일</span><b>' + t.name + '</b><p>' + t.desc + '</p></div></div>' +
+      (popup ? charLine(D.EVENT_LINE[today][0], D.EVENT_LINE[today][1]) : '');
+    // 이번 주: 한 줄 달력
+    h += '<div class="evweek">';
     [1, 2, 3, 4, 5, 6, 0].forEach((d) => {
       const ev = D.EVENTS[d];
-      h += '<div class="row evrow' + (d === today ? ' today' : '') + '"><div class="evday" style="transform:rotate(' + [-3, 2, -2, 3, -4, 1, -1][d] + 'deg)">' + D.DAY_NAMES[d] + '</div><div class="rinfo"><div class="rname">' + ev.name + (d === today ? '<span class="lv">오늘</span>' : '') + '</div><div class="rsub">' + ev.desc + '</div></div></div>';
+      h += '<div class="evd' + (d === today ? ' today' : '') + (ev.weekend ? ' wk' : '') + '"><i>' + D.DAY_NAMES[d] + '</i>' + ibox(ev.icon, ev.isz || 24) + '<em>' + ev.short + '</em></div>';
     });
-    h += '<p class="note">주말 축제 동안에는 우편으로 다이아 ' + D.WEEKEND_GIFT.gem + '이 한 번 도착합니다.</p>';
-    UI.modal({ key: 'event', title: popup ? '오늘의 이벤트' : '이벤트: ' + D.EVENTS[today].name, body: h, foot: '<button class="btn gray" data-act="close">확인</button>' });
+    h += '</div><p class="note">요일마다 이벤트가 바뀝니다 (기기 날짜 기준). 주말 축제에는 우편으로 다이아 ' + D.WEEKEND_GIFT.gem + '이 한 번 와요.</p>';
+    UI.modal({ key: 'event', title: '오늘의 이벤트', body: h, foot: '<button class="btn gray" data-act="close">확인</button>' });
   }
 
   // ============================================================ 우편함, 공지
@@ -1636,6 +1641,7 @@
     },
     passAll() { const r = A.passAll(); if (!r) return nope(); sfx('jackpot'); bump('cur-gem'); UI.toast('패스 보상: 다이아 +' + U.comma(r.gem) + (r.scroll ? ', 두루마리 +' + r.scroll : '') + (r.relic ? ', 유물 조각 +' + r.relic : ''), 'good'); refreshModal(); updateDots(); UI.dirty = true; },
     iapBuy(k) { sfx('click'); UI.toast('결제는 아직 준비 중이에요', 'bad'); },
+    starAuto() { const n = A.starAuto(); if (!n) return nope(); sfx('up'); UI.toast('별 ' + n + '번 강화', 'good'); UI.dirty = true; },
     starUp(k) { if (!A.starUp(k)) return fail('별가루가 부족합니다'); sfx('up'); UI.dirty = true; },
     allyTalk(key) { allyTalkLine(key, true); sfx('click'); refreshModal(); },
     skillEquip(key) { if (A.skillEquip(key)) { sfx('equip'); UI.dirty = true; refreshModal(); B.react('skill'); } else fail(G.skillSlotsOpen() ? '빈 슬롯이 없습니다. 먼저 스킬을 해제하세요' : '스킬 슬롯이 아직 열리지 않았습니다'); },

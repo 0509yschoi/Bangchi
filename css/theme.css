@@ -296,16 +296,18 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 .row.sset .sset-v { min-width: 52px; text-align: right; font-weight: 700; color: #ffe08a; }
 
 /* 오늘의 이벤트 */
-.evtoday { margin: 0 0 8px; padding: 10px 12px; border: 1px solid #5b7fb4; border-radius: 8px; background: linear-gradient(90deg, #142238, #0f1826); text-align: center; }
-.evtoday span { display: block; font-size: 11px; color: #9fb8d8; }
-.evtoday b { display: block; margin: 2px 0; font-size: 18px; color: #cfe4ff; }
+.evtoday { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 10px 12px; border: 2px solid #3d5a86; background: #121c2c; box-shadow: inset 0 0 0 2px #0008; }
+.evtoday span { display: block; font: 400 11px/14px var(--px11, 'Galmuri11'), var(--font); color: #9fb8d8; }
+.evtoday b { display: block; margin: 1px 0 2px; font-size: 18px; color: #cfe4ff; }
 .evtoday p { margin: 0; font-size: 13px; color: #e6eefa; }
-.evtoday.weekend { border-color: #c9a45c; background: linear-gradient(90deg, #3a2a10, #241a0c); }
+.evtoday.weekend { border-color: #a8853f; background: #2a1e0b; }
 .evtoday.weekend b { color: #ffe08a; }
 .evtoday.weekend span { color: #d8bf8a; }
-
-/* 요일: 손으로 쓴 달력 쪽지 */
-@font-face { font-family: 'NanumPen'; font-weight: 400; font-display: swap; src: url('../assets/fonts/NanumPenScript.subset.woff2') format('woff2'); }
-.evrow .evday { width: 34px; height: 36px; clip-path: none; border: 0; border-radius: 2px; background: #efe3c8; color: #5a3f25;
-  font: 400 26px/36px 'NanumPen', var(--font); box-shadow: 0 2px 0 #0006, inset 0 4px 0 #d9c39c; transform: rotate(-4deg); }
-.evrow.today .evday { background: #ffe08a; color: #7a2e12; box-shadow: 0 2px 0 #0006, inset 0 4px 0 #e8b94a; }
+.evweek { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin: 6px 0 4px; }
+.evd { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0 5px; border: 2px solid #3a2f22; background: #1a140e; }
+.evd i { font: 400 12px/14px 'Galmuri11', var(--font); font-style: normal; color: #b9a988; }
+.evd em { font-style: normal; font-size: 10px; line-height: 12px; color: #d8cbb0; white-space: nowrap; }
+.evd.wk i { color: #f0a070; }
+.evd.today { border-color: #f6c945; background: #3a2a0c; box-shadow: 0 0 8px #f6c94566; }
+.evd.today i, .evd.today em { color: #ffe08a; }
+.evd .ibox { height: 28px !important; overflow: hidden; display: grid; place-items: center; }

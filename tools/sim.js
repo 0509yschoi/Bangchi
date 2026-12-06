@@ -82,7 +82,7 @@ function bot() {
   if (G.nickOwned('kills') && S.nick !== 'kills') A.nickSet('kills'); else if (!S.nick) { const k = Object.keys(D.NICK).find(G.nickOwned); if (k) A.nickSet(k); }
   D.RELIC_ORDER.forEach((k) => { while (A.relicUp(k)) { /* */ } });
   A.passAll();
-  if (G.starOpen() && !process.env.NOSTAR) for (let i = 0; i < 200; i++) { const st = G.starS(); const k = D.STAR_ORDER.slice().sort((a, b) => D.STAR.cost(st.lv[a] || 0) - D.STAR.cost(st.lv[b] || 0))[0]; if (!A.starUp(k)) break; }
+  if (G.starOpen() && !process.env.NOSTAR) A.starAuto();
   { const best = S.skills.slots.filter(Boolean).sort((a, b) => D.SKILLS[b].grade - D.SKILLS[a].grade)[0]; if (best) while (A.skillScroll(best)) { /* */ } }
   D.SKILL_ORDER.forEach((k) => { while (A.skillLevelUp(k)) { /* */ } });
   D.ALLY_ORDER.forEach((k) => { while (A.allyLevelUp(k)) { /* */ } });
