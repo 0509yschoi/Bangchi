@@ -966,12 +966,13 @@
     // 가끔 혼잣말
     if (B.mode === 'stage' && h.state !== 'dead') {
       B.chatT -= dt;
-      if (B.chatT <= 0) {
-        B.chatT = U.rand(14, 26);
-        const out = B.allies.map((x) => x.key), bt = B.fxOn && Math.random() < 0.3 ? D.BANTER.filter((c) => c.every((l) => out.indexOf(l[0]) >= 0)) : [];
+      const cl = G.chatLevel();      // 설정의 수다 빈도: 0 끄기, 1 적게, 2 보통, 3 자주
+      if (B.chatT <= 0 && cl > 0) {
+        B.chatT = U.rand(14, 26) * D.CHAT[cl].gap;
+        const out = B.allies.map((x) => x.key), bt = B.fxOn && Math.random() < D.CHAT[cl].banter ? D.BANTER.filter((c) => c.every((l) => out.indexOf(l[0]) >= 0)) : [];
         if (bt.length) {
           // 대원끼리 주고받기: 한 줄씩 2.8초 간격
-          const c = U.pick(bt); B.chatT = 14 + c.length * 2.8;
+          const c = U.pick(bt); B.chatT = (14 + c.length * 2.8) * Math.max(1, D.CHAT[cl].gap);
           c.forEach((l, i) => setTimeout(() => { if (B.mode === 'stage' && B.allies.some((x) => x.key === l[0])) G.emit('say', l[0], l[1]); }, i * 2800));
         } else if (B.allies.length && Math.random() < 0.45) { const d = B.allies.find((x) => x.key === G.duty()), a = d && Math.random() < 0.5 ? d : U.pick(B.allies); say(a.key, a.def.talk.idle); } else say('hero', LINES.idle);
       }

@@ -186,6 +186,8 @@
     if (lv === undefined) lv = Math.max(1, G.S.allies.lv[key]);
     return D.ALLIES[key].pct * (1 + D.ALLY_LV_STEP * (lv - 1)) * (1 + 0.1 * D.allyStars(lv)) * (1 + ((G.C && G.C.relic && G.C.relic.ally) || 0)) * (G.duty() === key ? 1 + D.DUTY.pct : 1);
   };
+  /** 수다 빈도 0~3 (없으면 보통) */
+  G.chatLevel = () => { const c = G.S.opt.chat; return c === undefined ? 2 : c; };
   /** 오늘의 당번: 데리고 있는 대원 중에서 날짜(내 기기 기준)에 따라 돌아가며 정한다. 아무도 없으면 null */
   G.duty = function () {
     const own = D.ALLY_ORDER.filter((k) => G.S.allies.lv[k] > 0);

@@ -366,14 +366,14 @@
   }
   /** ci: 챕터 번호(0~7) 또는 'end'. replay면 이미 본 것도 다시 */
   function playStory(ci, replay) {
-    const lines = ci === 'end' ? D.ENDING : ci === 'end2' ? D.ENDING2 : ci === 'lost' ? D.LOST_END : D.STORY[ci];
+    const lines = ci === 'end' ? D.ENDING : ci === 'end2' ? D.ENDING2 : ci === 'lost' ? D.LOST_END : ci === 'lost2' ? D.LOST_END2 : D.STORY[ci];
     if (!lines || (!replay && (UI.modalKey || B.mode !== 'stage'))) return;
     S().story[ci] = 1;
     if (story) clearTimeout(story.timer);
     story = { lines, i: -1, ci };
     if (ci === 'end') UI.banner('여신 강림', 'gold', '원정대 이야기: 마지막 장');
     else if (ci === 'end2') UI.banner('다녀왔습니다', 'gold', '원정대 이야기: 그 뒤의 장');
-    else if (ci === 'lost') UI.banner('여신님의 분실물', 'gold', '다섯 가지를 모두 찾았다');
+    else if (ci === 'lost' || ci === 'lost2') UI.banner('여신님의 분실물', 'gold', ci === 'lost' ? '다섯 가지를 모두 찾았다' : '열 가지를 모두 찾았다');
     else UI.banner(D.CHAPTERS[ci].name, 'gold', '챕터 ' + (ci + 1));
     setTimeout(() => storyStep(), 1400);
   }
@@ -966,9 +966,9 @@
       ['시련의 탑', s.dg.tower.lv + '층'], ['한 번에 오른 탑', (r.climb || 0) + '층'], ['보스 러시 최고', s.dg.rush.lv + '마리'],
     ];
     let h = '<div class="recs">' + cards.map((c) => '<div class="rec"><span>' + c[0] + '</span><b>' + c[1] + '</b></div>').join('') + '</div>';
-    { const got = s.lostGot || {}, n = D.LOST.items.filter((x, i) => got[i]).length;
-      h += '<div class="lostrow"><div class="rinfo"><div class="rname">여신님의 분실물 ' + n + ' / ' + D.LOST.items.length + '</div><div class="rsub">' + (n >= D.LOST.items.length ? '모두 찾아 드렸어요' : '가끔 전투 화면에 반짝이는 물건을 눌러 보세요') + '</div></div>' +
-        '<div class="losticons">' + D.LOST.items.map((x, i) => '<span class="' + (got[i] ? 'on' : '') + '" title="' + (got[i] ? x.name : '???') + '">' + ibox(x.icon, 30) + '</span>').join('') + '</div></div>'; }
+    { const got = s.lostGot || {}, shown = D.LOST.items.slice(0, s.story.lost ? 10 : 5), n = shown.filter((x, i) => got[i]).length;
+      h += '<div class="lostrow"><div class="rinfo"><div class="rname">여신님의 분실물 ' + n + ' / ' + shown.length + '</div><div class="rsub">' + (n >= D.LOST.items.length ? '모두 찾아 드렸어요' : '가끔 전투 화면에 반짝이는 물건을 눌러 보세요') + '</div></div>' +
+        '<div class="losticons">' + shown.map((x, i) => '<span class="' + (got[i] ? 'on' : '') + '" title="' + (got[i] ? x.name : '???') + '">' + ibox(x.icon, 30) + '</span>').join('') + '</div></div>'; }
     // 원정 기록: 이번 원정 + 지난 재소환 회차를 최고 스테이지 막대로 비교
     const runs = [{ n: s.rb.n + 1, best: s.rb.best, start: s.runStart || s.created, end: now, cur: true }].concat(s.runs);
     const top = Math.max.apply(null, runs.map((x) => x.best));
@@ -1006,7 +1006,8 @@
       return '<div class="setrow">도움말<button class="btn gray sm" data-act="features">보기</button></div>' +
         '<div class="setrow">기사 이름: ' + esc(S().heroName) + '<button class="btn gray sm" data-act="rename">바꾸기</button></div>' +
         '<div class="setrow">홈 화면에 추가 (앱처럼 하기)<button class="btn gray sm" data-act="install">방법</button></div>' +
-        vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') + sw('guide', '초보 안내 (버튼 짚어 주기)') +
+        vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') +
+        '<div class="setrow">대원 수다<div class="chips">' + [3, 2, 1, 0].map((n) => '<button class="chip' + (G.chatLevel() === n ? ' on' : '') + '" data-act="chatOpt" data-arg="' + n + '">' + D.CHAT[n].name + '</button>').join('') + '</div></div>' + sw('guide', '초보 안내 (버튼 짚어 주기)') +
         '<div class="setrow" style="border:0;padding-bottom:4px">세이브 데이터</div>' +
         '<textarea class="save" id="save-text" placeholder="내보내기를 누르면 세이브 코드가 여기에 표시됩니다. 다른 기기에서는 코드를 붙여넣고 불러오기를 누르세요." spellcheck="false"></textarea>' +
         '<div class="btnrow"><button class="btn gray" data-act="export">내보내기</button><button class="btn gray" data-act="import">불러오기</button><button class="btn red" data-act="reset">초기화</button></div>' +
@@ -1323,13 +1324,16 @@
     if (B.mode !== 'stage' || UI.modalKey || !S().named) return;
     lost.next -= dt;
     if (lost.next > 0) return;
-    { const got = S().lostGot || {}, left = D.LOST.items.filter((x, i) => !got[i]); lost.item = U.pick(left.length ? left : D.LOST.items); }
+    { const got = S().lostGot || {}, set = lostSet(), left = set ? D.LOST.items.slice(set.from, set.from + set.n).filter((x, i) => !got[set.from + i]) : [];
+      lost.item = U.pick(left.length ? left : D.LOST.items.slice(0, S().story.lost ? 10 : 5)); }
     lost.left = D.LOST.life;
     el.innerHTML = ibox(lost.item.icon, 30); el.setAttribute('aria-label', lost.item.name);
     el.style.left = Math.round(U.rand(50, 72)) + '%';
     el.classList.add('on');
   }
   UI.lostShow = () => { lost.next = 0; };
+  /** 지금 모으는 묶음 (다 모았으면 null) */
+  function lostSet() { return D.LOST.sets.find((x) => !S().story[x.story]) || null; }
   UI.update = function (dt) {
     const s = S(), C = G.C;
     setText('t-gold', U.fmt(s.gold));
@@ -1429,7 +1433,7 @@
     if (tAff > 0.25) { tAff = 0; refreshAfford(); }
     lostTick(dt);
     // 접속하고 조금 지나면 오늘의 당번이 한마디 (출전 중일 때만, 접속마다 한 번)
-    if (!UI.dutySaid && B.mode === 'stage' && s.named && !UI.modalKey) {
+    if (!UI.dutySaid && B.mode === 'stage' && s.named && !UI.modalKey && G.chatLevel() > 0) {
       UI.dutyT = (UI.dutyT || 0) + dt;
       const d = G.duty();
       if (UI.dutyT > 6) { UI.dutySaid = true; if (d && B.allies.some((x) => x.key === d)) G.emit('say', d, D.DUTY.line[d]); }
@@ -1612,6 +1616,7 @@
     profile() { openProfile(); },
     looks() { openLooks(); },
     lookClaim() { const g = A.lookClaim(); if (!g) return fail('아직 모자라요'); sfx('reward'); UI.toast('모음 보상! 다이아 +' + U.comma(g) + ', 공격력과 체력 +' + U.pct(D.LOOK_PER), 'good'); bump('cur-gem'); UI.dirty = true; openLooks(); },
+    chatOpt(n) { S().opt.chat = +n; sfx('click'); refreshModal(); },
     opt(k) { const o = S().opt; o[k] = !o[k]; sfx('click'); if (k === 'bgm') G.Audio.refresh(); refreshModal(); },
     export() { $('save-text').value = G.exportSave(); $('save-text').select(); UI.toast('세이브 코드를 복사해 보관하세요'); },
     import() { if (G.importSave($('save-text').value)) { B.init(); UI.closeModal(true); UI.dirty = true; renderNav(); UI.toast('세이브를 불러왔습니다', 'good'); } else fail('올바른 세이브 코드가 아닙니다'); },
@@ -1706,9 +1711,10 @@
       sfx('reward'); bump('cur-gem'); UI.dirty = true; B.text(B.hero.x, B.hero.y - 40, '다이아 +' + D.LOST.gem, 'item');
       B.emote(B.hero, 'heart', 1.2); G.emit('say', 'hero', it.line);
       const got = s.lostGot || (s.lostGot = {}); got[D.LOST.items.indexOf(it)] = 1;
-      if (!s.story.lost && D.LOST.items.every((x, i) => got[i])) {
-        setTimeout(() => { G.gain({ gem: D.LOST.done }); bump('cur-gem'); UI.toast('분실물을 다 모았다! 다이아 +' + D.LOST.done, 'good'); UI.playStory('lost', true); }, 3200);
-        s.story.lost = 1;
+      const set = lostSet();
+      if (set && D.LOST.items.slice(set.from, set.from + set.n).every((x, i) => got[set.from + i])) {
+        setTimeout(() => { G.gain({ gem: set.done }); bump('cur-gem'); UI.toast('분실물을 다 모았다! 다이아 +' + set.done, 'good'); UI.playStory(set.story, true); }, 3200);
+        s.story[set.story] = 1;
       }
     },
     mail() { openMail(S().mail.list.length || !G.noticeNew() ? 'mail' : 'notice'); },
