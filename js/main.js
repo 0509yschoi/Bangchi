@@ -83,9 +83,6 @@
     if (pendingOffline >= 60) { grantOffline(pendingOffline); pendingOffline = 0; } else if (!G.S.introSeen) UI.showIntro(); else if (!G.S.named) UI.openNaming(true);
   }
 
-  /** 타이틀 하늘의 여신 실루엣: 형체만 보이는 그림자 (후광, 깃털 날개, 바람에 날리는 머리, 긴 치맛자락) */
-  const GODDESS_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 260"><g fill="#000"><path d="M90 98 C76 70 52 40 26 28 A11.4 11.4 0 0 0 30 46 A10.6 10.6 0 0 0 36 62 A10.5 10.5 0 0 0 44 77 A10.2 10.2 0 0 0 54 90 A10.5 10.5 0 0 0 66 102 A10.7 10.7 0 0 0 80 112 L88 112 Z"/><path d="M110 98 C124 70 148 40 174 28 A11.4 11.4 0 0 1 170 46 A10.6 10.6 0 0 1 164 62 A10.5 10.5 0 0 1 156 77 A10.2 10.2 0 0 1 146 90 A10.5 10.5 0 0 1 134 102 A10.7 10.7 0 0 1 120 112 L112 112 Z"/><ellipse cx="99" cy="58" rx="11.5" ry="14.5" transform="rotate(-8 99 58)"/><path d="M94 45 C104 40 114 46 113 58 C112 72 118 86 130 98 C140 108 152 114 162 116 C156 122 146 124 136 120 C142 128 150 134 158 136 C148 142 134 138 124 128 C114 118 108 100 106 84 C104 74 102 62 94 45 Z"/><path d="M95 70 L104 70 L105 84 L94 84 Z"/><path d="M94 82 C86 84 78 88 74 94 C68 104 62 120 56 138 C54 146 52 152 50 158 C54 158 56 156 58 152 C62 142 68 128 76 116 C78 126 80 134 84 142 C80 168 72 206 58 252 C76 248 92 252 104 258 C118 252 134 252 150 256 C136 214 122 170 116 142 C120 134 122 126 124 116 C132 128 138 142 142 152 C144 156 146 158 150 158 C148 152 146 146 144 138 C138 120 132 104 126 94 C122 88 114 84 106 82 Z"/></g><ellipse cx="99" cy="36" rx="18" ry="4.5" fill="none" stroke="#000" stroke-width="2.4"/></svg>';
-  const goddessArt = () => 'data:image/svg+xml;utf8,' + encodeURIComponent(GODDESS_SVG);
 
   /** 타이틀의 편지: 이어 하는 사람에게는 자리를 비운 시간과 지금 있는 곳을 적어 보낸다 */
   function titleLetter(fresh) {
@@ -110,7 +107,6 @@
     const info = G.load();
     // 게임 이름은 D.TITLE 한 곳에서: 창 제목과 타이틀 화면 제목이 따라간다
     document.title = D.TITLE; document.querySelector('#title h1').textContent = D.TITLE;
-    try { $('title-goddess').style.backgroundImage = 'url("' + goddessArt() + '")'; } catch (e) { /* 그림이 없어도 타이틀은 뜬다 */ }
     { const e = G.event(); $('title-ev').innerHTML = '<span><b>오늘은 ' + e.name + '</b><em>' + e.desc + '</em></span>'; }
     if (!info.fresh) pendingOffline = Math.max(0, (Date.now() - G.S.lastSeen) / 1000);
     titleLetter(info.fresh);
