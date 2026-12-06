@@ -52,7 +52,11 @@
     return '<div class="prog' + (cur >= needN ? ' full' : '') + '"><div class="pbar"><i style="width:' + p + '%"></i></div><span>' + (label || cur + '/' + needN) + '</span></div>';
   }
   function lockText(n) { return '스테이지 ' + D.stageLabel(n) + ' 클리어 시 열림'; }
-  const lockMark = (n, sc) => spr('ic_lock', sc || 1) + '<span>' + D.stageLabel(n) + '</span>';
+  /** 작은 잠김 표시: 빨간 마름모 자물쇠와 여는 조건 */
+  const lockTag = (n) => '<span class="ltag"><i class="lk"></i>' + D.stageLabel(n) + ' 클리어 시 열림</span>';
+  /** 잠긴 화면 미리보기: 위에 자물쇠와 조건, 아래에 흐린 내용 */
+  const lockBox = (inner, n) => '<div class="lockbox"><div class="lockhead"><span class="lk"></span><b>' + D.stageLabel(n) + ' 클리어 시 열림</b></div><div class="lbin">' + inner + '</div></div>';
+  const lockMark =(n, sc) => spr('ic_lock', sc || 1) + '<span>' + D.stageLabel(n) + '</span>';
   const ARR = '<s>▶</s>';
   const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
@@ -111,8 +115,8 @@
   /** 자동 기능 스위치 줄 (열리기 전에는 언제 열리는지 보여 준다) */
   function autoRow(k, label, desc) {
     const s = S(), u = D.AUTO_UNLOCK[k], open = G.unlocked(u), on = s.auto[k] && open;
-    return '<div class="autorow' + (on ? ' on' : '') + '"><div class="rinfo"><div class="rname">' + label + '</div><div class="rsub">' + (open ? desc : lockText(u)) + '</div></div>' +
-      (open ? '<button class="switch' + (on ? ' on' : '') + '" data-act="autoOpt" data-arg="' + k + '"></button>' : spr('ic_lock', 2)) + '</div>';
+    return '<div class="autorow' + (on ? ' on' : '') + '"><div class="rinfo"><div class="rname">' + label + '</div><div class="rsub">' + (open ? desc : lockTag(u)) + '</div></div>' +
+      (open ? '<button class="switch' + (on ? ' on' : '') + '" data-act="autoOpt" data-arg="' + k + '"></button>' : '') + '</div>';
   }
   // ============================================================ 여신님의 별자리
   /** 도트 별 (7x7). 테두리를 먼저 깔고 색을 얹는다 */
@@ -224,7 +228,12 @@
     const s = S(), total = G.hqLevel(), full = D.HQ_ORDER.length * D.HQ_MAX;
     let h = '<div class="hqhead"><div class="hqmark">' + ibox('ic_nav_shield', 36) + '</div><div class="hqinfo"><b>원정대 본부 <em>Lv.' + total + '</em></b>' +
       '<span>골드로 시설을 키웁니다. 재소환해도 유지</span><div class="hqbar"><i style="width:' + (total / full * 100).toFixed(1) + '%"></i></div></div></div>';
-    if (!G.hqOpen()) return h + '<div class="row"><div class="rinfo"><div class="rname">아직 본부를 세울 수 없어요</div><div class="rsub">' + lockText(D.HQ_UNLOCK) + '</div></div></div>';
+    if (!G.hqOpen()) {
+      // 잠겨 있어도 어떤 시설이 생기는지는 흐리게 보여 준다
+      let pv = '';
+      D.HQ_ORDER.forEach((k) => { const d = D.HQ[k]; pv += '<div class="row"><div class="slot t-' + d.tone + '">' + ibox(d.icon, 30) + '</div><div class="rinfo"><div class="rname">' + d.name + '</div><div class="rval"><span class="hql">' + d.label + ' </span><b>레벨마다 +' + U.pct(d.per) + '</b></div></div></div>'; });
+      return h + lockBox(pv, D.HQ_UNLOCK);
+    }
     D.HQ_ORDER.forEach((k) => {
       const d = D.HQ[k], lv = s.hq[k] || 0, max = lv >= D.HQ_MAX, c = D.hqCost(k, lv);
       h += '<div class="row' + (UI.flashKey === k ? ' flash' : '') + '"><div class="slot t-' + d.tone + '">' + ibox(d.icon, 30) + '</div>' +
@@ -355,7 +364,9 @@
       '<div class="rbtitle">여신의 축복 <b>' + U.comma(pts) + '</b></div>' +
       '<p>여신님이 원정대를 다시 불러냅니다.<br>처음부터 다시 걷지만, 축복은 사라지지 않아요.</p></div>';
     if (!G.rebirthOpen()) {
-      return h + '<div class="row"><div class="rinfo"><div class="rname">아직 재소환할 수 없어요</div><div class="rsub">' + lockText(RB.unlock) + '</div></div></div>';
+      const pv = '<div class="statbox rbstat"><div>공격력<b>축복 하나마다 +' + U.pct(RB.atk) + '</b></div><div>체력<b>축복 하나마다 +' + U.pct(RB.hp) + '</b></div><div>골드 획득<b>축복 하나마다 +' + U.pct(RB.gold) + '</b></div></div>' +
+        '<p class="note">초기화: 스테이지, 골드, 능력치 강화<br>유지: 본부, 레벨, 특성, 장비, 스킬, 동료, 다이아, 던전 기록</p>';
+      return h + lockBox(pv, RB.unlock);
     }
     h += '<div class="statbox rbstat"><div>공격력<b>' + pct('atk', pts) + (gain ? ' <u>▶ ' + pct('atk', pts + gain) + '</u>' : '') + '</b></div>' +
       '<div>체력<b>' + pct('hp', pts) + (gain ? ' <u>▶ ' + pct('hp', pts + gain) + '</u>' : '') + '</b></div>' +
@@ -476,7 +487,7 @@
   function runeRow(type) {
     const s = S(), open = G.unlocked(D.RUNE_UNLOCK), list = s.rune[type] || [];
     let lines = '';
-    if (!open) lines = '<span class="rline">' + lockText(D.RUNE_UNLOCK) + '</span>';
+    if (!open) lines = '<span class="rline">' + lockTag(D.RUNE_UNLOCK) + '</span>';
     else if (!list.length) lines = '<span class="rline">아직 각인이 없어요. 강화석으로 새겨 보세요</span>';
     else list.forEach((r) => { const p = D.RUNE_POOL.find((x) => x.k === r.k); lines += '<span class="rline g' + r.g + '"><i class="gtag">' + gname(r.g) + '</i> ' + p.label + ' <b>+' + U.pct(G.runeValue(r)) + '</b></span>'; });
     return '<div class="runerow"><div class="rinfo"><div class="rname">' + D.GEAR[type].name + ' 칸 각인</div>' + lines + '</div>' +
@@ -725,7 +736,7 @@
       h += '<div class="row acard' + (lv ? '' : ' locked') + '"><div class="slot t-' + ({ gold: 'yellow', hp: 'green', idle: 'orange', exp: 'blue', atk: 'red', critD: 'purple' }[p.bonus]) + '">' + ibox(G.petSprite(k), 40, 2) + '</div>' +
         '<div class="rinfo"><div class="rname">' + p.name + (lv ? '<span class="lv">Lv.' + lv + '</span>' : '') + '<small>' + p.kind + '</small></div>' +
         '<div class="rsub habit">' + D.PET_HABIT[k] + '</div>' +
-        '<div class="rsub">' + (lv ? petBonus(k) + (max ? '' : ' <u>▶ +' + U.pct(G.petValue(k, lv + 1)) + '</u>') : locked ? lockText(p.unlock) : petBonus(k, 1) + ' (레벨마다 +' + U.pct(p.per) + ')') + '</div></div>';
+        '<div class="rsub">' + (lv ? petBonus(k) + (max ? '' : ' <u>▶ +' + U.pct(G.petValue(k, lv + 1)) + '</u>') : locked ? lockTag(p.unlock) : petBonus(k, 1) + ' (레벨마다 +' + U.pct(p.per) + ')') + '</div></div>';
       if (!lv) h += '<button class="btn' + (locked ? ' max' : cant('gem', p.gem)) + '" data-act="petAdopt" data-arg="' + k + '"' + (p.gem ? need('gem', p.gem) : '') + '>' + (locked ? '잠김' : p.gem ? '<small>데려오기</small>' + cost('ic_gem', p.gem) : '<small>데려오기</small>무료') + '</button>';
       else {
         h += '<div class="btns">' + (eq === k ? '<button class="btn max">장착 중</button>' : '<button class="btn gray" data-act="petEquip" data-arg="' + k + '">데리고 가기</button>') +
@@ -868,7 +879,7 @@
       let give = it.give.gem ? sico('ic_gem') + U.comma(it.give.gem) : it.give.stone ? sico('ic_stone') + U.comma(it.give.stone) : it.give.goldMin ? sico('ic_gold') + U.fmt(G.goldMinutes(it.give.goldMin)) : '입장 +' + it.give.keys;
       h += '<div class="row shop' + (sold || locked ? ' sold' : '') + '"><div class="slot t-' + ({ free: 'blue', gold: 'yellow', stone: 'teal', trade: 'orange', key: 'purple' }[it.k]) + '">' + ibox(it.icon, 32) + '</div>' +
         '<div class="rinfo"><div class="rname">' + it.name + '<span class="lv">' + (locked ? '잠김' : '오늘 ' + n + '/' + it.limit) + '</span></div>' +
-        '<div class="rsub">' + (locked ? lockText(it.unlock) : it.desc) + '</div><div class="rval sgive">' + give + '</div></div>';
+        '<div class="rsub">' + (locked ? lockTag(it.unlock) : it.desc) + '</div><div class="rval sgive">' + give + '</div></div>';
       if (locked) h += '<button class="btn max">잠김</button>';
       else if (sold) h += '<button class="btn max">매진</button>';
       else if (!p) h += '<button class="btn gold" data-act="shopBuy" data-arg="' + it.k + '">무료</button>';
@@ -1093,13 +1104,20 @@
   }
   function openFeatures() {
     const now = G.cleared();
-    let h = '<p class="attsub">무엇이 언제 어디에 열리는지 한눈에</p>';
-    D.FEATURES.forEach((f) => {
-      const open = now >= f.unlock;
-      h += '<div class="row feat' + (open ? '' : ' locked') + '"><div class="rinfo"><div class="rname">' + f.name + newTag(f.k) + '<span class="lv">' + f.where + '</span></div>' +
-        '<div class="rsub">' + (open ? f.desc : lockText(f.unlock)) + '</div></div>' +
-        (open && f.tab ? '<button class="btn gray sm" data-act="goFeat" data-arg="' + f.k + '">가기</button>' : open ? '' : spr('ic_lock', 2)) + '</div>';
-    });
+    const row = (f, open) => '<div class="row feat' + (open ? '' : ' locked') + '"><div class="rinfo"><div class="rname">' + f.name + newTag(f.k) + '<span class="lv">' + f.where + '</span></div>' +
+      '<div class="rsub">' + (open ? f.desc : lockTag(f.unlock)) + '</div></div>' +
+      (open && f.tab ? '<button class="btn gray sm" data-act="goFeat" data-arg="' + f.k + '">가기</button>' : '') + '</div>';
+    const locked = D.FEATURES.filter((f) => now < f.unlock), opened = D.FEATURES.filter((f) => now >= f.unlock);
+    let h = '';
+    // 바로 다음 기능은 크게: 무엇인지, 어디까지 왔는지
+    const nx = locked[0];
+    if (nx) {
+      const prev = opened.reduce((m, f) => Math.max(m, f.unlock), 0);
+      h += '<div class="featnext"><div class="fnhead"><em>다음</em><b>' + nx.name + '</b><span>' + nx.where + '</span></div><p>' + nx.desc + '</p>' +
+        prog(now - prev, nx.unlock - prev, (now ? D.stageLabel(now) : '시작') + ' / ' + D.stageLabel(nx.unlock)) + '</div>';
+    }
+    if (locked.length > 1) { h += '<div class="gridhead"><b>앞으로 열려요</b></div>'; locked.slice(1).forEach((f) => (h += row(f, false))); }
+    if (opened.length) { h += '<div class="gridhead"><b>열린 기능</b></div>'; opened.slice().reverse().forEach((f) => (h += row(f, true))); }
     UI.modal({ key: 'features', title: '도움말', body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' });
   }
   function openSettings() {

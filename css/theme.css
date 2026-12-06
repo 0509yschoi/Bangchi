@@ -298,7 +298,7 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 /* 잠긴 칸: 자물쇠와 한 줄 안내 */
 .lockover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #0c0907e0; pointer-events: none; }
 .lockover .lk { width: 24px; height: 24px; transform: rotate(45deg); border: 2px solid #e0453a; background: #2a0e0c; box-shadow: 0 0 6px #e0453a88; display: grid; place-items: center; }
-.lockover .lk::after { content: ''; width: 11px; height: 13px; transform: rotate(-45deg); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23201408' d='M2 0h3v1h1v2h1v5H0V3h1V1h1z'/%3E%3Cpath fill='%23ffb0a8' d='M2 1h3v2H4V2H3v1H2zM1 4h5v3H1z'/%3E%3Cpath fill='%23201408' d='M3 5h1v1H3z'/%3E%3C/svg%3E") no-repeat center/contain; image-rendering: pixelated; }
+.lockover .lk::after, .lockhead .lk::after { content: ''; width: 11px; height: 13px; transform: rotate(-45deg); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23201408' d='M2 0h3v1h1v2h1v5H0V3h1V1h1z'/%3E%3Cpath fill='%23ffb0a8' d='M2 1h3v2H4V2H3v1H2zM1 4h5v3H1z'/%3E%3Cpath fill='%23201408' d='M3 5h1v1H3z'/%3E%3C/svg%3E") no-repeat center/contain; image-rendering: pixelated; }
 .lockover b { font-size: 12px; color: #ff8a80; text-shadow: 0 1px 0 #000; }
 .dcard { position: relative; }
 .dcard.locked { opacity: 1; }
@@ -321,3 +321,20 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 .evcard:not(.on) .evbody > :not(.lockover) { opacity: .35; }
 .dcard .lockover { left: auto; width: 40%; background: none; }
 .dcard.locked > .dbody { opacity: .45; }
+
+/* 작은 잠김 표시 (줄 안에 들어가는 것) */
+.ltag { display: inline-flex; align-items: center; gap: 6px; color: #ff8a80; font-weight: 700; }
+.ltag .lk { flex: none; width: 11px; height: 11px; margin: 0 1px; transform: rotate(45deg); border: 1.5px solid #e0453a; background: #2a0e0c; }
+/* 잠긴 화면 미리보기 */
+.lockbox { position: relative; margin-top: 6px; }
+.lockbox .lbin { opacity: .3; pointer-events: none; }
+.lockhead { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 2px 0 8px; padding: 10px; border: 1px solid #5a2a24; background: #1c0c0a; }
+.lockhead .lk { flex: none; width: 24px; height: 24px; transform: rotate(45deg); border: 2px solid #e0453a; background: #2a0e0c; box-shadow: 0 0 6px #e0453a88; display: grid; place-items: center; }
+.lockhead b { font-size: 15px; color: #ff8a80; }
+/* 도움말: 다음에 열리는 기능 */
+.featnext { margin-bottom: 8px; padding: 8px 10px 10px; border: 2px solid #c9a45c; background: #2a1e0b; box-shadow: 0 0 10px #f6c94533; }
+.fnhead { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.fnhead em { flex: none; font-style: normal; font-size: 11px; padding: 1px 7px; border-radius: 9px; background: #f6c945; color: #2a1a08; font-weight: 700; }
+.fnhead b { font-size: 15px; color: #ffe08a; white-space: nowrap; }
+.fnhead span { margin-left: auto; font-size: 11px; color: #b8a27a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.featnext p { margin: 4px 0 6px; font-size: 13px; color: #f0e2c0; }
