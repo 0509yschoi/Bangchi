@@ -771,7 +771,7 @@
     const rwd = next ? D.RAID_REWARD[r.got] : null;
     if (open) {
       h += prog(next ? r.total - prev : 1, next ? next - prev : 1, next ? '누적 ' + U.comma(r.total) + ' / ' + U.comma(next) : '이번 주 완료!') +
-        '<div class="meta">' + (rwd ? rewardLine(rwd) : '<span>이번 주 보상 모두 받음</span>') + '</div>' +
+        '<div class="meta">' + (rwd ? rewardLine(rwd) : '<span>이번 주 보상 모두 받음</span>') + '<button class="linkbtn" data-act="tiers" data-arg="' + (def === D.DUNGEONS.raid ? 'raid' : 'rush') + '">보상표</button></div>' +
         '<div class="meta">' + keyTag(keys) + '<span class="dsub">초기화까지 ' + untilWeek() + '</span></div>';
     }
     h += '</div>';
@@ -787,7 +787,7 @@
     const rwd = next ? D.RUSH_REWARD[r.got] : null;
     if (open) {
       h += prog(next ? Math.max(0, r.best - prev) : 1, next ? next - prev : 1, next ? '최고 ' + r.best + ' / ' + next + '마리' : '이번 주 완료!') +
-        '<div class="meta">' + (rwd ? rewardLine(rwd) : '<span>이번 주 보상 모두 받음</span>') + '</div>' +
+        '<div class="meta">' + (rwd ? rewardLine(rwd) : '<span>이번 주 보상 모두 받음</span>') + '<button class="linkbtn" data-act="tiers" data-arg="' + (def === D.DUNGEONS.raid ? 'raid' : 'rush') + '">보상표</button></div>' +
         '<div class="meta">' + keyTag(keys) + '<span class="dsub">초기화까지 ' + untilWeek() + '</span></div>';
     }
     h += '</div>';
@@ -908,6 +908,28 @@
     return h;
   }
 
+  /** 주간 보상표: 토벌은 누적 점수, 러시는 최고 마릿수 단계마다 */
+  function weekTiers(k) {
+    const raid = k === 'raid', T = raid ? D.RAID_TIERS : D.RUSH_TIERS, R = raid ? D.RAID_REWARD : D.RUSH_REWARD, got = S()[k].got;
+    let h = '';
+    T.forEach((t, i) => {
+      const done = i < got;
+      h += '<div class="row tier' + (done ? ' done' : i === got ? ' now' : '') + '"><div class="rinfo"><div class="rname">' + (i + 1) + '단계<span class="lv">' + (raid ? '누적 ' + U.comma(t) + '점' : t + '마리') + '</span></div>' +
+        '<div class="meta">' + rewardLine(R[i]) + '</div></div>' + (done ? '<span class="tdone">받음</span>' : '') + '</div>';
+    });
+    return h;
+  }
+  /** 결과 창: 다음 주간 보상까지 얼마나 남았는지 */
+  function nextGoal(k) {
+    const raid = k === 'raid', T = raid ? D.RAID_TIERS : D.RUSH_TIERS, R = raid ? D.RAID_REWARD : D.RUSH_REWARD, got = S()[k].got;
+    if (got >= T.length) return '<p class="note">이번 주 보상을 모두 받았어요</p>';
+    const prev = got ? T[got - 1] : 0, cur = raid ? S().raid.total : S().rush.best;
+    return '<div class="nextgoal"><div class="nghead"><b>다음 보상</b><div class="meta">' + rewardLine(R[got]) + '</div></div>' +
+      prog(Math.max(0, cur - prev), T[got] - prev, raid ? U.comma(cur) + ' / ' + U.comma(T[got]) + '점' : cur + ' / ' + T[got] + '마리') + '</div>';
+  }
+  function openTiers(k) {
+    UI.modal({ key: 'tiers', title: (k === 'raid' ? '토벌' : '보스 러시') + ' 보상표', body: weekTiers(k) + '<p class="note">초기화까지 ' + untilWeek() + '</p>', foot: '<button class="btn gray" data-act="close">닫기</button>' });
+  }
   function openRates(kind) {
     const def = D.SUMMON[kind], lv = G.summonLevel(kind);
     const grades = kind === 'ally' ? [2, 3, 4, 5] : (kind === 'skill' ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5]);
@@ -1328,14 +1350,14 @@
     if (e.type === 'raid') {
       const x = e.raid, rw = (x.gem ? '<div class="rw">' + ibox('ic_gem', 32) + '<b>' + U.comma(x.gem) + '</b><span>다이아</span></div>' : '') +
         x.relic.map((q) => '<div class="rw">' + ibox('ic_rl_' + q.k, 32) + '<b>+' + q.n + '</b><span>' + D.RELICS[q.k].name + '</span></div>').join('');
-      UI.modal({ key: 'dgres', title: '토벌 결과', silent: true, body: '<div class="rays"><b class="raidscore">' + U.comma(x.score) + '점</b></div><p class="mtext">이번 주 누적 <b>' + U.comma(x.total) + '점</b>' + (x.gem ? '<br>새 단계 보상을 받았어요!' : '') + '</p>' + (rw ? '<div class="rewards">' + rw + '</div>' : ''),
+      UI.modal({ key: 'dgres', title: '토벌 결과', silent: true, body: '<div class="rays"><b class="raidscore">' + U.comma(x.score) + '점</b></div><p class="mtext">이번 주 누적 <b>' + U.comma(x.total) + '점</b>' + (x.gem ? '<br>새 단계 보상을 받았어요!' : '') + '</p>' + (rw ? '<div class="rewards">' + rw + '</div>' : '') + nextGoal('raid'),
         foot: '<button class="btn gray" data-act="close">확인</button>' + (S().dg.raid.keys > 0 ? '<button class="btn red" data-act="dgEnter" data-arg="raid">한 번 더</button>' : '') });
       sfx(x.gem ? 'jackpot' : 'reward');
       return;
     }
     if (e.type === 'rush') {
       const x = e.rush, rw = x.gem ? '<div class="rewards"><div class="rw">' + ibox('ic_gem', 32) + '<b>' + U.comma(x.gem) + '</b><span>다이아</span></div><div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.comma(x.stone) + '</b><span>강화석</span></div></div>' : '';
-      UI.modal({ key: 'dgres', title: '보스 러시 결과', silent: true, body: '<div class="rays"><b class="raidscore">' + x.n + '마리</b></div><p class="mtext">' + (x.isBest ? '이번 주 <b>신기록</b>이에요!' : '이번 주 최고 <b>' + x.best + '마리</b>') + (x.gem ? '<br>새 단계 보상을 받았어요!' : '') + '</p>' + rw,
+      UI.modal({ key: 'dgres', title: '보스 러시 결과', silent: true, body: '<div class="rays"><b class="raidscore">' + x.n + '마리</b></div><p class="mtext">' + (x.isBest ? '이번 주 <b>신기록</b>이에요!' : '이번 주 최고 <b>' + x.best + '마리</b>') + (x.gem ? '<br>새 단계 보상을 받았어요!' : '') + '</p>' + rw + nextGoal('rush'),
         foot: '<button class="btn gray" data-act="close">확인</button>' + (S().dg.rush.keys > 0 ? '<button class="btn red" data-act="dgEnter" data-arg="rush">한 번 더</button>' : '') });
       sfx(x.gem ? 'jackpot' : 'reward');
       return;
@@ -1364,7 +1386,7 @@
       UI.modal({ key: 'dgres', title: def.name + ' 클리어!', silent: true, body: '<div class="rays">' + ibox(def.icon, 48) + '</div><p class="mtext">' + (e.type === 'tower' ? '<b>' + e.lv + '층</b>을 돌파했습니다.' : '<b>Lv.' + e.lv + '</b> 클리어!') + '</p><div class="rewards">' + rw + '</div>',
         foot: '<button class="btn gray" data-act="close">확인</button>' + ((!def.keys || S().dg[e.type].keys > 0) ? '<button class="btn red" data-act="dgEnter" data-arg="' + e.type + '">다음 단계</button>' : '') });
     } else {
-      UI.modal({ key: 'dgres', title: '도전 실패', silent: true, body: '<p class="mtext" style="padding:10px 0">' + def.name + ' 공략에 실패했습니다.<br>능력치와 장비를 강화한 뒤 다시 도전하세요.' + (def.keys ? '<br><small>입장 횟수는 차감되지 않았습니다.</small>' : '') + '</p>', foot: '<button class="btn gray" data-act="close">확인</button>' });
+      UI.modal({ key: 'dgres', title: '도전 실패', silent: true, body: '<div class="dgfail">' + ibox(def.icon, 48) + '</div><p class="mtext">' + (def.keys ? '입장 횟수는 그대로예요' : '조금 더 강해져서 다시 와요') + '</p>', foot: '<button class="btn gray" data-act="close">확인</button><button class="btn green" data-act="goGrow">강화하러 가기</button>' });
     }
   }
 
@@ -1406,7 +1428,7 @@
         const owned = D.ALLY_ORDER.filter((k) => s.allies.lv[k] > 0);
         return (used < open && owned.length > used) || owned.some(A.allyCanLevel);
       }
-      case 'dungeon': return D.DUNGEON_ORDER.some((k) => D.DUNGEONS[k].keys && G.unlocked(D.DUNGEONS[k].unlock) && s.dg[k].keys > 0);
+      case 'dungeon': return ['raid', 'rush'].concat(D.DUNGEON_ORDER).some((k) => D.DUNGEONS[k].keys && G.unlocked(D.DUNGEONS[k].unlock) && s.dg[k].keys > 0);
       case 'summon': return s.gem >= D.SUMMON_COST[11] || shopFree() || G.colClaimable();
     }
     return false;
@@ -1762,6 +1784,8 @@
       showSummon(p[0], res);
     },
     rates(k) { openRates(k); },
+    tiers(k) { openTiers(k); },
+    goGrow() { UI.closeModal(true); UI.sub.grow = 'up'; ACT.nav('grow'); },
     dexKill() {
       const r = A.dexKillClaim();
       if (!r) { nope(); return; }

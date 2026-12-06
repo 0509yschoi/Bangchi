@@ -339,3 +339,21 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 .fnhead span { margin-left: auto; font-size: 11px; color: #b8a27a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .featnext p { margin: 4px 0 6px; font-size: 13px; color: #f0e2c0; }
 .dcard .meta .rlt { color: #e0b8ff; }
+
+/* 주간 보상표, 결과 창의 다음 보상 */
+.nextgoal .meta, .row.tier .meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 800; font-size: 13px; }
+.nextgoal .meta span, .row.tier .meta span { display: inline-flex; align-items: center; gap: 3px; }
+.nextgoal .rlt, .row.tier .rlt, .dcard .meta .rlt { color: #e0b8ff; }
+.nextgoal { margin-top: 10px; padding: 8px 10px; border: 1px solid #5a4526; background: #1c150c; }
+.nghead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.nghead > b { font-size: 13px; color: #ffe08a; }
+.row.tier.done { opacity: .55; }
+.row.tier.now { border-color: #c9a45c; box-shadow: 0 0 8px #f6c94533; }
+.row.tier .tdone { flex: none; font-size: 12px; font-weight: 700; color: #8ff07c; }
+.dcard .meta .linkbtn { margin-left: auto; min-height: 0; padding: 0 2px; }
+.nextgoal .prog span { white-space: nowrap; }
+.dgfail { display: grid; place-items: center; padding: 14px 0 4px; filter: grayscale(.8) brightness(.8); }
+.nextgoal .prog { max-width: none; }
+.dcard.raid .prog { flex-direction: column-reverse; align-items: stretch; gap: 3px; }
+.dcard.raid .prog span { text-align: left; }
+.dcard.raid .prog .pbar { flex: none; height: 6px; }
