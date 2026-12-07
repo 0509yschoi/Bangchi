@@ -485,7 +485,7 @@
         '<div class="rlinfo"><div class="rlname"><b>' + r.name + '</b>' + (lv ? '<span>Lv.' + lv + '</span>' : '') + '</div>' +
         '<div class="rleff">' + r.label + ' <b>' + relicVal(k, lv) + '</b>' + (max ? '' : ' <u>▶ ' + relicVal(k, lv + 1) + '</u>') + '</div>' +
         prog(max ? 1 : n, max ? 1 : need, max ? '최대' : n + ' / ' + need) + '</div>' +
-        (max ? '<button class="btn max sm">최대</button>' : '<button class="btn sm ' + (can ? 'gold' : 'gray cant') + '" data-act="relicUp" data-arg="' + k + '">' + (lv ? '강화' : '획득') + '</button>') + '</div>';
+        (max ? '<button class="btn max sm">최대</button>' : !lv && !can ? '' : '<button class="btn sm ' + (can ? 'gold' : 'gray cant') + '" data-act="relicUp" data-arg="' + k + '">' + (lv ? '강화' : '획득') + '</button>') + '</div>';
     });
     return h;
   }
@@ -1101,7 +1101,7 @@
     if (r.scroll) rw += card(ibox('ic_sscroll', 32), r.scroll, '두루마리', U.comma);
     (r.relicList || []).forEach((q) => { rw += '<div class="rw">' + ibox('ic_rl_' + q.k, 32) + '<b>+' + q.n + '</b><span>' + D.RELICS[q.k].name + '</span></div>'; });
     if (r.relic) note = (note ? note + ', ' : '') + '유물 조각 +' + r.relic;
-    const host = document.querySelector('#modal-root .modal') || $('game');
+    const host = document.querySelector('#modal-root .modal') || $('app');
     const old = host.querySelector(':scope > .claimpop'); if (old) old.remove();
     host.insertAdjacentHTML('beforeend', '<div class="claimpop" data-act="claimPopClose"><div class="cpbox"><b>' + title + '</b><div class="rewards">' + rw + '</div>' +
       (note ? '<p class="cpnote">' + note + '</p>' : '') + '<small>눌러서 닫기</small></div></div>');

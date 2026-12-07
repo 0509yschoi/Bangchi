@@ -543,7 +543,7 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 /* 장비 탭: 패널이 위로 올라와 전투 화면을 덮는다 (프로필과 재화 줄만 남김), 의뢰 줄은 잠시 숨김 */
 #game.sheetup #sheet { z-index: 5; }
 #game.sheetup #top { z-index: 6; }
-#game.geartab #questbar { display: none; }
+#game.geartab #questbar:not(.done) { display: none; }
 /* 칸 밖으로 삐져나가지 않게: 휴대폰 글자 크기 키움을 막고, 소환 버튼 셋은 늘 같은 폭, 패널은 옆으로 밀리지 않게 */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 #panel { overflow-x: clip; }
@@ -637,7 +637,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .cpbox { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 12px; text-align: center; }
 .cpbox > b { font: 800 17px var(--font); color: #ffe08a; text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000; animation: popin .3s var(--spring); }
 .cpbox > small { font-size: 11px; color: rgba(255, 240, 210, .5); }
-#game > .claimpop { z-index: 50; }
+#app > .claimpop { z-index: 65; }
 .cpnote { margin: 0; font: 700 13px var(--font); color: #8ff07c; }
 /* 레벨 업: 왼쪽 위 프로필이 금빛으로 반짝이고 레벨 숫자가 톡 튄다 */
 #top .profile.lvup { animation: pflv 1s ease-out; }
