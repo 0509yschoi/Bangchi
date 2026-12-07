@@ -187,13 +187,12 @@
     h += '</div>';
     if (UI.sub.grow === 'up') {
       // 자동 강화 스위치와 강화 단위를 한 줄에 둔다 (잠겨 있을 때는 아래에 안내 줄)
-      h += '<div class="upgrade-tools">' + (autoChip('up', '자동') || '<span>강화 단위</span>') +
+      h += '<div class="upgrade-tools">' + (autoChip('up', '자동') || '<span class="ltag"><i class="lk"></i>자동 ' + D.stageLabel(D.AUTO_UNLOCK.up) + '</span>') +
         '<div class="chips" role="group" aria-label="강화 단위">';
       MULTS.forEach((m) => { h += '<button class="chip' + (mult === m ? ' on' : '') + '" data-act="mult" data-arg="' + m + '">' + (m === 'max' ? '최대' : 'x' + m) + '</button>'; });
       h += '</div></div>';
     }
     if (UI.sub.grow === 'up') {
-      if (!G.unlocked(D.AUTO_UNLOCK.up)) h += autoRow('up', '자동 강화', '');
       D.UP_ORDER.forEach((k) => {
         const d = D.UP[k], L = s.up[k], max = L >= d.max;
         const b = max ? null : G.upBulk(k, mult);
@@ -1778,7 +1777,7 @@
       // 브라우저 상단 바 색을 지금 장면의 하늘색에 맞춘다
       const sky = G.R.skyTop();
       if (cache.sky !== sky) { cache.sky = sky; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', sky); }
-      if (G.mailTick()) { UI.toast('새 우편이 도착했어요', 'good'); sfx('page'); }
+      if (G.mailTick()) { const mb = $('btn-mail'); mb.classList.remove('ring'); void mb.offsetWidth; mb.classList.add('ring'); sfx('page'); }
       if (s.auto.rb && G.unlocked(D.AUTO_UNLOCK.rb) && rebirthReady() && B.mode === 'stage' && !UI.modalKey && B.hero.state !== 'dead' && !$('story').classList.contains('on')) { UI.toast('자동 재소환', 'good'); ACT.rebirthYes(); }
       else if (!UI.stuckTold && G.rebirthHint().k === 'ok' && stuck()) { UI.stuckTold = true; UI.toast('지금 재소환하면 축복 +' + U.comma(G.rebirthGain()) + ' (성장 › 재소환)', 'good'); UI.dirty = true; }
       const ev = G.event();
@@ -1865,7 +1864,7 @@
       const [i, p] = String(a).split(':'), prem = p === 'p';
       if (prem && !G.owns('pass')) { UI.closeModal(true); if (!offer('pass', true)) fail('결제는 아직 준비 중이에요'); return; }
       const r = A.passClaim(+i, prem); if (!r) return nope();
-      sfx('reward'); bump('cur-gem'); UI.toast('패스 보상: 다이아 +' + U.comma(r.gem) + (r.scroll ? ', 두루마리 +' + r.scroll : '') + (r.relic ? ', 유물 조각 +' + r.relic : ''), 'good'); refreshModal(); updateDots(); UI.dirty = true;
+      sfx('reward'); bump('cur-gem'); refreshModal(); updateDots(); UI.dirty = true; rewardPop('패스 보상', r);
     },
     passAll() { const r = A.passAll(); if (!r) return nope(); sfx('jackpot'); bump('cur-gem'); refreshModal(); updateDots(); UI.dirty = true; rewardPop('패스 보상을 받았어요', r); },
     iapBuy(k) { sfx('click'); UI.toast('결제는 아직 준비 중이에요', 'bad'); },
@@ -1898,7 +1897,7 @@
     weeklyBonus() {
       const r = A.claimWeeklyBonus();
       if (!r) return nope();
-      sfx('jackpot'); bump('cur-gem'); UI.toast('주간 보너스: 다이아 +' + r.gem + ', 유물 조각 +' + D.WEEKLY_BONUS.relic, 'good'); refreshModal(); updateDots();
+      sfx('jackpot'); bump('cur-gem'); refreshModal(); updateDots(); rewardPop('주간 보너스', { gem: r.gem, relic: D.WEEKLY_BONUS.relic });
     },
     features() { openFeatures(); },
     goFeat(k) {
@@ -1977,8 +1976,9 @@
     dexClaim(ci) {
       const r = A.dexClaim(ci === 'sp' ? 'sp' : +ci);
       if (!r) { fail(ci === 'sp' ? '던전의 상대를 모두 만나야 합니다' : '이 챕터의 몬스터 다섯과 보스를 모두 만나야 합니다'); return; }
-      sfx('reward'); bump('cur-gem'); UI.toast('도감 보상: 다이아 +' + r + ', 공격력과 체력 +1%', 'good'); UI.dirty = true;
+      sfx('reward'); bump('cur-gem'); UI.dirty = true;
       const b = $('mbody'), y = b ? b.scrollTop : 0; openJournal('dex'); if ($('mbody')) $('mbody').scrollTop = y;
+      rewardPop('도감 보상', { gem: r }, '공격력과 체력 +1%');
     },
     questGo() {
       const st = G.questState();
@@ -2010,11 +2010,11 @@
       rewardPop('보상 ' + n + '개 받았어요', { gem, scroll, relicList: relic });
     },
     dailyClaim(k) { const r = A.claimDaily(k); if (r) { sfx('reward'); bump('cur-gem'); refreshModal(); UI.dirty = true; } else nope(); },
-    dailyBonus() { const r = A.claimDailyBonus(); if (r) { sfx('jackpot'); bump('cur-gem'); UI.toast('일일 미션 올클리어! 다이아 +' + r, 'good'); refreshModal(); B.react('daily'); } else nope(); },
+    dailyBonus() { const r = A.claimDailyBonus(); if (r) { sfx('jackpot'); bump('cur-gem'); refreshModal(); rewardPop('일일 미션 올클리어', { gem: r }); B.react('daily'); } else nope(); },
     settings() { openSettings(); },
     profile() { openProfile(); },
     looks() { openLooks(); },
-    lookClaim() { const g = A.lookClaim(); if (!g) return nope(); sfx('reward'); UI.toast('모음 보상! 다이아 +' + U.comma(g) + ', 공격력과 체력 +' + U.pct(D.LOOK_PER), 'good'); bump('cur-gem'); UI.dirty = true; openLooks(); },
+    lookClaim() { const g = A.lookClaim(); if (!g) return nope(); sfx('reward'); bump('cur-gem'); UI.dirty = true; openLooks(); rewardPop('모음 보상', { gem: g }, '공격력과 체력 +' + U.pct(D.LOOK_PER)); },
     chatOpt(n) { S().opt.chat = +n; sfx('click'); refreshModal(); },
     opt(k) { const o = S().opt; o[k] = !o[k]; sfx('click'); if (k === 'bgm') G.Audio.refresh(); refreshModal(); },
     export() { $('save-text').value = G.exportSave(); $('save-text').select(); UI.toast('세이브 코드를 복사해 보관하세요'); },
@@ -2141,9 +2141,10 @@
     achClaim(k) {
       const a = D.ACH.find((x) => x.k === k), r = A.claimAch(k);
       if (!r) return nope();
-      sfx('achieve'); bump('cur-gem'); UI.toast('업적 달성: ' + a.name + ', 다이아 +' + U.comma(r), 'good');
-      if (S().ach[k] === D.NICK_TIER) { UI.toast('별명 획득: ' + D.NICK[k].name, 'good'); if (!S().nick) A.nickSet(k); }
+      sfx('achieve'); bump('cur-gem');
+      const nick = S().ach[k] === D.NICK_TIER; if (nick && !S().nick) A.nickSet(k);
       refreshModal(); updateDots(); B.react('quest');
+      rewardPop('업적 달성', { gem: r }, nick ? '별명 ' + D.NICK[k].name + ' 획득' : a.name);
     },
     shopBuy(k) {
       const it = D.SHOP.find((x) => x.k === k), p = G.shopPrice(it);

@@ -659,3 +659,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .scstage .scart { position: absolute; left: 50%; bottom: 26px; margin: 0 0 0 -32px; }
 .scstage { height: 104px; }
 .scstage .scbeam { height: 150px; }
+
+/* 새 우편: 알림 문구 대신 우편 버튼이 흔들린다 */
+#btn-mail.ring { animation: mailring 0.9s ease 2; }
+#btn-mail.ring .dot.on { animation: mailpop 0.9s ease 2; }
+@keyframes mailring { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-12deg) scale(1.08); } 30% { transform: rotate(10deg) scale(1.08); } 45% { transform: rotate(-7deg); } 60% { transform: rotate(4deg); } 75% { transform: rotate(0); } }
+@keyframes mailpop { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.5); } }
+/* 잠긴 자동 강화는 강화 단위 줄 왼쪽에 짧게 */
+.upgrade-tools > .ltag { font-size: 13px; white-space: nowrap; }
