@@ -768,7 +768,7 @@
     }
     D.PET_ORDER.forEach((k) => {
       const p = D.PETS[k], lv = s.pets.lv[k], locked = !G.unlocked(p.unlock), max = lv >= D.PET_MAX_LV;
-      h += '<div class="row acard' + (lv ? '' : ' locked') + '"><div class="slot t-' + ({ gold: 'yellow', hp: 'green', idle: 'orange', exp: 'blue', atk: 'red', critD: 'purple' }[p.bonus]) + '">' + ibox(G.petSprite(k), 40, 2) + '</div>' +
+      h += '<div class="row acard pet' + (lv ? '' : ' locked') + '"><div class="slot t-' + ({ gold: 'yellow', hp: 'green', idle: 'orange', exp: 'blue', atk: 'red', critD: 'purple' }[p.bonus]) + '">' + ibox(G.petSprite(k), 40, 2) + '</div>' +
         '<div class="rinfo"><div class="rname">' + p.name + (lv ? '<span class="lv">Lv.' + lv + '</span>' : '') + '<small>' + p.kind + '</small></div>' +
         '<div class="rsub habit">' + D.PET_HABIT[k] + '</div>' +
         '<div class="rsub">' + (lv ? petBonus(k) + (max ? '' : ' <u>▶ +' + U.pct(G.petValue(k, lv + 1)) + '</u>') : locked ? lockTag(p.unlock) : petBonus(k, 1)) + '</div></div>';
@@ -798,7 +798,7 @@
     const s = S(), raid = k === 'raid', def = D.DUNGEONS[k], open = G.unlocked(def.unlock), keys = s.dg[k].keys;
     if (raid) G.raidWeek(); else G.rushWeek();
     const icons = '<span class="rwico">' + ibox('ic_gem', 22) + (raid ? '<em class="rlt">유물</em>' : ibox('ic_stone', 22)) + '</span>';
-    let h = '<div class="dcard raid' + (raid ? '' : ' rush') + (open ? '' : ' locked') + '"><div class="dbody"><div class="art">' + ibox(raid ? G.raidBoss() + '_idle_f0' : def.icon, 54) + '</div>' +
+    let h = '<div class="dcard raid' + (raid ? '' : ' rush') + (open ? '' : ' locked') + '"><div class="dbody">' + sumArt(raid ? 'raid' : 'rush') +
       '<div class="rinfo"><div class="dname">' + def.name + newTag(k) + '</div>';
     if (open) h += '<div class="meta">' + icons + keyTag(keys) + '</div>';
     h += '</div>';
@@ -849,7 +849,7 @@
     D.DUNGEON_ORDER.forEach((k) => {
       const def = D.DUNGEONS[k], st = s.dg[k], unlocked = G.unlocked(def.unlock), next = st.lv + 1;
       const tap = unlocked ? ' data-act="dgInfo" data-arg="' + k + '"' : '';
-      h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody"><div class="art"' + tap + '>' + ibox(def.icon, 48) + '</div>' +
+      h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody">' + sumArt(k, tap) +
         '<div class="rinfo"' + tap + '><div class="dname">' + def.name + newTag(k) + (unlocked ? '<small>' + (k === 'tower' ? next + '층' : 'Lv.' + next) + '</small>' : '') + '</div>';
       if (unlocked) {
         h += '<div class="meta">' + dgIcons(k) + (def.keys ? keyTag(st.keys) : '') + '</div>';
@@ -895,13 +895,20 @@
     return h;
   }
   /** 소환 카드 그림: 빛이 도는 배경 위에 여러 그림을 겹쳐 놓는다 */
-  function sumArt(k) {
+  function sumArt(k, tap) {
     const at = (name, sc, x, y, cls) => { const f = globalThis.ATLAS.f[name]; return f ? '<i class="spr' + (cls ? ' ' + cls : '') + '" style="' + sprStyle(f, sc) + (x == null ? '' : ';left:' + x + 'px;top:' + y + 'px') + '"></i>' : ''; };
     let h = '';
     if (k === 'gear') h = at('ic_armor_22', 1, -2, 28, 'sback') + at('ic_acc_22', 1, 34, 28, 'sback') + at('weapon_19', 2, 20, 4, 'sfront');
     else if (k === 'skill') h = at('ic_book', 1, 16, 16, 'sfront') + '<span class="sorbit">' + at('ic_sk_fireball', 0.5) + at('ic_sk_icicle', 0.5) + at('ic_sk_chain', 0.5) + '</span>';
-    else h = at('wizzard_m_idle_f0', 1.25, 0, 16, 'sback') + at('lizard_m_idle_f0', 1.25, 41, 16, 'sback') + at('elf_f_idle_f0', 1.75, 16, 9, 'sfront');
-    return '<div class="art sumart sa-' + k + '"><i class="sarays"></i>' + h + '<i class="saspark"></i></div>';
+    else if (k === 'ally') h = at('wizzard_m_idle_f0', 1.25, 0, 16, 'sback') + at('lizard_m_idle_f0', 1.25, 41, 16, 'sback') + at('elf_f_idle_f0', 1.75, 16, 9, 'sfront');
+    // 던전: 그 던전의 몬스터와 보상을 겹쳐서
+    else if (k === 'gold') h = at('ic_ingot', 1, 2, 48, 'sback') + at('ic_ingot', 1, 42, 48, 'sback') + at('ic_coin_s', 1, 6, 30, 'sback') + at('ic_coin_s', 1, 50, 26, 'sback') + at('mimic_f0', 2, 14, 18, 'sfront');
+    else if (k === 'stone') h = at('ic_stone', 0.5, 0, 46, 'sback') + at('ic_stone', 0.5, 48, 46, 'sback') + at('ogre_gold_idle_f0', 1.5, 6, 6, 'sfront');
+    else if (k === 'tower') h = at('ic_dg_tower', 1.5, 8, 4, 'sfront') + at('ic_gem_s', 1.5, 42, 44, 'sback');
+    else if (k === 'raid') h = at(G.raidBoss() + '_idle_f0', 1.5, 6, 2, 'sfront');
+    else if (k === 'rush') h = at('ogre_red_idle_f0', 1.5, 6, 6, 'sfront');
+    else if (k === 'tome') h = at('ic_sscroll', 0.5, 0, 46, 'sback') + at('ic_book', 0.5, 48, 46, 'sback') + at('big_zombie_dark_idle_f0', 1.25, 11, 10, 'sfront');
+    return '<div class="art sumart sa-' + k + '"' + (tap || '') + '><i class="sarays"></i>' + h + '<i class="saspark"></i></div>';
   }
   // ============================================================ 도감
   function colIcons(k) {

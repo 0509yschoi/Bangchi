@@ -586,3 +586,19 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   60% { opacity: 1; filter: brightness(0) invert(1) drop-shadow(0 0 5px #ffe7a0); }
   100% { opacity: 1; transform: none; filter: drop-shadow(0 0 3px rgba(255, 226, 150, .6)); } }
 @media (prefers-reduced-motion: reduce) { #title.loading .tsally { animation: none; opacity: 1; } }
+/* 던전 카드 그림: 소환 카드처럼 도는 빛 위에 */
+.dcard .art.sumart { width: 64px; height: 64px; }
+.sumart.sa-gold { --tc: 245, 190, 60; } .sumart.sa-stone { --tc: 130, 200, 235; } .sumart.sa-tower { --tc: 190, 130, 255; } .sumart.sa-tome { --tc: 80, 205, 195; }
+.sumart.sa-raid { --tc: 220, 70, 90; } .sumart.sa-rush { --tc: 230, 120, 50; }
+.sumart > .ibox { position: absolute; inset: 0; margin: auto; z-index: 1; }
+.sa-gold .sfront, .sa-tower .sfront { animation: sabob 2.2s ease-in-out infinite; }
+/* 상점과 펫 그림 칸: 은은하게 도는 빛 */
+.row.shop .slot, .row.pet .slot { position: relative; overflow: hidden; }
+.row.shop .slot::before, .row.pet .slot::before { content: ''; position: absolute; left: 50%; top: 50%; width: 90px; height: 90px; margin: -45px 0 0 -45px;
+  background: repeating-conic-gradient(rgba(var(--tc, 200, 170, 110), .28) 0 14deg, transparent 14deg 30deg); -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent 70%); mask-image: radial-gradient(closest-side, #000 20%, transparent 70%); animation: saspin 12s linear infinite; }
+.row.shop .slot > *, .row.pet .slot > * { position: relative; z-index: 1; }
+.row.shop.sold .slot::before { display: none; }
+@media (prefers-reduced-motion: reduce) { .row.shop .slot::before, .row.pet .slot::before { animation: none; } }
+.title-skip { margin: -6px 0 0; font: 11px var(--px9, var(--font)); color: rgba(255, 240, 210, .45); opacity: 0; }
+#title.loading .title-skip { animation: tskip .4s .8s ease-out forwards; }
+@keyframes tskip { to { opacity: 1; } }
