@@ -637,3 +637,17 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .cpbox { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 12px; text-align: center; }
 .cpbox > b { font: 800 17px var(--font); color: #ffe08a; text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000; animation: popin .3s var(--spring); }
 .cpbox > small { font-size: 11px; color: rgba(255, 240, 210, .5); }
+#game > .claimpop { z-index: 50; }
+.cpnote { margin: 0; font: 700 13px var(--font); color: #8ff07c; }
+/* 레벨 업: 왼쪽 위 프로필이 금빛으로 반짝이고 레벨 숫자가 톡 튄다 */
+#top .profile.lvup { animation: pflv 1s ease-out; }
+#top .profile.lvup #t-lv { display: inline-block; animation: pflvn .5s var(--spring, ease-out); color: #ffe08a; }
+#top .profile.lvup .topexp i { animation: pfexp 1s ease-out; }
+@keyframes pflv { 0%, 30% { box-shadow: inset 0 0 0 2px #ffe08a, inset 0 0 18px rgba(255, 210, 90, .85); filter: brightness(1.25); } }
+@keyframes pflvn { 0% { transform: scale(1.8); } 100% { transform: scale(1); } }
+@keyframes pfexp { 0% { filter: brightness(2.2); } }
+/* 전설 이상 소환: 화면 번쩍 */
+.gflash { position: absolute; inset: 0; z-index: 70; pointer-events: none; background: radial-gradient(circle at 50% 45%, #fff 0, rgba(255, 220, 120, .85) 35%, rgba(255, 200, 80, 0) 75%); animation: gflash .85s ease-out forwards; }
+.gflash.g5 { background: radial-gradient(circle at 50% 45%, #fff 0, rgba(255, 110, 110, .85) 35%, rgba(255, 70, 70, 0) 75%); }
+@keyframes gflash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gflash { display: none; } }

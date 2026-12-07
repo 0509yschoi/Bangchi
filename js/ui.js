@@ -1038,6 +1038,8 @@
       const n = Math.min(list.length, 12);
       for (let i = 0; i < n; i++) setTimeout(() => sfx(list[i].grade >= 3 ? 'card_hi' : 'card'), i * 50);
       if (hi >= 3) setTimeout(() => sfx('jackpot'), list.length * 45 + 80);
+      // 전설 이상: 결과가 열리는 순간 화면이 그 등급 색으로 번쩍
+      if (hi >= 4) { const f = document.createElement('i'); f.className = 'gflash g' + hi; $('app').appendChild(f); setTimeout(() => f.remove(), 900); }
       const newAlly = list.find((r) => r.kind === 'ally' && r.isNew);
       setTimeout(() => { if (newAlly) B.react('newAlly', newAlly.key); else B.react('gacha', hi); }, 500);
     }, hi >= 3 ? 900 : 600);
@@ -1087,6 +1089,23 @@
       return h;
     };
     UI.modal({ key: 'daily', title: '미션', body: render(), render: () => { $('mbody').innerHTML = render(); } });
+  }
+  /** 받은 보상을 카드로 잠깐 보여 준다: 열린 창이 있으면 그 위에, 없으면 게임 화면 위에. 숫자가 차오르고 누르면 닫힘
+   *  r: { gem, stone, gold, scroll, relicList: [{k, n}], relic: 개수 }, note: 카드 아래 한 줄 */
+  function rewardPop(title, r, note) {
+    const card = (icon, n, label, fmt) => '<div class="rw">' + icon + '<b data-n="' + n + '">' + fmt(n) + '</b><span>' + label + '</span></div>';
+    let rw = '';
+    if (r.gold) rw += card(ibox('ic_ingot', 40), r.gold, '골드', U.fmt);
+    if (r.gem) rw += card(ibox('ic_gem', 32), r.gem, '다이아', U.comma);
+    if (r.stone) rw += card(ibox('ic_stone', 32), r.stone, '강화석', U.comma);
+    if (r.scroll) rw += card(ibox('ic_sscroll', 32), r.scroll, '두루마리', U.comma);
+    (r.relicList || []).forEach((q) => { rw += '<div class="rw">' + ibox('ic_rl_' + q.k, 32) + '<b>+' + q.n + '</b><span>' + D.RELICS[q.k].name + '</span></div>'; });
+    if (r.relic) note = (note ? note + ', ' : '') + '유물 조각 +' + r.relic;
+    const host = document.querySelector('#modal-root .modal') || $('game');
+    const old = host.querySelector(':scope > .claimpop'); if (old) old.remove();
+    host.insertAdjacentHTML('beforeend', '<div class="claimpop" data-act="claimPopClose"><div class="cpbox"><b>' + title + '</b><div class="rewards">' + rw + '</div>' +
+      (note ? '<p class="cpnote">' + note + '</p>' : '') + '<small>눌러서 닫기</small></div></div>');
+    countUp(host.querySelectorAll(':scope > .claimpop .rw b[data-n]'));
   }
   /** 미션에서 바로 그 화면으로: 강화, 소환, 던전처럼 갈 곳이 있는 것만 */
   const MISSION_GO = { upgrade: ['grow', 'up'], summon: ['summon', 'sum'], dungeon: ['dungeon'] };
@@ -1848,7 +1867,7 @@
       const r = A.passClaim(+i, prem); if (!r) return nope();
       sfx('reward'); bump('cur-gem'); UI.toast('패스 보상: 다이아 +' + U.comma(r.gem) + (r.scroll ? ', 두루마리 +' + r.scroll : '') + (r.relic ? ', 유물 조각 +' + r.relic : ''), 'good'); refreshModal(); updateDots(); UI.dirty = true;
     },
-    passAll() { const r = A.passAll(); if (!r) return nope(); sfx('jackpot'); bump('cur-gem'); UI.toast('패스 보상: 다이아 +' + U.comma(r.gem) + (r.scroll ? ', 두루마리 +' + r.scroll : '') + (r.relic ? ', 유물 조각 +' + r.relic : ''), 'good'); refreshModal(); updateDots(); UI.dirty = true; },
+    passAll() { const r = A.passAll(); if (!r) return nope(); sfx('jackpot'); bump('cur-gem'); refreshModal(); updateDots(); UI.dirty = true; rewardPop('패스 보상을 받았어요', r); },
     iapBuy(k) { sfx('click'); UI.toast('결제는 아직 준비 중이에요', 'bad'); },
     starAuto() { const n = A.starAuto(); if (!n) return nope(); sfx('up'); UI.toast('별 ' + n + '번 강화', 'good'); UI.dirty = true; },
     starUp(k) { if (!A.starUp(k)) return fail('별가루가 부족합니다'); sfx('up'); UI.dirty = true; },
@@ -1952,8 +1971,9 @@
     dexKill() {
       const r = A.dexKillClaim();
       if (!r) { nope(); return; }
-      sfx('reward'); bump('cur-gem'); UI.toast('처치 보상 ' + r.n + '개, 다이아 +' + U.comma(r.gem), 'good'); UI.dirty = true;
+      sfx('reward'); bump('cur-gem'); UI.dirty = true;
       const b = $('mbody'), y = b ? b.scrollTop : 0; openJournal('dex'); if ($('mbody')) $('mbody').scrollTop = y;
+      rewardPop('처치 보상 ' + r.n + '개 받았어요', { gem: r.gem });
     },
     dexClaim(ci) {
       const r = A.dexClaim(ci === 'sp' ? 'sp' : +ci);
@@ -1988,14 +2008,7 @@
       if (!n) return nope();
       sfx('jackpot'); bump('cur-gem');
       refreshModal(); updateDots(); UI.dirty = true;
-      // 받은 것을 미션 창 위에 카드로 잠깐 보여 준다 (숫자가 차오르고, 누르면 닫힘)
-      const m = document.querySelector('#modal-root .modal'); if (!m) return;
-      const rw = '<div class="rw">' + ibox('ic_gem', 32) + '<b data-n="' + gem + '">' + U.comma(gem) + '</b><span>다이아</span></div>' +
-        (scroll ? '<div class="rw">' + ibox('ic_sscroll', 32) + '<b data-n="' + scroll + '">' + scroll + '</b><span>두루마리</span></div>' : '') +
-        relic.map((q) => '<div class="rw">' + ibox('ic_rl_' + q.k, 32) + '<b>+' + q.n + '</b><span>' + D.RELICS[q.k].name + '</span></div>').join('');
-      const old = m.querySelector('.claimpop'); if (old) old.remove();
-      m.insertAdjacentHTML('beforeend', '<div class="claimpop" data-act="claimPopClose"><div class="cpbox"><b>보상 ' + n + '개 받았어요</b><div class="rewards">' + rw + '</div><small>눌러서 닫기</small></div></div>');
-      countUp(m.querySelectorAll('.claimpop .rw b[data-n]'));
+      rewardPop('보상 ' + n + '개 받았어요', { gem, scroll, relicList: relic });
     },
     dailyClaim(k) { const r = A.claimDaily(k); if (r) { sfx('reward'); bump('cur-gem'); refreshModal(); UI.dirty = true; } else nope(); },
     dailyBonus() { const r = A.claimDailyBonus(); if (r) { sfx('jackpot'); bump('cur-gem'); UI.toast('일일 미션 올클리어! 다이아 +' + r, 'good'); refreshModal(); B.react('daily'); } else nope(); },
@@ -2106,8 +2119,8 @@
       const r = A.claimMail(id || null);
       if (!r.gem && !r.stone && !r.gold) return;
       sfx('reward'); if (r.gem) bump('cur-gem');
-      UI.toast('우편 수령: ' + [r.gem ? '다이아 +' + U.comma(r.gem) : '', r.stone ? '강화석 +' + U.comma(r.stone) : '', r.gold ? '골드 +' + U.fmt(r.gold) : ''].filter(Boolean).join(', '), 'good');
       refreshModal(); updateDots(); UI.dirty = true;
+      rewardPop(id ? '우편을 받았어요' : '우편을 모두 받았어요', r);
     },
     petAdopt(k) {
       const p = D.PETS[k];
@@ -2122,8 +2135,8 @@
       const c = D.COL.find((x) => x.k === k), r = A.claimCol(k);
       if (!r) return nope();
       sfx('jackpot'); bump('cur-gem');
-      UI.toast(c.name + ' 달성: ' + c.label + ' +' + Math.round(D.COL_BONUS * 100) + '%, 다이아 +' + U.comma(r), 'good');
       UI.dirty = true; updateDots(); B.levelFx();
+      rewardPop(c.name + ' 달성', { gem: r }, c.label + ' +' + Math.round(D.COL_BONUS * 100) + '%');
     },
     missionTab(t) { UI.missionTab = t; sfx('tab'); refreshModal(); },
     achClaim(k) {
@@ -2473,7 +2486,8 @@
     G.on('bossfail', (why) => { UI.banner('도전 실패', 'red', why === 'time' ? '시간이 모자랐어요' : '쓰러졌어요'); UI.dirty = true; });
     G.on('cheer', (n) => { UI.toast('여신의 응원 ' + n + '단계: 공격력과 체력 +' + U.pct(n * D.CHEER.per), 'good'); sfx('buff'); B.emote(B.hero, 'heart', 1.6); if (n === 1) G.emit('say', 'hero', '어, 힘이 나요. 여신님이 보고 계신가?'); UI.dirty = true; });
     G.on('retreat', () => { UI.banner('후퇴', 'blue', '체력을 강화한 뒤 다시 도전하세요'); UI.dirty = true; });
-    G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, '레벨 업!', 'level'); B.levelFx(); sfx('levelup'); if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
+    G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, '레벨 업!', 'level'); B.levelFx(); sfx('levelup');
+      { const pf = document.querySelector('#top .profile'); if (pf) { pf.classList.remove('lvup'); void pf.offsetWidth; pf.classList.add('lvup'); } }      /* 왼쪽 위 프로필도 금빛으로 반짝 */ if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
     G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : type === 'raid' ? '45초 동안 최대한 많은 피해를!' : type === 'rush' ? '시간 안에 최대한 많은 보스를!' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
     G.on('setup', (g) => { UI.toast(D.GRADES[g].name + ' 세트 완성: 공격력과 체력 +' + U.pct(D.SET_BONUS[g]), 'good'); sfx('jackpot'); UI.dirty = true; });
     G.on('rushnext', (n) => { UI.toast(n + '번째 보스! ' + D.RUSH.bonus + '초 추가'); sfx('rushkill'); });
