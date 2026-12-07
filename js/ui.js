@@ -1029,7 +1029,8 @@
     // 상자가 덜컹거리다 열리는 연출 → 결과 공개
     const token = (UI.summonToken = (UI.summonToken || 0) + 1);
     UI.modal({ key: 'summon', title: D.SUMMON[kind].name, silent: true, noClose: true,
-      body: '<div class="chestbox">' + spr(hi >= 3 ? 'chest_f1' : 'chest_f0', 6) + '<p>' + (hi >= 4 ? '눈부신 빛이…!' : (hi >= 3 ? '엇, 뭔가 반짝인다!' : '두근두근…')) + '</p></div>' });
+      body: '<div class="sumcast sc' + Math.min(hi, 5) + '"><i class="scbeam"></i><svg class="scring" viewBox="0 0 120 36"><ellipse class="r1" cx="60" cy="18" rx="56" ry="15"/><ellipse class="r2" cx="60" cy="18" rx="40" ry="10"/></svg>' +
+        '<div class="scart">' + sumArt(kind) + '</div><p>' + (hi >= 4 ? '눈부신 빛이…!' : (hi >= 3 ? '엇, 뭔가 반짝인다!' : '두근두근…')) + '</p></div>' });
     sfx('open');
     setTimeout(() => {
       if (UI.modalKey !== 'summon' || UI.summonToken !== token) return;
@@ -1482,14 +1483,15 @@
     if (e.win) {
       const r = e.reward;
       let rw = '';
-      if (r.gold) rw += '<div class="rw">' + ibox('ic_ingot', 40) + '<b>' + U.fmt(r.gold) + '</b><span>골드</span></div>';
-      if (r.gem) rw += '<div class="rw">' + ibox('ic_gem', 32) + '<b>' + U.fmt(r.gem) + '</b><span>다이아</span></div>';
-      if (r.stone) rw += '<div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.fmt(r.stone) + '</b><span>강화석</span></div>';
-      if (r.scroll) rw += '<div class="rw">' + ibox('ic_sscroll', 32) + '<b>' + U.fmt(r.scroll) + '</b><span>두루마리</span></div>';
-      UI.modal({ key: 'dgres', title: def.name + ' 클리어!', silent: true, body: '<div class="rays">' + ibox(def.icon, 48) + '</div><p class="mtext">' + (e.type === 'tower' ? '<b>' + e.lv + '층</b>을 돌파했습니다.' : '<b>Lv.' + e.lv + '</b> 클리어!') + '</p><div class="rewards">' + rw + '</div>',
+      if (r.gold) rw += '<div class="rw">' + ibox('ic_ingot', 40) + '<b data-n="' + r.gold + '">' + U.fmt(r.gold) + '</b><span>골드</span></div>';
+      if (r.gem) rw += '<div class="rw">' + ibox('ic_gem', 32) + '<b data-n="' + r.gem + '">' + U.fmt(r.gem) + '</b><span>다이아</span></div>';
+      if (r.stone) rw += '<div class="rw">' + ibox('ic_stone', 32) + '<b data-n="' + r.stone + '">' + U.fmt(r.stone) + '</b><span>강화석</span></div>';
+      if (r.scroll) rw += '<div class="rw">' + ibox('ic_sscroll', 32) + '<b data-n="' + r.scroll + '">' + U.fmt(r.scroll) + '</b><span>두루마리</span></div>';
+      UI.modal({ key: 'dgres', title: def.name + ' 클리어!', silent: true, body: '<div class="rays"><div class="bigart">' + sumArt(e.type) + '</div></div><p class="mtext">' + (e.type === 'tower' ? '<b>' + e.lv + '층</b>을 돌파했습니다.' : '<b>Lv.' + e.lv + '</b> 클리어!') + '</p><div class="rewards">' + rw + '</div>',
         foot: '<button class="btn gray" data-act="close">확인</button>' + ((!def.keys || S().dg[e.type].keys > 0) ? '<button class="btn red" data-act="dgEnter" data-arg="' + e.type + '">다음 단계</button>' : '') });
+      countUp(document.querySelectorAll('#modal-root .rw b[data-n]'));
     } else {
-      UI.modal({ key: 'dgres', title: '도전 실패', silent: true, body: '<div class="dgfail">' + ibox(def.icon, 48) + '</div><p class="mtext">' + (def.keys ? '입장 횟수는 그대로예요' : '조금 더 강해져서 다시 와요') + '</p>', foot: '<button class="btn gray" data-act="close">확인</button><button class="btn green" data-act="goGrow">강화하러 가기</button>' });
+      UI.modal({ key: 'dgres', title: '도전 실패', silent: true, body: '<div class="dgfail"><div class="bigart">' + sumArt(e.type) + '</div></div><p class="mtext">' + (def.keys ? '입장 횟수는 그대로예요' : '조금 더 강해져서 다시 와요') + '</p>', foot: '<button class="btn gray" data-act="close">확인</button><button class="btn green" data-act="goGrow">강화하러 가기</button>' });
     }
   }
 
@@ -1887,6 +1889,7 @@
       UI.closeModal(true); UI.tab = f.tab; if (f.sub) UI.sub[f.tab] = f.sub; $('panel').scrollTop = 0; UI.dirty = true; renderNav(); sfx('tab');
     },
     nick(k) { if (!G.nickOwned(k)) return fail('업적 ' + D.NICK_TIER + '단계를 받으면 얻어요'); A.nickSet(k); sfx('equip'); UI.dirty = true; refreshModal(); },
+    claimPopClose(arg, el) { el.remove(); },
     missionGo(k) {
       const g = MISSION_GO[k]; if (!g) return;
       UI.closeModal(true); clearNew(); UI.tab = g[0]; if (g[1]) UI.sub[g[0]] = g[1]; $('panel').scrollTop = 0; UI.dirty = true; renderNav(); sfx('tab');
@@ -1972,20 +1975,27 @@
     },
     daily() { openDaily(); },
     claimAll(tab) {
-      let gem = 0, scroll = 0, relic = 0, n = 0;
+      let gem = 0, scroll = 0, relic = [], n = 0;
       if (tab === 'ach') {
         D.ACH.forEach((a) => { let r; while ((r = A.claimAch(a.k))) { gem += r; n++; if (S().ach[a.k] === D.NICK_TIER) { UI.toast('별명 획득: ' + D.NICK[a.k].name, 'good'); if (!S().nick) A.nickSet(a.k); } } });
       } else if (tab === 'week') {
         G.weeklyState().list.forEach((x) => { const r = x.done && !x.claimed && A.claimWeekly(x.m.k); if (r) { gem += r.gem; scroll += r.scroll || 0; n++; } });
-        const b = A.claimWeeklyBonus(); if (b) { gem += b.gem; relic += D.WEEKLY_BONUS.relic; n++; }
+        const b = A.claimWeeklyBonus(); if (b) { gem += b.gem; relic = b.relic || []; n++; }
       } else {
         G.dailyState().list.forEach((x) => { const r = x.done && !x.claimed && A.claimDaily(x.m.k); if (r) { gem += r; n++; } });
         const b = A.claimDailyBonus(); if (b) { gem += b; n++; B.react('daily'); }
       }
       if (!n) return nope();
       sfx('jackpot'); bump('cur-gem');
-      UI.toast('보상 ' + n + '개: 다이아 +' + U.comma(gem) + (scroll ? ', 두루마리 +' + scroll : '') + (relic ? ', 유물 조각 +' + relic : ''), 'good');
       refreshModal(); updateDots(); UI.dirty = true;
+      // 받은 것을 미션 창 위에 카드로 잠깐 보여 준다 (숫자가 차오르고, 누르면 닫힘)
+      const m = document.querySelector('#modal-root .modal'); if (!m) return;
+      const rw = '<div class="rw">' + ibox('ic_gem', 32) + '<b data-n="' + gem + '">' + U.comma(gem) + '</b><span>다이아</span></div>' +
+        (scroll ? '<div class="rw">' + ibox('ic_sscroll', 32) + '<b data-n="' + scroll + '">' + scroll + '</b><span>두루마리</span></div>' : '') +
+        relic.map((q) => '<div class="rw">' + ibox('ic_rl_' + q.k, 32) + '<b>+' + q.n + '</b><span>' + D.RELICS[q.k].name + '</span></div>').join('');
+      const old = m.querySelector('.claimpop'); if (old) old.remove();
+      m.insertAdjacentHTML('beforeend', '<div class="claimpop" data-act="claimPopClose"><div class="cpbox"><b>보상 ' + n + '개 받았어요</b><div class="rewards">' + rw + '</div><small>눌러서 닫기</small></div></div>');
+      countUp(m.querySelectorAll('.claimpop .rw b[data-n]'));
     },
     dailyClaim(k) { const r = A.claimDaily(k); if (r) { sfx('reward'); bump('cur-gem'); refreshModal(); UI.dirty = true; } else nope(); },
     dailyBonus() { const r = A.claimDailyBonus(); if (r) { sfx('jackpot'); bump('cur-gem'); UI.toast('일일 미션 올클리어! 다이아 +' + r, 'good'); refreshModal(); B.react('daily'); } else nope(); },
