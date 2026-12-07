@@ -689,3 +689,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .dcard .meta .rwico { gap: 8px; padding: 3px 7px; font-size: 12px; color: #e9dcc6; white-space: nowrap; }
 .dcard .meta .rwico > span { display: inline-flex; align-items: center; gap: 3px; }
 .dcard .meta .rwico .rlico { display: inline-flex; width: 16px; height: 16px; overflow: hidden; }
+
+/* 금색 전투 글씨가 뜨는 동안 해금 안내 칩을 잠깐 숨긴다 */
+#nextchip { transition: opacity 0.25s; }
+#nextchip.hush { opacity: 0; }

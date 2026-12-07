@@ -53,6 +53,8 @@
     if (!B.fxOn) return;
     if (B.texts.length > 48) B.texts.shift();
     // 긴 글씨(rare)는 양옆 버튼에 가리지 않게 안쪽으로 당긴다
+    // 위쪽 해금 안내 칩이 금색 글씨를 가리지 않게 잠깐 숨긴다
+    if (style === 'rare') { const nc = document.getElementById('nextchip'); if (nc) { nc.classList.add('hush'); clearTimeout(B.hushT); B.hushT = setTimeout(() => nc.classList.remove('hush'), 1700); } }
     const hw = style === 'rare' ? (str.length * 7 + 58) / (B.unitPx || 1.5) : 22;
     x = hw * 2 < B.viewW ? U.clamp(x + U.rand(-4, 4), hw, B.viewW - hw) : B.viewW / 2;
     B.texts.push({ x, y: Math.max(y, B.top + 108), str, style: style || 'dmg', t: 0, life: style === 'rare' ? 1.6 : style === 'crit' ? 0.9 : 0.7, vx: U.rand(-6, 6) });
