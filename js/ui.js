@@ -803,11 +803,14 @@
     if (r.relic) h += '<span class="rlt">유물 ' + r.relic + '</span>';
     return h;
   }
+  /** 던전 카드의 보상 표시: 작은 아이콘 + 이름 */
+  const RW_NAME = { ic_gold: '골드', ic_gem: '다이아', ic_stone: '강화석', ic_sscroll: '두루마리', relic: '유물' };
+  const rwChip = (list) => '<span class="rwico">' + list.map((i) => '<span>' + (SMALL[i] ? sico(i) : '<i class="rlico">' + ibox(i === 'relic' ? 'ic_rl_horn' : i, 16) + '</i>') + RW_NAME[i] + '</span>').join('') + '</span>';
   /** 토벌, 보스 러시 카드: 밖에는 보상 종류만, 자세한 건 눌러서 창으로 */
   function weekCard(k) {
     const s = S(), raid = k === 'raid', def = D.DUNGEONS[k], open = G.unlocked(def.unlock), keys = s.dg[k].keys;
     if (raid) G.raidWeek(); else G.rushWeek();
-    const icons = '<span class="rwico">' + ibox('ic_gem', 22) + (raid ? '<em class="rlt">유물</em>' : ibox('ic_stone', 22)) + '</span>';
+    const icons = rwChip(raid ? ['ic_gem', 'relic'] : ['ic_gem', 'ic_stone']);
     let h = '<div class="dcard raid' + (raid ? '' : ' rush') + (open ? '' : ' locked') + '"><div class="dbody">' + sumArt(raid ? 'raid' : 'rush') +
       '<div class="rinfo"><div class="dname">' + def.name + newTag(k) + '</div>';
     if (open) h += '<div class="meta">' + icons + keyTag(keys) + '</div>';
@@ -827,7 +830,7 @@
   }
   /** 일반 던전 카드: 보상은 종류만 그림으로 */
   const DG_ICONS = { gold: ['ic_gold'], stone: ['ic_stone'], tome: ['ic_sscroll'], tower: ['ic_gem', 'ic_stone'] };
-  const dgIcons = (k) => '<span class="rwico">' + DG_ICONS[k].map((i) => ibox(i, 22)).join('') + '</span>';
+  const dgIcons = (k) => rwChip(DG_ICONS[k]);
   const DG_RULE = { gold: '황금 미믹을 모두 처치', stone: '광산 골렘 처치', tome: '서고 사서 처치', tower: '층마다 수호자 처치' };
   /** 일반 던전 자세히: 다음 단계 보상, 소탕 보상, 입장과 소탕 */
   function openDungeon(k) {
@@ -1261,6 +1264,7 @@
       const sw = (k, label) => '<div class="setrow">' + label + '<button class="switch' + (o[k] ? ' on' : '') + '" data-act="opt" data-arg="' + k + '"></button></div>';
       const vol = (k, sk, label) => '<div class="setrow vol"><span class="vlabel">' + label + '</span><input type="range" min="0" max="100" step="5" value="' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '" data-vol="' + k + '"' + (o[sk] ? '' : ' disabled') + '><span class="vnum">' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '</span><button class="switch' + (o[sk] ? ' on' : '') + '" data-act="opt" data-arg="' + sk + '"></button></div>';
       return '<div class="setrow">도움말<button class="btn gray sm" data-act="features">보기</button></div>' +
+        (Object.keys(S().noteOff || {}).length ? '<div class="setrow">닫은 탭 도움말<button class="btn gray sm" data-act="noteShow">다시 보기</button></div>' : '') +
         '<div class="setrow">기사 이름: ' + esc(S().heroName) + '<button class="btn gray sm" data-act="rename">바꾸기</button></div>' +
         '<div class="setrow">홈 화면에 추가<button class="btn gray sm" data-act="install">방법</button></div>' +
         vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') +
@@ -1850,6 +1854,7 @@
       return false;
     },
     trait(arg) { const p = arg.split(':'); if (A.trait(p[0], +p[1])) { sfx('upgrade'); UI.flashKey = p[0]; UI.dirty = true; return true; } fail(S().tp > 0 ? '더 올릴 수 없습니다' : '특성 포인트가 없습니다'); return false; },
+    noteShow() { S().noteOff = {}; sfx('click'); UI.dirty = true; refreshModal(); },
     noteHide(k) { const s = S(); (s.noteOff || (s.noteOff = {}))[k] = 1; sfx('click'); UI.dirty = true; },
     traitReset() { if (A.traitReset()) { sfx('confirm'); UI.toast('특성을 초기화했습니다'); UI.dirty = true; } else fail('초기화할 수 없습니다'); },
     gearSel(arg) { const p = arg.split(':'); openGear(p[0], +p[1]); },

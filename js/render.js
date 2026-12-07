@@ -82,6 +82,7 @@
     viewH = cv.height / S;
     yTop = WORLD_BOT - viewH;
     B.viewW = cv.width / S;
+    B.unitPx = S / dpr;   // 화면 1px이 게임 좌표로 얼마인지 (긴 글씨 위치 잡기용)
     B.top = yTop;
   };
 
