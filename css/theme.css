@@ -651,3 +651,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .gflash.g5 { background: radial-gradient(circle at 50% 45%, #fff 0, rgba(255, 110, 110, .85) 35%, rgba(255, 70, 70, 0) 75%); }
 @keyframes gflash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .gflash { display: none; } }
+/* 소환 연출 가운데 정렬: 마법진, 빛기둥, 그림을 한 무대에 묶어 창 한가운데 */
+.sumcast { justify-content: center; gap: 12px; padding-bottom: 0; }
+.scstage { position: relative; width: 170px; height: 132px; flex: none; }
+.scstage .scbeam { bottom: 18px; height: 120px; }
+.scstage .scring { bottom: 0; }
+.scstage .scart { position: absolute; left: 50%; bottom: 26px; margin: 0 0 0 -32px; }
+.scstage { height: 104px; }
+.scstage .scbeam { height: 150px; }

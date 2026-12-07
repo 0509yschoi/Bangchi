@@ -1029,8 +1029,8 @@
     // 상자가 덜컹거리다 열리는 연출 → 결과 공개
     const token = (UI.summonToken = (UI.summonToken || 0) + 1);
     UI.modal({ key: 'summon', title: D.SUMMON[kind].name, silent: true, noClose: true,
-      body: '<div class="sumcast sc' + Math.min(hi, 5) + '"><i class="scbeam"></i><svg class="scring" viewBox="0 0 120 36"><ellipse class="r1" cx="60" cy="18" rx="56" ry="15"/><ellipse class="r2" cx="60" cy="18" rx="40" ry="10"/></svg>' +
-        '<div class="scart">' + sumArt(kind) + '</div><p>' + (hi >= 4 ? '눈부신 빛이…!' : (hi >= 3 ? '엇, 뭔가 반짝인다!' : '두근두근…')) + '</p></div>' });
+      body: '<div class="sumcast sc' + Math.min(hi, 5) + '"><div class="scstage"><i class="scbeam"></i><svg class="scring" viewBox="0 0 120 36"><ellipse class="r1" cx="60" cy="18" rx="56" ry="15"/><ellipse class="r2" cx="60" cy="18" rx="40" ry="10"/></svg>' +
+        '<div class="scart">' + sumArt(kind) + '</div></div><p>' + (hi >= 4 ? '눈부신 빛이…!' : (hi >= 3 ? '엇, 뭔가 반짝인다!' : '두근두근…')) + '</p></div>' });
     sfx('open');
     setTimeout(() => {
       if (UI.modalKey !== 'summon' || UI.summonToken !== token) return;
@@ -1946,14 +1946,13 @@
       if (st.lv <= 0) return fail('먼저 한 번 클리어해야 소탕할 수 있습니다');
       const r = B.sweep(k);
       if (!r) return fail('오늘의 입장 횟수를 모두 사용했습니다');
-      sfx('reward'); UI.toast('소탕 완료: ' + (r.gold ? '골드 +' + U.fmt(r.gold) : r.scroll ? '두루마리 +' + r.scroll : '강화석 +' + U.fmt(r.stone)), 'good'); UI.dirty = true; refreshModal();
+      sfx('reward'); UI.dirty = true; refreshModal(); rewardPop(D.DUNGEONS[k].name + ' 소탕', r);
     },
     sweepAll() {
       const sum = {}; let n = 0;
       D.DUNGEON_ORDER.forEach((k) => { if (!G.unlocked(D.DUNGEONS[k].unlock)) return; let r; while ((r = B.sweep(k))) { n++; for (const x in r) if (typeof r[x] === 'number') sum[x] = (sum[x] || 0) + r[x]; } });
       if (!n) return nope();
-      const parts = [sum.gold && '골드 +' + U.fmt(sum.gold), sum.stone && '강화석 +' + U.fmt(sum.stone), sum.scroll && '두루마리 +' + sum.scroll, sum.gem && '다이아 +' + U.comma(sum.gem)].filter(Boolean);
-      sfx('jackpot'); bump('cur-gold'); UI.toast('소탕 ' + n + '회: ' + parts.join(', '), 'good'); UI.dirty = true; updateDots();
+      sfx('jackpot'); bump('cur-gold'); UI.dirty = true; updateDots(); rewardPop('소탕 ' + n + '회', sum);
     },
     summon(arg) {
       const p = arg.split(':'), n = +p[1];
@@ -1989,7 +1988,7 @@
     },
     quest() {
       const st = G.questState();
-      if (st.done) { const r = A.claimQuest(); sfx('reward'); UI.toast('의뢰 완료! 다이아 +' + r, 'good'); bump('cur-gem'); UI.dirty = true; B.react('quest'); } else if (st.q.act === 'weekly') openDaily('week'); else if (st.q.act === 'looks') openLooks();
+      if (st.done) { const r = A.claimQuest(); sfx('reward'); bump('cur-gem'); UI.dirty = true; B.react('quest'); rewardPop('의뢰 완료!', { gem: r }); } else if (st.q.act === 'weekly') openDaily('week'); else if (st.q.act === 'looks') openLooks();
       else if (st.q.go && G.unlocked(D.NAV.find((n) => n.key === st.q.go).unlock)) { if (st.q.sub) UI.sub[st.q.go] = st.q.sub; ACT.nav(st.q.go); }
       else if (!st.q.go && !UI.modalKey) openDaily('quest');
     },
@@ -2151,12 +2150,9 @@
       const r = A.shopBuy(k);
       if (!r) { if (G.shopBought(k) >= it.limit) return fail('오늘은 매진이에요'); return fail(p && p.cur === 'gold' ? '골드가 부족합니다' : '다이아가 부족합니다'); }
       sfx('buy');
-      const parts = [];
-      if (r.gold) { parts.push('골드 +' + U.fmt(r.gold)); bump('cur-gold'); }
-      if (r.gem) { parts.push('다이아 +' + U.comma(r.gem)); bump('cur-gem'); }
-      if (r.stone) parts.push('강화석 +' + U.comma(r.stone));
-      if (it.give.keys) parts.push('던전 입장 +' + it.give.keys);
-      UI.toast(it.name + ': ' + parts.join(', '), 'good');
+      if (r.gold) bump('cur-gold');
+      if (r.gem) bump('cur-gem');
+      rewardPop(it.name, { gold: r.gold, gem: r.gem, stone: r.stone }, it.give.keys ? '던전 입장 +' + it.give.keys : '');
       if (k === 'free') { B.emote(B.hero, 'cash', 1.4); G.emit('say', 'hero', U.pick(['여신님 용돈이다!', '헤헤, 잘 쓸게요!'])); }
       UI.dirty = true; updateDots();
     },
