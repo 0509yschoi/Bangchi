@@ -81,6 +81,11 @@
   UI.banner = function (text, cls, small) {
     $('banner').innerHTML = '<div class="bn ' + (cls || '') + '">' + text + (small ? '<small>' + small + '</small>' : '') + '</div>';
   };
+  /** 큰 소식: 전투 화면이 보이면 배너, 장비 탭처럼 가려져 있으면 알림으로 */
+  function bigNote(title, small) {
+    if ($('game').classList.contains('sheetup') || UI.modalKey) UI.toast(title + ': ' + small, 'good');
+    else UI.banner(title, 'gold', small);
+  }
   function fail(msg) { sfx('error'); UI.toast(msg, 'bad'); }
   /** 아직 받을 수 없는 보상: 회색 버튼으로 이미 보이므로 알림 없이 소리만 */
   function nope() { sfx('error'); }
@@ -2394,7 +2399,7 @@
       setTimeout(() => G.emit('say', 'hero', n === 1 ? '여신님, 하늘에 별자리가 떴어요! 보이세요?' : '별자리가 더 밝아졌어요!'), 1800);
     });
     G.on('starOpen', () => {
-      UI.toast('여신님의 별자리가 열렸다! (성장 › 별자리)', 'good'); UI.dirty = true;
+      bigNote('별자리 열림', '성장 › 별자리'); UI.dirty = true;
       setTimeout(() => { if (!S().story.star) { S().story.star = 1; playStory('star', true); } }, 2500);
     });
     G.on('stage', () => {
@@ -2439,10 +2444,13 @@
       else UI.banner(D.stageLabel(e.stage) + ' 클리어!', 'gold');
       if (e.first && e.reward.gem) { bump('cur-gem'); }
       const now = G.cleared();
-      D.NAV.forEach((n) => { if (n.unlock > lastCleared && n.unlock <= now) UI.toast('새 메뉴 해금: ' + n.name, 'good'); });
-      D.SKILL_SLOT_UNLOCK.forEach((u, i) => { if (i > 0 && u > lastCleared && u <= now) UI.toast('스킬 슬롯 ' + (i + 1) + ' 해금', 'good'); });
-      D.ALLY_SLOT_UNLOCK.forEach((u, i) => { if (i > 0 && u > lastCleared && u <= now) UI.toast('동료 출전 슬롯 ' + (i + 1) + ' 해금', 'good'); });
-      D.FEATURES.forEach((f) => { if (f.unlock > lastCleared && f.unlock <= now) { S().newFeat[f.k] = 1; UI.toast('새 기능: ' + f.name + ' (' + f.where + ')', 'good'); } });
+      // 새로 열린 것들은 클리어 배너가 지나간 뒤 배너 한 장에 모아서
+      const opened = [], hit = (u) => u > lastCleared && u <= now;
+      D.NAV.forEach((n) => { if (hit(n.unlock)) opened.push(n.name + ' 메뉴'); });
+      D.SKILL_SLOT_UNLOCK.forEach((u, i) => { if (i > 0 && hit(u)) opened.push('스킬 슬롯 ' + (i + 1)); });
+      D.ALLY_SLOT_UNLOCK.forEach((u, i) => { if (i > 0 && hit(u)) opened.push('동료 슬롯 ' + (i + 1)); });
+      D.FEATURES.forEach((f) => { if (hit(f.unlock)) { S().newFeat[f.k] = 1; opened.push(f.name); } });
+      if (opened.length) setTimeout(() => { bigNote('새로 열림', opened.slice(0, 3).join(', ') + (opened.length > 3 ? ' 외 ' + (opened.length - 3) + '개' : '')); sfx('achieve'); }, 1400);
       lastCleared = now;
       UI.dirty = true;
     });
@@ -2481,12 +2489,12 @@
       timers[who] = setTimeout(() => el.classList.remove('on'), 2600);
     });
     G.on('bossfail', (why) => { UI.banner('도전 실패', 'red', why === 'time' ? '시간이 모자랐어요' : '쓰러졌어요'); UI.dirty = true; });
-    G.on('cheer', (n) => { UI.toast('여신의 응원 ' + n + '단계: 공격력과 체력 +' + U.pct(n * D.CHEER.per), 'good'); sfx('buff'); B.emote(B.hero, 'heart', 1.6); if (n === 1) G.emit('say', 'hero', '어, 힘이 나요. 여신님이 보고 계신가?'); UI.dirty = true; });
+    G.on('cheer', (n) => { if (B.hero) B.text(B.hero.x, B.hero.y - 44, '여신의 응원 ' + n + '단계', 'rare'); sfx('buff'); B.emote(B.hero, 'heart', 1.6); if (n === 1) G.emit('say', 'hero', '어, 힘이 나요. 여신님이 보고 계신가?'); UI.dirty = true; });
     G.on('retreat', () => { UI.banner('후퇴', 'blue', '체력을 강화한 뒤 다시 도전하세요'); UI.dirty = true; });
     G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, '레벨 업!', 'level'); B.levelFx(); sfx('levelup');
       { const pf = document.querySelector('#top .profile'); if (pf) { pf.classList.remove('lvup'); void pf.offsetWidth; pf.classList.add('lvup'); } }      /* 왼쪽 위 프로필도 금빛으로 반짝 */ if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
     G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : type === 'raid' ? '45초 동안 최대한 많은 피해를!' : type === 'rush' ? '시간 안에 최대한 많은 보스를!' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
-    G.on('setup', (g) => { UI.toast(D.GRADES[g].name + ' 세트 완성: 공격력과 체력 +' + U.pct(D.SET_BONUS[g]), 'good'); sfx('jackpot'); UI.dirty = true; });
+    G.on('setup', (g) => { bigNote(D.GRADES[g].name + ' 세트 완성', '공격력과 체력 +' + U.pct(D.SET_BONUS[g])); sfx('jackpot'); UI.dirty = true; });
     G.on('rushnext', (n) => { UI.toast(n + '번째 보스! ' + D.RUSH.bonus + '초 추가'); sfx('rushkill'); });
     G.on('dungeonEnd', (e) => { showDungeonResult(e); UI.dirty = true; });
     G.on('newmob', (key) => { if (B.mode === 'stage') setTimeout(() => { const m = B.mobs.find((x) => x.key === key && x.hp > 0); if (m) B.text(m.x, m.y - m.h * m.scale - 10, '처음 보는 ' + D.MOBS[key].name, 'rare'); }, 700); });
