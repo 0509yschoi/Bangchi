@@ -1502,13 +1502,13 @@
     reapplyPressed();
     sheetUp();
   }
-  /** 장비 탭: 보유 장비까지 한 번에 보이도록 패널을 위로 올린다 (위쪽 프로필과 재화 줄은 남긴다) */
+  /** 장비, 스킬, 동료 탭: 보유 목록까지 한 번에 보이도록 패널을 위로 올린다 (위쪽 프로필과 재화 줄은 남긴다) */
   let upNow = 0;
   let downT = 0;
   function sheetUp() {
     const g = $('game'), p = $('panel');
     let up = 0;
-    const on = UI.tab === 'gear' && !g.classList.contains('titling');
+    const on = ['gear', 'skill', 'ally'].includes(UI.tab) && !g.classList.contains('titling');
     g.classList.toggle('geartab', on);
     if (on) {
       // 올라가는 중에도 값이 흔들리지 않게, 올리기 전 패널 높이를 화면 크기로 바로 계산한다
