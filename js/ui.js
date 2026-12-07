@@ -180,7 +180,13 @@
     return '<div class="cnote' + (cls ? ' ' + cls : '') + '"><span class="cface">' + spr(key + '_idle_f0', 2) + '</span><p><b>' + D.ALLIES[key].name + '</b>' + text + '</p></div>';
   }
   /** 탭 안내: 맡은 대원이 있으면 그 말투로, 없으면 원래 문장 */
-  function charNote(k, plain) { const c = D.CHAR_NOTE[k]; return (c && charLine(c.who, c.text)) || '<p class="note">' + plain + '</p>'; }
+  function charNote(k, plain) {
+    const off = S().noteOff || {};
+    if (off[k]) return '';
+    const c = D.CHAR_NOTE[k], x = '<button class="nclose" data-act="noteHide" data-arg="' + k + '" aria-label="닫기">×</button>';
+    const h = (c && charLine(c.who, c.text)) || '<p class="note">' + plain + '</p>';
+    return '<div class="tipwrap">' + h + x + '</div>';
+  }
   function renderGrow() {
     const s = S(), mult = s.opt.mult || 1;
     let h = '<div class="tabs"><button class="tab' + (UI.sub.grow === 'up' ? ' on' : '') + '" data-act="sub" data-arg="grow:up">능력치</button>' +
@@ -613,7 +619,7 @@
   /** 일괄 레벨업과 빈 칸 채우기 버튼 줄 (해당하는 것만) */
   function bulkRow(up, fill, fillLabel) {
     if (!up && !fill) return '';
-    return '<div class="bulkrow">' + (fill ? '<button class="btn green" data-act="' + fill + '">' + fillLabel + '</button>' : '') + (up ? '<button class="btn gold" data-act="' + up + '">일괄 레벨업</button>' : '') + '</div>';
+    return '<div class="bulkrow">' + (fill ? '<button class="btn green fillcall" data-act="' + fill + '">' + fillLabel + '</button>' : '') + (up ? '<button class="btn gold" data-act="' + up + '">일괄 레벨업</button>' : '') + '</div>';
   }
   function renderSkill() {
     const s = S(), sk = s.skills, open = G.skillSlotsOpen();
@@ -1844,6 +1850,7 @@
       return false;
     },
     trait(arg) { const p = arg.split(':'); if (A.trait(p[0], +p[1])) { sfx('upgrade'); UI.flashKey = p[0]; UI.dirty = true; return true; } fail(S().tp > 0 ? '더 올릴 수 없습니다' : '특성 포인트가 없습니다'); return false; },
+    noteHide(k) { const s = S(); (s.noteOff || (s.noteOff = {}))[k] = 1; sfx('click'); UI.dirty = true; },
     traitReset() { if (A.traitReset()) { sfx('confirm'); UI.toast('특성을 초기화했습니다'); UI.dirty = true; } else fail('초기화할 수 없습니다'); },
     gearSel(arg) { const p = arg.split(':'); openGear(p[0], +p[1]); },
     equip(arg) { const p = arg.split(':'); if (A.equip(p[0], +p[1])) { sfx('equip'); UI.toast(gearName(p[0], +p[1]) + ' 장착', 'good'); UI.dirty = true; refreshModal(); B.react('gear', p[0]); } },

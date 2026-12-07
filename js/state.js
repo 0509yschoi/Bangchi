@@ -19,7 +19,7 @@
       hq: {},
       scroll: 0,
       weekly: { wk: '', c: {}, claimed: {}, bonus: false },
-      newFeat: {},
+      newFeat: {}, noteOff: {},
       nick: '',
       att: { n: 0, last: '' },
       ach: {},

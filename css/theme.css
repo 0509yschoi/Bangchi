@@ -670,3 +670,16 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 /* 배너 아래 줄은 길면 줄바꿈 */
 .bn small { white-space: normal; padding: 0 60px; line-height: 1.35; }
+
+/* 탭 아래 도움말: 오른쪽 위 ×로 다시 안 보이게 */
+.tipwrap { position: relative; }
+.tipwrap .nclose { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; padding: 0; border: 0; background: none; color: #8d7b62; font: 700 16px/26px var(--px11); cursor: pointer; }
+.tipwrap .nclose:active { color: #e9dcc6; }
+.tipwrap .cnote p { padding-right: 28px; }
+.tipwrap .note { padding-right: 28px; }
+/* 빈 칸이 있고 넣을 게 있을 때 자동 장착 버튼이 숨 쉬듯 빛난다 */
+.btn.fillcall { animation: fillcall 1.6s ease-in-out infinite; }
+@keyframes fillcall { 0%, 100% { box-shadow: 0 0 0 0 rgba(120, 255, 160, 0); filter: none; } 50% { box-shadow: 0 0 0 3px rgba(120, 255, 160, 0.35), 0 0 14px rgba(120, 255, 160, 0.45); filter: brightness(1.12); } }
+/* 스킬과 동료 카드의 보유 수량 막대: 글자가 읽히게 조금 키운다 */
+.cbar { height: 13px; }
+.cbar span { font: 11px/13px var(--px9); text-shadow: 1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000, 1px 1px #000, -1px 1px #000; letter-spacing: 0.5px; }
