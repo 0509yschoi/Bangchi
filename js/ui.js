@@ -1170,13 +1170,13 @@
     let skins = '<div class="skins">';
     D.SKINS.forEach((sk) => {
       const own = G.skinOwned(sk), on = s.skin.eq === sk.k;
-      skins += '<button class="skin' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="skin" data-arg="' + sk.k + '">' + ibox(G.heroSkin(null, sk.k) + '_idle_f0', 40) + '<b>' + sk.name + '</b><span>' + (on ? '착용 중' : own ? '착용하기' : sk.desc) + '</span></button>';
+      skins += '<button class="skin' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="skin" data-arg="' + sk.k + '">' + ibox(G.heroSkin(null, sk.k) + '_idle_f0', 40) + '<b>' + sk.name + '</b><span>' + (on ? '착용 중' : own ? '착용하기' : sk.gem ? sico('ic_gem') + U.comma(sk.gem) : sk.desc) + '</span></button>';
     });
     skins += '</div><button class="btn ' + (G.lookClaimable() ? 'gold' : 'gray') + ' lookbtn" data-act="looks">' + (G.lookClaimable() ? '보상 수령' : '외형 모음') + '</button>';
     let nicks = '<p class="attsub">별명</p><div class="nicks">';
     D.ACH.forEach((a) => {
       const n = D.NICK[a.k], own = G.nickOwned(a.k), on = own && s.nick === a.k;
-      nicks += '<button class="nick' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="nick" data-arg="' + a.k + '"><b>' + n.name + '</b><span>' + (own ? n.label + ' +' + U.pct(n.v) : '업적 ' + D.NICK_TIER + '단계') + '</span></button>';
+      nicks += '<button class="nick' + (on ? ' on' : '') + (own ? '' : ' locked') + '" data-act="nick" data-arg="' + a.k + '"><b>' + n.name + '</b><span>' + (own ? n.label + ' +' + U.pct(n.v) : U.comma(a.tiers[D.NICK_TIER - 1]) + a.unit) + '</span></button>';
     });
     nicks += '</div>';
     const wg = s.gear.weapon, look = s.skin.weapon >= 0 && wg.own[s.skin.weapon] ? s.skin.weapon : -1;

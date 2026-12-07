@@ -696,3 +696,11 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 /* 본부 레벨 진행 숫자 */
 .hqinfo span .hqn { float: right; font-size: 11px; color: #b9a57c; }
+
+/* 좁은 화면 본부: 능력치 이름을 숨기지 않고 값 위에 작게 */
+@media (max-width: 350px) { .rval .hql { display: block; font-size: 11px; line-height: 14px; color: #b9a57c; } }
+/* 외형 가격: 다이아 아이콘과 숫자 */
+.skin span .spr { display: inline-block; vertical-align: -2px; margin-right: 3px; }
+
+/* 잠긴 별명 조건은 잘리지 않게 두 줄까지 */
+.nick.locked span { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; word-break: keep-all; }
