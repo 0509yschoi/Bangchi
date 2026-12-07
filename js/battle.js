@@ -52,7 +52,7 @@
   B.text = function (x, y, str, style) {
     if (!B.fxOn) return;
     if (B.texts.length > 48) B.texts.shift();
-    B.texts.push({ x: U.clamp(x + U.rand(-4, 4), 22, B.viewW - 22), y: Math.max(y, B.top + 108), str, style: style || 'dmg', t: 0, life: style === 'crit' ? 0.9 : 0.7, vx: U.rand(-6, 6) });
+    B.texts.push({ x: U.clamp(x + U.rand(-4, 4), 22, B.viewW - 22), y: Math.max(y, B.top + 108), str, style: style || 'dmg', t: 0, life: style === 'rare' ? 1.6 : style === 'crit' ? 0.9 : 0.7, vx: U.rand(-6, 6) });
   };
   function particles(x, y, n, color, spd, life, grav) {
     if (!B.fxOn) return;

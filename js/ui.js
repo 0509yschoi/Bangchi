@@ -1892,7 +1892,7 @@
     weeklyClaim(k) {
       const r = A.claimWeekly(k);
       if (!r) return nope();
-      sfx('reward'); bump('cur-gem'); UI.toast('주간 미션 완료: 다이아 +' + r.gem + (r.scroll ? ', 두루마리 +' + r.scroll : ''), 'good'); refreshModal(); updateDots();
+      sfx('reward'); bump('cur-gem'); refreshModal(); updateDots();
     },
     weeklyBonus() {
       const r = A.claimWeeklyBonus();
@@ -2162,7 +2162,6 @@
       if (!res) return nope();
       sfx('stamp'); setTimeout(() => sfx(res.idx === D.ATTEND.length - 1 ? 'jackpot' : 'reward'), 180);
       const k = res.r.gem ? 'gem' : 'stone';
-      UI.toast('출석 ' + res.n + '일째: ' + (k === 'gem' ? '다이아' : '강화석') + ' +' + U.comma(res.r[k]), 'good');
       if (k === 'gem') bump('cur-gem');
       UI.dirty = true; updateDots();
       openAttend(res.idx);
@@ -2175,6 +2174,7 @@
           setTimeout(() => { const ch = c.querySelector('.achest'); if (!ch) return; ch.innerHTML = ibox('chest_f2', 40); c.classList.add('opened'); sfx('chest'); }, 650);
         }
       }
+      setTimeout(() => { if (UI.modalKey === 'attend') rewardPop('출석 ' + res.n + '일째', { [k]: res.r[k] }); }, res.idx === D.ATTEND.length - 1 ? 1100 : 450);
       B.emote(B.hero, 'hearts', 1.6);
       setTimeout(() => G.emit('say', 'hero', res.idx === D.ATTEND.length - 1 ? '일주일 개근! 여신님 최고예요!' : U.pick(['오늘도 와 주셨네요!', '여신님 출석 확인했습니다!', '헤헤, 도장 꾹!'])), 400);
     },
@@ -2489,8 +2489,8 @@
     G.on('setup', (g) => { UI.toast(D.GRADES[g].name + ' 세트 완성: 공격력과 체력 +' + U.pct(D.SET_BONUS[g]), 'good'); sfx('jackpot'); UI.dirty = true; });
     G.on('rushnext', (n) => { UI.toast(n + '번째 보스! ' + D.RUSH.bonus + '초 추가'); sfx('rushkill'); });
     G.on('dungeonEnd', (e) => { showDungeonResult(e); UI.dirty = true; });
-    G.on('newmob', (key) => { if (B.mode === 'stage') UI.toast('새 몬스터 등장: ' + D.MOBS[key].name); });
-    G.on('relicdrop', (list) => { UI.toast('유물 조각: ' + list.map((x) => D.RELICS[x.k].name + ' +' + x.n).join(', '), 'good'); UI.dirty = true; });
+    G.on('newmob', (key) => { if (B.mode === 'stage') setTimeout(() => { const m = B.mobs.find((x) => x.key === key && x.hp > 0); if (m) B.text(m.x, m.y - m.h * m.scale - 10, '처음 보는 ' + D.MOBS[key].name, 'rare'); }, 700); });
+    G.on('relicdrop', (list) => { if (B.hero) list.forEach((x, i) => setTimeout(() => B.hero && B.text(B.hero.x, B.hero.y - 40 - i * 14, D.RELICS[x.k].name + ' +' + x.n, 'rare'), i * 250)); sfx('reward'); UI.dirty = true; });
     G.on('cutin', (key) => {
       const d = D.SKILLS[key], el = $('cutin');
       el.innerHTML = '<div class="cut g' + d.grade + '"><i class="cutimg">' + ibox('ic_sk_' + key, 64, 2) + '</i><b>' + d.name + '</b><small>' + gname(d.grade) + ' 스킬</small></div>';

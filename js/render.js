@@ -826,6 +826,7 @@
     hurt: { fam: 'Galmuri9', px: 10, fill: '#ff9c9c', stroke: '#3a0610' },
     heal: { fam: 'Galmuri11', px: 12, bold: true, fill: '#8dffa8', stroke: '#06300f' },
     item: { fam: 'Galmuri9', px: 10, fill: '#a8f0ff', stroke: '#06283a' },
+    rare: { fam: 'Galmuri11', px: 13, bold: true, fill: '#ffd86b', stroke: '#3a1d00' },
     level: { fam: 'Galmuri11', px: 24, bold: true, fill: '#ffe46a', stroke: '#5a1400' },
   };
   function drawText(t, s, ox, oy) {
