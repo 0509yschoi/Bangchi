@@ -247,7 +247,7 @@
   function renderHq() {
     const s = S(), total = G.hqLevel(), full = D.HQ_ORDER.length * D.HQ_MAX;
     let h = '<div class="hqhead"><div class="hqmark">' + ibox('ic_nav_shield', 36) + '</div><div class="hqinfo"><b>원정대 본부 <em>Lv.' + total + '</em></b>' +
-      '<span>재소환해도 남아요</span><div class="hqbar"><i style="width:' + (total / full * 100).toFixed(1) + '%"></i></div></div></div>';
+      '<span>재소환해도 남아요<small class="hqn">' + total + ' / ' + full + '</small></span><div class="hqbar"><i style="width:' + (total / full * 100).toFixed(1) + '%"></i></div></div></div>';
     if (!G.hqOpen()) {
       // 잠겨 있어도 어떤 시설이 생기는지는 흐리게 보여 준다
       let pv = '';
@@ -422,7 +422,9 @@
       if (g.enh[i] > 0) h += '<i class="enh">+' + g.enh[i] + '</i>';
       if (g.eq === i) h += '<i class="eqb">장착</i>';
       const n = g.n[i];
-      if (i < 23) h += '<div class="cnt' + (n >= D.MERGE_NEED ? ' full' : '') + '"><div class="pbar"><i style="width:' + Math.min(100, n / D.MERGE_NEED * 100) + '%"></i></div><span>' + n + '/' + D.MERGE_NEED + '</span></div>';
+      // 아직 없는 장비는 0/5 막대 없이 그림자만
+      if (!own) h += '';
+      else if (i < 23) h += '<div class="cnt' + (n >= D.MERGE_NEED ? ' full' : '') + '"><div class="pbar"><i style="width:' + Math.min(100, n / D.MERGE_NEED * 100) + '%"></i></div><span>' + n + '/' + D.MERGE_NEED + '</span></div>';
       else h += '<div class="cnt"><div class="pbar"></div><span>x' + n + '</span></div>';
     }
     if (opt.isNew) h += '<i class="newb">신규</i>';

@@ -693,3 +693,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* 금색 전투 글씨가 뜨는 동안 해금 안내 칩을 잠깐 숨긴다 */
 #nextchip { transition: opacity 0.25s; }
 #nextchip.hush { opacity: 0; }
+
+/* 본부 레벨 진행 숫자 */
+.hqinfo span .hqn { float: right; font-size: 11px; color: #b9a57c; }
