@@ -602,3 +602,16 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .title-skip { margin: -6px 0 0; font: 11px var(--px9, var(--font)); color: rgba(255, 240, 210, .45); opacity: 0; }
 #title.loading .title-skip { animation: tskip .4s .8s ease-out forwards; }
 @keyframes tskip { to { opacity: 1; } }
+/* 미션: 갈 곳이 있는 미션은 눌러서 바로 그 화면으로 */
+.mission [data-act="missionGo"] { cursor: pointer; }
+.mgo { margin-left: 6px; font: 700 11px var(--font); color: #8fc8ff; white-space: nowrap; }
+.mission.bonus .prog { margin-top: 5px; }
+/* 출석 7일차: 상자가 덜컹거리다 열리며 빛이 터진다, 도장은 그 뒤에 */
+.achest { display: inline-block; line-height: 0; }
+.acell.d7.opening .achest { animation: shake .12s steps(2) 5; }
+.acell.d7.opening .stamp.new i { animation-delay: .8s; animation-fill-mode: backwards; }
+.acell.d7.opened::before { content: ''; position: absolute; left: 50%; top: 45%; width: 120px; height: 120px; margin: -60px 0 0 -60px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 240, 180, .95), rgba(255, 200, 80, .5) 45%, transparent 75%); animation: chburst .7s ease-out forwards; }
+@keyframes chburst { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+.acell.d7.opened .achest { animation: sabob .5s ease-out; }
+.acell.d7.opening > :not(.stamp) { opacity: 1; transition: opacity .6s 1.6s; } .acell.d7.opening.opened > :not(.stamp) { opacity: .35; }

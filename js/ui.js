@@ -322,7 +322,7 @@
       D.ATTEND.forEach((r, i) => {
         const k = r.gem ? 'gem' : 'stone', amt = r[k], d7 = i === L - 1;
         h += '<div class="acell' + (d7 ? ' d7' : '') + (i < doneN ? ' done' : '') + (i === today ? ' today' : '') + '"><span class="aday">' + (i + 1) + '일차</span>' +
-          (d7 ? ibox('chest_f1', 40) : ibox(ATT_ICON[k], 32)) + '<b>' + (d7 ? sico('ic_gem') + ' ' : '') + U.comma(amt) + '</b>' +
+          (d7 ? '<span class="achest">' + ibox(i < doneN && i !== stampIdx ? 'chest_f2' : 'chest_f1', 40) + '</span>' : ibox(ATT_ICON[k], 32)) + '<b>' + (d7 ? sico('ic_gem') + ' ' : '') + U.comma(amt) + '</b>' +
           (i < doneN ? '<span class="stamp' + (i === stampIdx ? ' new' : '') + '"><i>출석</i></span>' : '') + '</div>';
       });
       h += '</div>';
@@ -1058,10 +1058,10 @@
         const w = G.weeklyState();
         h += '<p class="attsub">매주 월요일에 새로 시작합니다</p>' + claimAllBtn('week');
         w.list.forEach((x) => {
-          h += '<div class="row mission' + (x.claimed ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">' + x.m.text + '</div>' + prog(x.cur, x.m.n, U.fmt(x.cur) + '/' + U.fmt(x.m.n)) + '</div>' +
+          h += '<div class="row mission' + (x.claimed ? ' claimed' : '') + '"><div class="rinfo"' + goAttr(x) + '><div class="rname">' + x.m.text + goTag(x) + '</div>' + prog(x.cur, x.m.n, U.fmt(x.cur) + '/' + U.fmt(x.m.n)) + '</div>' +
             (x.claimed ? '<button class="btn max">완료</button>' : '<button class="btn wk' + (x.done ? ' gold' : ' gray cant') + '" data-act="weeklyClaim" data-arg="' + x.m.k + '">' + cost('ic_gem', x.m.r.gem) + (x.m.r.scroll ? '<small>두루마리 +' + x.m.r.scroll + '</small>' : '') + '</button>') + '</div>';
         });
-        h += '<div class="row mission bonus' + (w.bonus ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">주간 미션 전부 완료 보너스</div><div class="rsub">유물 조각 ' + D.WEEKLY_BONUS.relic + '개 포함</div></div>' +
+        h += '<div class="row mission bonus' + (w.bonus ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">주간 미션 전부 완료 보너스</div><div class="rsub">유물 조각 ' + D.WEEKLY_BONUS.relic + '개 포함</div>' + bonusProg(w.list) + '</div>' +
           (w.bonus ? '<button class="btn max">완료</button>' : '<button class="btn' + (w.allClaimed ? ' gold' : ' gray cant') + '" data-act="weeklyBonus">' + cost('ic_gem', D.WEEKLY_BONUS.gem) + '</button>') + '</div>';
         return h;
       }
@@ -1078,15 +1078,22 @@
       }
       h += claimAllBtn('daily');
       st.list.forEach((x) => {
-        h += '<div class="row mission' + (x.claimed ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">' + x.m.text + '</div>' + prog(x.cur, x.m.n) + '</div>' +
+        h += '<div class="row mission' + (x.claimed ? ' claimed' : '') + '"><div class="rinfo"' + goAttr(x) + '><div class="rname">' + x.m.text + goTag(x) + '</div>' + prog(x.cur, x.m.n) + '</div>' +
           (x.claimed ? '<button class="btn max">완료</button>' : '<button class="btn' + (x.done ? ' gold' : ' gray cant') + '" data-act="dailyClaim" data-arg="' + x.m.k + '">' + cost('ic_gem', x.m.r) + '</button>') + '</div>';
       });
-      h += '<div class="row mission bonus' + (st.bonus ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">모든 미션 완료 보너스</div></div>' +
+      h += '<div class="row mission bonus' + (st.bonus ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">모든 미션 완료 보너스</div>' + bonusProg(st.list) + '</div>' +
         (st.bonus ? '<button class="btn max">완료</button>' : '<button class="btn' + (st.allClaimed ? ' gold' : ' gray cant') + '" data-act="dailyBonus">' + cost('ic_gem', D.DAILY_BONUS) + '</button>') + '</div>';
       return h;
     };
     UI.modal({ key: 'daily', title: '미션', body: render(), render: () => { $('mbody').innerHTML = render(); } });
   }
+  /** 미션에서 바로 그 화면으로: 강화, 소환, 던전처럼 갈 곳이 있는 것만 */
+  const MISSION_GO = { upgrade: ['grow', 'up'], summon: ['summon', 'sum'], dungeon: ['dungeon'] };
+  const canGo = (x) => !x.done && !x.claimed && MISSION_GO[x.m.k] && G.unlocked((D.NAV.find((n) => n.key === MISSION_GO[x.m.k][0]) || {}).unlock || 0);
+  const goAttr = (x) => (canGo(x) ? ' data-act="missionGo" data-arg="' + x.m.k + '"' : '');
+  const goTag = (x) => (canGo(x) ? '<span class="mgo">바로 가기 ›</span>' : '');
+  /** 완료 보너스: 받은 미션 수 막대 */
+  const bonusProg = (list) => { const n = list.filter((x) => x.claimed).length; return prog(n, list.length, n + '/' + list.length); };
   /** 미션 탭에서 지금 받을 수 있는 개수 (완료 보너스 포함) */
   function claimCount(tab) {
     if (tab === 'ach') return D.ACH.filter((a) => G.achState(a).ready).length;
@@ -1880,6 +1887,10 @@
       UI.closeModal(true); UI.tab = f.tab; if (f.sub) UI.sub[f.tab] = f.sub; $('panel').scrollTop = 0; UI.dirty = true; renderNav(); sfx('tab');
     },
     nick(k) { if (!G.nickOwned(k)) return fail('업적 ' + D.NICK_TIER + '단계를 받으면 얻어요'); A.nickSet(k); sfx('equip'); UI.dirty = true; refreshModal(); },
+    missionGo(k) {
+      const g = MISSION_GO[k]; if (!g) return;
+      UI.closeModal(true); clearNew(); UI.tab = g[0]; if (g[1]) UI.sub[g[0]] = g[1]; $('panel').scrollTop = 0; UI.dirty = true; renderNav(); sfx('tab');
+    },
     colTab(k) { UI.colTab = k; sfx('tab'); UI.dirty = true; },
     offlineX2() { if (UI.offlineClaim) UI.offlineClaim(true); },
     allyDeploy(key) { if (A.allyDeploy(key)) { B.syncAllies(); sfx('equip'); UI.toast(D.ALLIES[key].name + ' 출전!', 'good'); UI.dirty = true; refreshModal(); setTimeout(() => G.emit('say', key, D.ALLIES[key].talk.hi), 250); } else fail(G.allySlotsOpen() ? '빈 자리가 없습니다. 먼저 동료를 쉬게 하세요' : lockText(D.ALLY_SLOT_UNLOCK[0])); },
@@ -2136,6 +2147,14 @@
       UI.dirty = true; updateDots();
       openAttend(res.idx);
       $('mfoot').innerHTML = '<button class="btn gray" data-act="close">확인</button>';
+      // 7일차: 상자가 덜컹거리다 열리며 빛이 터진다
+      if (res.idx === D.ATTEND.length - 1) {
+        const c = document.querySelector('#modal-root .acell.d7');
+        if (c) {
+          c.classList.add('opening');
+          setTimeout(() => { const ch = c.querySelector('.achest'); if (!ch) return; ch.innerHTML = ibox('chest_f2', 40); c.classList.add('opened'); sfx('chest'); }, 650);
+        }
+      }
       B.emote(B.hero, 'hearts', 1.6);
       setTimeout(() => G.emit('say', 'hero', res.idx === D.ATTEND.length - 1 ? '일주일 개근! 여신님 최고예요!' : U.pick(['오늘도 와 주셨네요!', '여신님 출석 확인했습니다!', '헤헤, 도장 꾹!'])), 400);
     },
