@@ -76,10 +76,16 @@
   function summonScene() {
     const k = G.heroSkin(), at = globalThis.ATLAS.f, el = $('title-hero');
     if (!at[k + '_idle_f0']) return;
+    // 출전 중인 동료 둘이 조금 늦게 기사 양옆에 나타난다 (동료가 없으면 기사 혼자)
+    const al = G.S.allies.slots.filter((a) => a && at[a + '_idle_f0']).slice(0, 2), side = [$('title-al'), $('title-ar')];
     let f = 0;
-    const draw = () => { el.innerHTML = UI.spr(k + '_idle_f' + f, 3); f = (f + 1) % 4; };
+    const draw = () => {
+      el.innerHTML = UI.spr(k + '_idle_f' + f, 3);
+      al.forEach((a, i) => { side[i].innerHTML = UI.spr(a + '_idle_f' + ((f + 2 * i + 1) % 4), 2); });
+      f = (f + 1) % 4;
+    };
     draw(); heroT = setInterval(draw, 160);
-    [['동료 깨우는 중', 900], ['출발 준비 중', 1700]].forEach(([t, ms]) => setTimeout(() => { if (!running) $('title-lab').textContent = t; }, ms));
+    [[al.length ? '동료 깨우는 중' : '길 살피는 중', 900], ['출발 준비 중', 1700]].forEach(([t, ms]) => setTimeout(() => { if (!running) $('title-lab').textContent = t; }, ms));
   }
 
   function start() {

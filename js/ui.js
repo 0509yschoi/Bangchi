@@ -1254,16 +1254,16 @@
       '<p>' + esc(e.body) + '</p>' + (e.sign ? '<p class="sign">' + esc(e.sign) + '</p>' : '') + (e.meta ? '<div class="lmeta">' + esc(e.meta) + '</div>' : '') + '</div>';
   }
   /** 보상 숫자를 0부터 차오르게: 카드가 하나씩 뜨는 순서에 맞춰 조금씩 늦게 시작한다 */
-  function countUp(els) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  function countUp(els, quick) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { els.forEach((el) => { el.textContent = U.fmt(+el.dataset.n); }); return; }
     els.forEach((el, i) => {
-      const n = +el.dataset.n; if (!(n > 0)) return;
-      const t0 = performance.now() + 120 + i * 70, dur = 700;
-      el.textContent = '0';
+      const n = +el.dataset.n, from = +(el.dataset.from || 0); if (!(n > 0)) return;
+      const t0 = performance.now() + (quick ? 0 : 120 + i * 70), dur = quick ? 550 : 700;
+      el.textContent = U.fmt(from);
       const tick = (now) => {
         if (!el.isConnected) return;
         const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
-        el.textContent = U.fmt(k >= 1 ? n : Math.floor(n * e));
+        el.textContent = U.fmt(k >= 1 ? n : Math.floor(from + (n - from) * e));
         if (k < 1) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -1275,8 +1275,17 @@
       // 2배: 광고 제거를 샀으면 바로, 아니면 광고를 본 뒤 (광고가 붙기 전까지는 G.showAd가 바로 넘어간다)
       if (x2 && !G.owns('noAds') && !UI.offlineAdDone) { G.showAd(() => { UI.offlineAdDone = true; if (UI.offlineClaim) UI.offlineClaim(true); }); return; }
       UI.offlineAdDone = false;
-      if (x2) { r = { sec: r.sec, gold: r.gold * 2, exp: r.exp * 2, stone: r.stone * 2, dust: (r.dust || 0) * 2 }; UI.toast('방치 보상 2배!', 'good'); }
-      G.gain(r); UI.offlineClaim = null; sfx('reward'); UI.closeModal(true); UI.dirty = true; B.emote(B.hero, 'heart', 1.6); G.emit('say', 'hero', U.pick(B.LINES.back)); if (onClaim) onClaim(); };
+      const done = () => { G.gain(r); sfx('reward'); UI.closeModal(true); UI.dirty = true; B.emote(B.hero, 'heart', 1.6); G.emit('say', 'hero', U.pick(B.LINES.back)); if (onClaim) onClaim(); };
+      UI.offlineClaim = null;
+      if (!x2) { done(); return; }
+      // 2배: 숫자가 두 배로 차오르는 걸 보여 준 뒤 받는다
+      r = { sec: r.sec, gold: r.gold * 2, exp: r.exp * 2, stone: r.stone * 2, dust: (r.dust || 0) * 2 };
+      UI.toast('방치 보상 2배!', 'good'); sfx('coin');
+      document.querySelectorAll('#modal-root .mfoot .btn').forEach((b) => { b.disabled = true; });
+      const els = document.querySelectorAll('#modal-root .rw b[data-n]');
+      els.forEach((el) => { el.dataset.from = el.dataset.n; el.dataset.n = +el.dataset.n * 2; el.closest('.rw').classList.add('x2'); });
+      countUp(els, true);
+      setTimeout(done, 900); };
     const s = S(), found = lostAway(r.sec);
     if (found) { const after = onClaim; onClaim = () => { if (after) after(); lostCheckDone(1500); }; bump('cur-gem'); }
     const meta = '골드 +' + U.fmt(r.gold) + ', 경험치 +' + U.fmt(r.exp) + (r.stone ? ', 강화석 +' + r.stone : '') + (r.dust ? ', 별가루 +' + U.comma(r.dust) : '') + (found ? ', 다이아 +' + D.LOST.gem : '');
@@ -1481,24 +1490,29 @@
   }
   /** 장비 탭: 보유 장비까지 한 번에 보이도록 패널을 위로 올린다 (위쪽 프로필과 재화 줄은 남긴다) */
   let upNow = 0;
+  let downT = 0;
   function sheetUp() {
     const g = $('game'), p = $('panel');
     let up = 0;
     const on = UI.tab === 'gear' && !g.classList.contains('titling');
-    if (g.classList.contains('geartab') !== on) { g.classList.toggle('geartab', on); upNow = 0; $('sheet').style.marginTop = ''; }
+    g.classList.toggle('geartab', on);
     if (on) {
-      const cs = getComputedStyle(p), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-      const base = p.clientHeight - upNow, need = $('panel-body').offsetHeight + pad - base;
-      const prof = document.querySelector('#top .profile'), field = $('field');
+      // 올라가는 중에도 값이 흔들리지 않게, 올리기 전 패널 높이를 화면 크기로 바로 계산한다
+      const cs = getComputedStyle(p), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), field = $('field');
+      const base = g.clientHeight - field.offsetHeight - $('nav').offsetHeight - $('questbar').offsetHeight;
+      const need = $('panel-body').offsetHeight + pad - base;
+      const prof = document.querySelector('#top .profile');
       const max = field.offsetHeight - (prof.getBoundingClientRect().bottom - field.getBoundingClientRect().top) - 6;
       up = need > 0 ? Math.round(max) : 0;      // 조금이라도 넘치면 프로필 줄 바로 아래까지 (사이로 전투 화면이 삐죽 보이지 않게)
     }
-    g.classList.toggle('sheetup', up > 0);
     if (Math.abs(up - upNow) < 2) return;
     upNow = up;
+    clearTimeout(downT);
+    if (up) g.classList.add('sheetup');
+    else downT = setTimeout(() => { if (!upNow) g.classList.remove('sheetup'); }, 320);   // 다 내려간 뒤에 전투 화면 버튼을 위로
     $('sheet').style.marginTop = up ? -up + 'px' : '';
   }
-  UI.sheetUp = () => { upNow = 0; $('sheet').style.marginTop = ''; sheetUp(); };
+  UI.sheetUp = () => { upNow = -99; sheetUp(); };
   let navSig = '';
   function navSignature() { return UI.tab + '|' + D.NAV.map((n) => (G.unlocked(n.unlock) ? 1 : 0)).join(''); }
   function renderNav() {
