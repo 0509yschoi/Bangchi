@@ -334,8 +334,10 @@
     if (r.scroll) p.push(sico('ic_sscroll') + U.comma(r.scroll));
     return p.join(' ');
   }
+  const NOTICE_SHOW = 10;      // 공지는 최근 것만 먼저 보여 준다
   function openMail(tab) {
     if (tab) UI.mailTab = tab;
+    UI.noticeAll = false;
     const render = () => {
       const s = S(), list = s.mail.list;
       let h = '<div class="tabs mtabs"><button class="tab' + (UI.mailTab !== 'notice' ? ' on' : '') + '" data-act="mailTab" data-arg="mail">우편함 ' + list.length + '<i class="dot' + (list.length ? ' on' : '') + '"></i></button>' +
@@ -344,7 +346,9 @@
         s.mail.notice = D.NOTICES[0].id; updateDots();
         // 맨 위 공지만 펼쳐 두고, 나머지는 제목만. 누르면 펼친다
         const openId = UI.noticeOpen === undefined ? D.NOTICES[0].id : UI.noticeOpen;
-        D.NOTICES.forEach((n) => { const on = n.id === openId; h += '<div class="row notice' + (on ? ' on' : '') + '" data-act="noticeOpen" data-arg="' + n.id + '"><div class="rinfo"><div class="rname">' + esc(n.title) + '</div>' + (on ? '<p class="nbody">' + esc(n.body) + '</p>' : '') + '</div><i class="ncaret"></i></div>'; });
+        const rest = UI.noticeAll ? 0 : Math.max(0, D.NOTICES.length - NOTICE_SHOW);
+        D.NOTICES.slice(0, D.NOTICES.length - rest).forEach((n) => { const on = n.id === openId; h += '<div class="row notice' + (on ? ' on' : '') + '" data-act="noticeOpen" data-arg="' + n.id + '"><div class="rinfo"><div class="rname">' + esc(n.title) + '</div>' + (on ? '<p class="nbody">' + esc(n.body) + '</p>' : '') + '</div><i class="ncaret"></i></div>'; });
+        if (rest) h += '<button class="btn gray wide noticemore" data-act="noticeAll">지난 공지 ' + rest + '개 더 보기</button>';
         return { body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' };
       }
       if (!list.length) h += (charLine('elf_f', '우편이 하나도 없어요. 여신님은 편지를 잘 안 쓰시거든요. 챕터를 넘거나 처음 해내는 일이 있으면 와요!') || '<p class="mtext" style="padding:22px 0">받을 우편이 없어요.<br><small>챕터를 넘거나 처음 해내는 일이 있으면 우편이 와요.</small></p>');
@@ -1318,26 +1322,92 @@
     if (opened.length) { h += '<div class="gridhead"><b>열린 기능</b></div>'; opened.slice().reverse().forEach((f) => (h += row(f, true))); }
     UI.modal({ key: 'features', title: '도움말', body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' });
   }
-  function openSettings() {
+  // ------------------------------------------------------------ 설정
+  // 탭 셋으로 나눠 스크롤 없이 보이게 한다. 마지막에 본 탭을 기억한다
+  const SET_TABS = [['view', '화면과 소리'], ['game', '게임'], ['save', '세이브']];
+  UI.setTab = 'view';
+  let saveDraft = '';      // 세이브 탭에 적어 둔 코드: 탭을 옮기거나 확인 창을 다녀와도 남는다
+  const pad2 = (n) => (n < 10 ? '0' : '') + n;
+  /** 저장한 때 */
+  const whenText = (t) => { if (!t) return ''; const d = new Date(t); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+  /** 세이브 요약: 최고 스테이지와 레벨 */
+  const saveLine = (S2) => { const i = G.saveInfo(S2); return i.stage + ', Lv.' + i.lv; };
+  const errCount = () => { try { return G.guard && G.guard.list ? G.guard.list().length : 0; } catch (e) { return 0; } };
+  function openSettings(tab) {
+    if (tab && SET_TABS.some((t) => t[0] === tab)) UI.setTab = tab;
     const render = () => {
-      const o = S().opt;
-      const sw = (k, label) => '<div class="setrow">' + label + '<button class="switch' + (o[k] ? ' on' : '') + '" data-act="opt" data-arg="' + k + '"></button></div>';
+      const s = S(), o = s.opt, cur = UI.setTab;
+      const row = (label, right, cls) => '<div class="setrow' + (cls ? ' ' + cls : '') + '">' + label + right + '</div>';
+      const btn = (act, text) => '<button class="btn gray sm" data-act="' + act + '">' + text + '</button>';
+      const sw = (k, label) => row(label, '<button class="switch' + (o[k] ? ' on' : '') + '" data-act="opt" data-arg="' + k + '"></button>');
       const vol = (k, sk, label) => '<div class="setrow vol"><span class="vlabel">' + label + '</span><input type="range" min="0" max="100" step="5" value="' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '" data-vol="' + k + '"' + (o[sk] ? '' : ' disabled') + '><span class="vnum">' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '</span><button class="switch' + (o[sk] ? ' on' : '') + '" data-act="opt" data-arg="' + sk + '"></button></div>';
-      return (UI.newVer ? '<div class="setrow newver">새 버전이 있어요<button class="btn gold sm" data-act="reloadNew">새로 고침</button></div>' : '') +
-        '<div class="setrow">도움말<button class="btn gray sm" data-act="features">보기</button></div>' +
-        (Object.keys(S().noteOff || {}).length ? '<div class="setrow">닫은 탭 도움말<button class="btn gray sm" data-act="noteShow">다시 보기</button></div>' : '') +
-        '<div class="setrow">기사 이름: ' + esc(S().heroName) + '<button class="btn gray sm" data-act="rename">바꾸기</button></div>' +
-        '<div class="setrow">홈 화면에 추가<button class="btn gray sm" data-act="install">방법</button></div>' +
-        vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') + (G.wakeOk() ? sw('awake', '화면 켜 두기') : '') +
-        '<div class="setrow">절전 모드<button class="btn gray sm" data-act="sleepOn">시작</button></div>' +
-        '<div class="setrow">자동 절전<div class="chips">' + [5, 15, 30, 0].map((n) => '<button class="chip' + (G.sleepMin() === n ? ' on' : '') + '" data-act="sleepOpt" data-arg="' + n + '">' + (n ? n + '분' : '끄기') + '</button>').join('') + '</div></div>' +
-        '<div class="setrow">대원 수다<div class="chips">' + [3, 2, 1, 0].map((n) => '<button class="chip' + (G.chatLevel() === n ? ' on' : '') + '" data-act="chatOpt" data-arg="' + n + '">' + D.CHAT[n].name + '</button>').join('') + '</div></div>' + sw('guide', '초보 안내') +
-        '<div class="setrow" style="border:0;padding-bottom:4px">세이브 데이터</div>' +
-        '<textarea class="save" id="save-text" placeholder="세이브 코드" spellcheck="false"></textarea>' +
-        '<div class="btnrow"><button class="btn gray" data-act="export">내보내기</button><button class="btn gray" data-act="import">불러오기</button><button class="btn red" data-act="reset">초기화</button></div>' +
-        '<p class="credits"><b>크레딧</b><br>캐릭터와 던전: 0x72 DungeonTileset II, 아이콘과 이펙트: Dungeon Crawl Stone Soup tiles, 효과음과 음악: Kenney (모두 CC0), 글꼴: Pretendard, Galmuri (SIL OFL)</p><p class="credits ver">버전 ' + D.VERSION + '</p>';
+      const chips = (list, now, act, name) => '<div class="chips">' + list.map((n) => '<button class="chip' + (now === n ? ' on' : '') + '" data-act="' + act + '" data-arg="' + n + '">' + name(n) + '</button>').join('') + '</div>';
+      let h = '<div class="tabs mtabs">' + SET_TABS.map((t) => '<button class="tab' + (cur === t[0] ? ' on' : '') + '" data-act="setTab" data-arg="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' +
+        (UI.newVer ? row('새 버전이 있어요', '<button class="btn gold sm" data-act="reloadNew">새로 고침</button>', 'newver') : '') + '<div class="setpane">';
+      if (cur === 'view') {
+        h += row('절전 모드', btn('sleepOn', '시작')) +
+          row('자동 절전', chips([5, 15, 30, 0], G.sleepMin(), 'sleepOpt', (n) => (n ? n + '분' : '끄기'))) +
+          (G.wakeOk() ? sw('awake', '화면 켜 두기') : '') + sw('shake', '화면 흔들림') +
+          vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악');
+      } else if (cur === 'game') {
+        h += row('기사 이름: ' + esc(s.heroName), btn('rename', '바꾸기')) +
+          row('대원 수다', chips([3, 2, 1, 0], G.chatLevel(), 'chatOpt', (n) => D.CHAT[n].name)) +
+          sw('guide', '초보 안내') +
+          row('도움말', btn('features', '보기')) +
+          (Object.keys(s.noteOff || {}).length ? row('닫은 탭 도움말', btn('noteShow', '다시 보기')) : '') +
+          row('홈 화면에 추가', btn('install', '방법'));
+      } else {
+        const p = G.prevSave();
+        h += (G.storageOk() ? '' : '<p class="setwarn">이 브라우저는 저장이 막혀 있어요</p>') +
+          '<textarea class="save" id="save-text" placeholder="세이브 코드" spellcheck="false"></textarea>' +
+          '<div class="btnrow"><button class="btn gray" data-act="export">내보내기</button><button class="btn gray" data-act="import">불러오기</button></div>' +
+          (p ? row('<span class="setlab">이전 세이브<small>' + saveLine(p.s) + '</small></span>', btn('prevBack', '되돌리기')) : '') +
+          (G.badCode() ? row('문제가 있던 세이브', btn('badCopy', '복사')) : '') +
+          row('처음부터 다시 하기', '<button class="btn red sm" data-act="reset">초기화</button>');
+      }
+      const en = errCount();
+      return h + '</div><div class="setfoot"><button class="linkbtn" data-act="credits">크레딧</button>' + (en ? '<button class="linkbtn" data-act="errors">오류 기록 ' + en + '건</button>' : '') + '<span>버전 ' + D.VERSION + '</span></div>';
     };
-    UI.modal({ key: 'settings', title: '설정', body: render(), render: () => { const t = $('save-text'), v = t ? t.value : ''; $('mbody').innerHTML = render(); if ($('save-text')) $('save-text').value = v; } });
+    const fill = () => { const t = $('save-text'); if (t) t.value = saveDraft; };
+    UI.modal({ key: 'settings', title: '설정', body: render(), render: () => { const t = $('save-text'); if (t) saveDraft = t.value; $('mbody').innerHTML = render(); fill(); } });
+    fill();
+  }
+  /** 진행을 통째로 바꾸기 전에: 지금 진행과 바꿀 세이브를 나란히 보여 주고 묻는다 */
+  function swapAsk(title, S2, label, act, yes) {
+    const line = (name, S3, when, cls) => '<div class="svrow' + cls + '"><span>' + name + '</span><b>' + saveLine(S3) + '</b>' + (when ? '<small>' + when + '</small>' : '') + '</div>';
+    UI.modal({ key: 'confirm', title: title,
+      body: '<p class="mtext">지금 진행 대신 이 세이브로 바꿀까요?</p><div class="svcmp">' + line('지금', S(), '', '') + line(label, S2, whenText(G.saveInfo(S2).t), ' to') + '</div>' +
+        (G.canUndo() ? '<p class="mtext"><small>바꾼 뒤에도 7일 동안은 설정에서 되돌릴 수 있어요.</small></p>' : ''),
+      foot: '<button class="btn gray" data-act="settings" data-arg="save">취소</button><button class="btn gold" data-act="' + act + '">' + yes + '</button>' });
+  }
+  /** 진행이 통째로 바뀐 뒤: 전투와 화면을 새 진행에 맞춘다 */
+  function afterSwap(msg, kind) {
+    B.init(); UI.closeModal(true); UI.dirty = true; renderNav(); updateDots();
+    UI.toast(msg, kind);
+  }
+  /** 세이브에 일이 있었을 때 알린다. kind: restored(백업으로 시작), lost(새로 시작), fixed(깨진 숫자를 고침), nosave(저장이 막힘) */
+  UI.saveNote = function (kind, t, done) {
+    const kept = '<br>설정의 세이브에서 복사할 수 있어요.</small>';
+    const body = kind === 'restored' ? '세이브를 읽지 못해서 자동 백업으로 시작했어요.<br><b>' + whenText(t) + '</b>에 저장한 진행이에요.'
+      : kind === 'lost' ? '세이브를 읽지 못해서 새로 시작했어요.<br><small>읽지 못한 세이브는 지우지 않았어요.' + kept
+      : kind === 'fixed' ? '세이브에 깨진 숫자가 있어서 고쳤어요.<br><small>고치기 전 세이브는 지우지 않았어요.' + kept
+        : '이 브라우저는 저장이 막혀 있어요.<br>창을 닫으면 진행이 사라져요.<br><small>다른 브라우저로 열어 주세요.<br>설정의 세이브에서 코드를 내보내 보관할 수도 있어요.</small>';
+    UI.modal({ key: 'savenote', title: kind === 'nosave' ? '저장이 안 돼요' : '세이브 안내', body: '<p class="mtext" style="padding:8px 0">' + body + '</p>', foot: '<button class="btn gold" data-act="close">확인</button>', onClose: done || null });
+  };
+  /** 오류 기록: 폰에서는 개발자 도구를 볼 수 없으니, 무슨 일이 있었는지 여기서 보고 보낼 수 있게 한다 */
+  function errText(e) { return whenText(+e.t) + ', 버전 ' + (+e.v || 0) + (e.n > 1 ? ', ' + (+e.n) + '번' : '') + '\n' + e.m + (e.a ? '\n' + e.a : '') + (e.c ? '\n' + e.c : '') + (e.s ? '\n' + e.s : ''); }
+  function openErrors() {
+    const L = G.guard && G.guard.list ? G.guard.list() : [];
+    let h = L.length ? '' : '<p class="mtext" style="padding:16px 0">기록이 없어요.</p>';
+    L.forEach((e) => {
+      h += '<div class="errrow"><div class="errhead"><b>' + whenText(+e.t) + '</b><span>버전 ' + (+e.v || 0) + (e.n > 1 ? ', ' + U.comma(+e.n) + '번' : '') + '</span></div><p>' + esc(e.m) + '</p>' +
+        (e.a ? '<small>' + esc(e.a) + '</small>' : '') + (e.c ? '<small>' + esc(e.c) + '</small>' : '') + '</div>';
+    });
+    UI.modal({ key: 'errors', title: '오류 기록', body: h, foot: (L.length ? '<button class="btn gray" data-act="errClear">지우기</button><button class="btn gray" data-act="errCopy">복사</button>' : '') + '<button class="btn gray" data-act="settings" data-arg="' + UI.setTab + '">닫기</button>' });
+  }
+  /** 글을 복사한다. 브라우저가 막으면 fallback을 부른다 */
+  function copyText(text, ok, fallback) {
+    try { navigator.clipboard.writeText(text).then(ok, fallback); } catch (e) { fallback(); }
   }
   // ============================================================ 편지, 이름
   const pick = U.pick;
@@ -2063,6 +2133,7 @@
     rates(k) { openRates(k); },
     weekInfo(k) { openWeek(k); },
     dgInfo(k) { openDungeon(k); },
+    noticeAll() { UI.noticeAll = true; sfx('click'); refreshModal(); },
     noticeOpen(id) { UI.noticeOpen = UI.noticeOpen === +id || (UI.noticeOpen === undefined && +id === D.NOTICES[0].id) ? 0 : +id; sfx('click'); refreshModal(); },
     goGrow() { UI.closeModal(true); UI.sub.grow = 'up'; ACT.nav('grow'); },
     dexKill() {
@@ -2110,7 +2181,18 @@
     },
     dailyClaim(k) { const r = A.claimDaily(k); if (r) { sfx('reward'); bump('cur-gem'); refreshModal(); UI.dirty = true; } else nope(); },
     dailyBonus() { const r = A.claimDailyBonus(); if (r) { sfx('jackpot'); bump('cur-gem'); refreshModal(); rewardPop('일일 미션 보너스', { gem: r }); B.react('daily'); } else nope(); },
-    settings() { openSettings(); },
+    settings(tab) { if (!tab) saveDraft = ''; openSettings(tab); },
+    setTab(k) { UI.setTab = k; sfx('tab'); refreshModal(); },
+    credits() {
+      UI.modal({ key: 'credits', title: '크레딧', body: '<p class="mtext credtext">캐릭터와 던전<b>0x72 DungeonTileset II</b>아이콘과 이펙트<b>Dungeon Crawl Stone Soup tiles</b>효과음과 음악<b>Kenney</b>글꼴<b>Pretendard, Galmuri</b><small>그림과 소리는 모두 CC0, 글꼴은 SIL OFL</small></p>',
+        foot: '<button class="btn gray" data-act="settings" data-arg="' + UI.setTab + '">확인</button>' });
+    },
+    errors() { openErrors(); },
+    errClear() { if (G.guard && G.guard.clear) G.guard.clear(); sfx('click'); openSettings(); },
+    errCopy() {
+      const text = (G.guard && G.guard.list ? G.guard.list() : []).map(errText).join('\n\n');
+      copyText(text, () => UI.toast('복사했어요', 'good'), () => UI.toast('복사하지 못했어요. 화면을 찍어 주세요', 'bad'));
+    },
     profile() { openProfile(); },
     looks() { openLooks(); },
     lookClaim() { const g = A.lookClaim(); if (!g) return nope(); sfx('reward'); bump('cur-gem'); UI.dirty = true; openLooks(); rewardPop('외형 모음 보상', { gem: g }, '공격력과 체력 +' + U.pct(D.LOOK_PER)); },
@@ -2121,15 +2203,27 @@
     wake() { if (nap && Date.now() - nap.t0 > 500) UI.sleep(false); },
     opt(k) { const o = S().opt; o[k] = !o[k]; sfx('click'); if (k === 'bgm') G.Audio.refresh(); if (k === 'awake') G.applyWake(); refreshModal(); },
     export() {
-      const t = $('save-text'); t.value = G.exportSave(); t.select();
-      const manual = () => UI.toast('세이브 코드를 복사해 보관하세요');
-      try { navigator.clipboard.writeText(t.value).then(() => UI.toast('세이브 코드를 복사했어요. 안전한 곳에 붙여 두세요', 'good'), manual); } catch (e) { manual(); }
+      const t = $('save-text'); t.value = saveDraft = G.exportSave(); t.select();
+      copyText(t.value, () => UI.toast('세이브 코드를 복사했어요. 안전한 곳에 붙여 두세요', 'good'), () => UI.toast('세이브 코드를 복사해 보관하세요'));
     },
-    import() { if (G.importSave($('save-text').value)) { B.init(); UI.closeModal(true); UI.dirty = true; renderNav(); UI.toast('불러왔어요', 'good'); } else fail('올바른 세이브 코드가 아니에요'); },
+    import() {
+      const t = $('save-text'); if (t) saveDraft = t.value;
+      const S2 = G.readSave(saveDraft);
+      if (!S2) return fail('올바른 세이브 코드가 아니에요');
+      swapAsk('세이브 불러오기', S2, '불러올 세이브', 'importYes', '불러오기');
+    },
+    importYes() { if (G.importSave(saveDraft)) { saveDraft = ''; afterSwap('불러왔어요', 'good'); } else fail('올바른 세이브 코드가 아니에요'); },
+    prevBack() { const p = G.prevSave(); if (!p) return refreshModal(); swapAsk('이전 세이브로 되돌리기', p.s, '이전 세이브', 'prevYes', '되돌리기'); },
+    prevYes() { if (G.restorePrev()) afterSwap('되돌렸어요', 'good'); else fail('되돌리지 못했어요'); },
+    badCopy() {
+      const code = G.badCode();
+      if (!code) return refreshModal();
+      copyText(code, () => UI.toast('복사했어요', 'good'), () => { saveDraft = code; const t = $('save-text'); if (t) { t.value = code; t.select(); } UI.toast('위 칸에 넣었어요. 복사해 주세요'); });
+    },
     reset() {
-      UI.modal({ key: 'confirm', title: '데이터 초기화', body: '<p class="mtext" style="padding:8px 0">모든 진행 상황이 지워져요.<br>정말 처음부터 다시 시작할까요?</p>', foot: '<button class="btn gray" data-act="close">취소</button><button class="btn red" data-act="resetYes">초기화</button>' });
+      UI.modal({ key: 'confirm', title: '데이터 초기화', body: '<p class="mtext" style="padding:8px 0">지금 진행을 지우고<br>처음부터 다시 시작할까요?' + (G.canUndo() ? '<br><small>7일 동안은 설정에서 되돌릴 수 있어요.</small>' : '') + '</p>', foot: '<button class="btn gray" data-act="settings" data-arg="save">취소</button><button class="btn red" data-act="resetYes">초기화</button>' });
     },
-    resetYes() { G.resetSave(); B.init(); UI.tab = 'grow'; UI.closeModal(true); UI.dirty = true; renderNav(); G.save(); UI.toast('처음부터 다시 시작해요'); },
+    resetYes() { G.resetSave(); UI.tab = 'grow'; afterSwap('처음부터 다시 시작해요'); },
     boss() { if (B.challengeBoss()) sfx('click'); },
     autoboss() { const s = S(); s.autoBoss = !s.autoBoss; sfx('click'); UI.toast(s.autoBoss ? '보스 자동 도전 켜짐' : '보스 자동 도전 꺼짐'); },
     autoskill() { if (!G.autoSkillOpen()) return fail('자동 스킬은 ' + lockText(D.AUTO_UNLOCK.skill)); const s = S(); s.skills.auto = !s.skills.auto; sfx('click'); },
@@ -2175,7 +2269,7 @@
     storyNext() { storyStep(); },
     preset(i) { if (A.skillPreset(+i)) { sfx('equip'); UI.dirty = true; UI.toast('스킬 조합 ' + (+i + 1) + '번 (자동 저장)'); } },
     install() {
-      UI.modal({ key: 'install', title: '홈 화면에 추가', body: '<p class="mtext" style="text-align:left">앱처럼 전체 화면으로 하고 싶다면<br><br><b>안드로이드 (크롬)</b><br>오른쪽 위 ⋮ 메뉴 › <b>홈 화면에 추가</b><br><br><b>아이폰 (사파리)</b><br>아래 공유 버튼 › <b>홈 화면에 추가</b><br><br><small>한 번 열고 나면 인터넷이 없어도 실행돼요.</small></p>', foot: '<button class="btn gray" data-act="close">확인</button>' });
+      UI.modal({ key: 'install', title: '홈 화면에 추가', body: '<p class="mtext" style="text-align:left">앱처럼 전체 화면으로 하고 싶다면<br><br><b>안드로이드 (크롬)</b><br>오른쪽 위 ⋮ 메뉴 › <b>홈 화면에 추가</b><br><br><b>아이폰 (사파리)</b><br>아래 공유 버튼 › <b>홈 화면에 추가</b><br><br><small>한 번 열고 나면 인터넷이 없어도 실행돼요.</small><br><br><small>아이폰 사파리는 일주일 넘게 안 들어오면 저장한 진행을 지울 수 있어요. 홈 화면에 추가해 두면 괜찮아요.</small><br><br><small>추가한 앱이 처음부터 시작되면, 하던 곳에서 세이브 코드를 내보내 앱에서 불러오면 돼요.</small></p>', foot: '<button class="btn gray" data-act="close">확인</button>' });
     },
     journalTab(t) { openJournal(t); sfx('tab'); },
     storyReplay(k) { UI.closeModal(true); playStory(k === 'end' || k === 'end2' ? k : +k, true); },

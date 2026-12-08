@@ -60,11 +60,14 @@
     return S;
   };
 
+  let fixed = [];      // 불러오면서 기본값으로 되돌린 숫자 칸
   function mergeDefaults(dst, def) {
     for (const k in def) {
       const dv = def[k];
       if (dst[k] === undefined || dst[k] === null && dv !== null && typeof dv === 'object') {
         dst[k] = dv;
+      } else if (dst[k] === null && typeof dv === 'number') {
+        dst[k] = dv; fixed.push(k);      // 계산이 어긋나 숫자가 아니게 된 값은 저장될 때 null이 된다. 기본값으로 되돌린다
       } else if (dv && typeof dv === 'object' && !Array.isArray(dv) && typeof dst[k] === 'object') {
         mergeDefaults(dst[k], dv);
       }
@@ -73,51 +76,112 @@
   }
 
   // ------------------------------------------------------------ 저장 / 불러오기
-  let storageOk = true;
+  // 세이브는 브라우저 저장 공간에 네 칸으로 둔다 (칸 이름은 js/guard.js와 같아야 한다)
+  //   SAVE_KEY            지금 진행. 10초마다 쓴다
+  //   SAVE_KEY + '_bak'   자동 백업. 켜고 1분 뒤부터 5분마다, 숫자가 멀쩡하고 최근에 오류가 없을 때만 쓴다. 지금 진행을 못 읽으면 이걸로 시작한다
+  //   SAVE_KEY + '_prev'  불러오기나 초기화로 바꾸기 전의 진행 { t, s }. 설정에서 되돌릴 수 있고 7일 지나면 지운다
+  //   SAVE_KEY + '_bad'   읽지 못했거나 계속 멈추던 세이브 원본 { t, raw }. 지우지 않고 30일 둔다
+  const K_BAK = D.SAVE_KEY + '_bak', K_PREV = D.SAVE_KEY + '_prev', K_BAD = D.SAVE_KEY + '_bad';
+  const BAK_EVERY = 5 * 60000, BAK_FIRST = 60000, BAK_QUIET = 10 * 60000, PREV_KEEP = 7 * 86400000, BAD_KEEP = 30 * 86400000;
+  const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+  const del = (k) => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } };
+  const parse = (raw) => { try { const S = JSON.parse(raw); return S && typeof S === 'object' && S.up ? S : null; } catch (e) { return null; } };
+  const CORE = ['gold', 'gem', 'stone', 'lv', 'exp', 'stage', 'maxStage'];
+  /** 큰 숫자들이 멀쩡한지: 어긋난 진행으로 백업을 덮지 않으려고 본다 */
+  const sane = (S) => CORE.every((k) => typeof S[k] === 'number' && isFinite(S[k]));
+  const GD = G.guard || {};      // 안전망 (js/guard.js). 없어도 저장은 된다
+
+  let storageOk = true, bakT = 0;
+  G.storageOk = () => storageOk;
   G.save = function () {
-    if (!G.S) return;
+    if (!G.S) return false;
+    // 멈춘 뒤와, 오류가 난 뒤로 아직 한 박자도 못 돈 동안에는 쓰지 않는다 (어긋난 진행이 멀쩡한 세이브를 덮지 않게)
+    if (GD.fatal || GD.errT > GD.beatT) return storageOk;
     G.S.lastSeen = Date.now();
+    let json = '';
     try {
-      localStorage.setItem(D.SAVE_KEY, JSON.stringify(G.S));
+      json = JSON.stringify(G.S);
+      localStorage.setItem(D.SAVE_KEY, json);
       storageOk = true;
     } catch (e) { storageOk = false; }
+    if (storageOk && Date.now() - bakT >= BAK_EVERY && sane(G.S) && !(GD.errT && performance.now() - GD.errT < BAK_QUIET)) { bakT = Date.now(); put(K_BAK, json); }
     return storageOk;
   };
-  G.load = function () {
-    let S = null;
-    try {
-      const raw = localStorage.getItem(D.SAVE_KEY);
-      if (raw) S = JSON.parse(raw);
-    } catch (e) { S = null; }
-    const fresh = !S || typeof S !== 'object' || !S.up;
-    G.S = fresh ? G.newState() : mergeDefaults(S, G.newState());
+  /** 세이브 하나를 지금 진행으로 삼는다 (없으면 새로 시작). 모양이 어긋난 세이브면 여기서 오류가 난다 */
+  function adopt(S) {
+    fixed = [];
+    G.S = S ? mergeDefaults(S, G.newState()) : G.newState();
     G._setSeen = undefined;      // 불러온 직후에는 '세트 완성' 알림을 띄우지 않는다
     if (G.S.rb.best < G.S.stage) G.S.rb.best = G.S.stage;
+    G.S.heroName = G.cleanName(G.S.heroName) || '깡통';      // 남이 준 세이브 코드에 이상한 글자가 섞여 있어도 화면에 그대로 내보내지 않는다
     G.dailyTick();
     G.calc();
     G.mailTick();
-    return { fresh: fresh };
+  }
+  function keepBad(raw) { if (raw) put(K_BAD, JSON.stringify({ t: Date.now(), raw: raw })); }
+  /** 지금 진행을 읽고, 못 쓰면 자동 백업으로 시작한다. 둘 다 못 쓰는데 세이브가 있었다면 덮어쓰지 않도록 오류를 그대로 낸다 */
+  G.load = function () {
+    const raw = get(D.SAVE_KEY), main = parse(raw), bak = parse(get(K_BAK));
+    let from = '', err = null;
+    if (main) { try { adopt(main); from = 'main'; } catch (e) { err = e; } }
+    if (!from && bak) { try { adopt(bak); from = 'bak'; } catch (e) { err = err || e; } }
+    if (raw && (from !== 'main' || fixed.length)) keepBad(raw);
+    if (!from) { if (err) throw err; adopt(null); }
+    bakT = Date.now() - BAK_EVERY + BAK_FIRST;      // 백업은 한 걸음 늦게 따라온다: 켜고 1분은 지난번 백업을 그대로 둔다 (켜자마자 멈추는 진행으로 덮지 않게)
+    { const p = readPrev(), b = readBad(); if (p && Date.now() - p.t > PREV_KEEP) del(K_PREV); if (b && Date.now() - b.t > BAD_KEEP) del(K_BAD); }
+    return { fresh: !from, restored: from === 'bak' ? G.S.lastSeen || 1 : 0, lost: !from && !!raw, fixed: fixed.slice() };
   };
+  /** 세이브 코드로 바꾼 글 */
+  const toCode = (json) => { try { return btoa(unescape(encodeURIComponent(json))); } catch (e) { return ''; } };
   G.exportSave = function () {
     G.save();
-    try { return btoa(unescape(encodeURIComponent(JSON.stringify(G.S)))); } catch (e) { return ''; }
+    return toCode(JSON.stringify(G.S));
   };
-  G.importSave = function (text) {
+  /** 세이브 코드를 읽어만 본다 (지금 진행은 그대로). 못 읽으면 null */
+  G.readSave = function (text) {
     try {
-      const S = JSON.parse(decodeURIComponent(escape(atob(text.trim()))));
-      if (!S || !S.up || !S.gear) return false;
-      G.S = mergeDefaults(S, G.newState());
-      G._setSeen = undefined;
-      G.calc();
-      G.save();
-      return true;
-    } catch (e) { return false; }
+      const S = JSON.parse(decodeURIComponent(escape(atob(String(text).trim()))));
+      return S && typeof S === 'object' && S.up && S.gear ? S : null;
+    } catch (e) { return null; }
+  };
+  /** 갓 시작한 진행인지: 되돌릴 거리가 없어서 따로 두지 않는다 */
+  const trivial = (S) => S.maxStage <= 2 && S.lv <= 3 && !S.rb.n;
+  /** 지금 진행을 바꾸면 되돌릴 수 있게 남는지 */
+  G.canUndo = () => !trivial(G.S);
+  /** 한눈에 알아볼 요약 */
+  G.saveInfo = (S) => ({ stage: D.stageLabel(Math.max(1, Math.floor(+S.maxStage || +S.stage || 1))), lv: Math.floor(+S.lv || 1), t: +S.lastSeen || 0 });
+  function readPrev() { try { const p = JSON.parse(get(K_PREV)); return p && p.s && p.s.up ? p : null; } catch (e) { return null; } }
+  function readBad() { try { const b = JSON.parse(get(K_BAD)); return b && b.raw ? b : null; } catch (e) { return null; } }
+  G.prevSave = function () { const p = readPrev(); return p && Date.now() - p.t <= PREV_KEEP ? p : null; };
+  G.badCode = function () { const b = readBad(); return b ? toCode(b.raw) : ''; };
+  /** 지금 진행을 통째로 바꾼다. 바꾸기 전 진행은 되돌릴 수 있게 따로 둔다.
+      갓 시작한 진행은 따로 두지 않는다: 그 전에 보관해 둔 것이 있으면 그대로 두고, 방금 그 보관분으로 되돌린 것이면(fromPrev) 비운다 */
+  function swap(S, fromPrev) {
+    const old = G.S, json = JSON.stringify(old);
+    try { adopt(S); } catch (e) { G.S = old; G._setSeen = undefined; G.calc(); return false; }
+    if (!trivial(old)) put(K_PREV, '{"t":' + Date.now() + ',"s":' + json + '}'); else if (fromPrev) del(K_PREV);
+    bakT = Date.now();           // 방금 바꾼 진행이 5분은 지나야 백업을 덮는다
+    G.save();
+    return true;
+  }
+  G.importSave = function (text) {
+    const S = G.readSave(text);
+    return !!S && swap(S);
+  };
+  G.restorePrev = function () {
+    const p = G.prevSave();
+    return !!p && swap(p.s, true);
   };
   G.resetSave = function () {
-    try { localStorage.removeItem(D.SAVE_KEY); } catch (e) { /* ignore */ }
-    G.S = G.newState();
-    G._setSeen = undefined;
-    G.calc();
+    swap(null);
+    del(K_BAK);
+  };
+  /** 브라우저가 저장 공간을 함부로 비우지 않게 부탁해 둔다 (들어줄지는 브라우저가 정한다). 파이어폭스는 물어보는 창을 띄우므로 뺀다 */
+  G.keepStorage = function () {
+    try {
+      if (navigator.storage && navigator.storage.persist && !/Firefox\//.test(navigator.userAgent)) navigator.storage.persist().then((ok) => { G.persisted = !!ok; }, () => {});
+    } catch (e) { /* ignore */ }
   };
 
   // ------------------------------------------------------------ 방치 일지

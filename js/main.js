@@ -6,6 +6,8 @@
 
   let running = false, last = 0, saveT = 0, secT = 0, hiddenAt = 0;
   let pendingOffline = 0;
+  const GD = G.guard || {};      // 안전망 (js/guard.js). 없어도 게임은 돈다
+  let loadInfo = {}, saveWarned = false;
 
   /** 옆 버튼 줄(한쪽에 넷)이 아래 스킬 줄에 닿지 않게 버튼 높이, 간격, 그림 크기를 남는 높이에 맞춘다. 기준 치수는 theme.css의 --sq0, --sqtop, --sqbar */
   function fitSide(g, fh) {
@@ -83,6 +85,8 @@
       if (au.up && G.unlocked(D.AUTO_UNLOCK.up) && A.autoUpgrade()) { if (UI.tab === 'grow') UI.dirty = true; }
       if (au.gear && G.unlocked(D.AUTO_UNLOCK.gear) && A.autoGear()) { if (UI.tab === 'gear') UI.dirty = true; }
       if (live && performance.now() - verT > 3600000) G.checkVersion();      // 켜 둔 채로도 한 시간에 한 번
+      // 저장이 막힌 브라우저라면 한 번은 알려 준다 (모르고 하다가 창을 닫으면 다 사라지므로)
+      if (!saveWarned && G.storageOk && !G.storageOk() && G.S.named && !UI.modalKey && !UI.sleeping && B.mode === 'stage' && !$('story').classList.contains('on')) { saveWarned = true; UI.saveNote('nosave'); }
     }
     if (saveT >= 10) { saveT = 0; G.save(); }
     UI.update(dt);
@@ -113,27 +117,34 @@
     location.reload();
   };
 
+  // 한 박자를 끝까지 돌 때마다 GD.beatT에 시각을 적는다. 오류가 난 뒤로 이 시각이 멈춰 있으면 안전망이 안내 화면을 띄우고,
+  // 그때부터는 박자를 멈춘다 (어긋난 채로 계속 돌거나 저장하지 않게)
   let looping = false, napT = 0;
   function frame(now) {
-    if (napT) { looping = false; return; }   // 절전 중에는 화면 주기에 맞춰 돌지 않는다
+    if (napT || GD.fatal) { looping = false; return; }   // 절전 중에는 화면 주기에 맞춰 돌지 않는다
     requestAnimationFrame(frame);
     let dt = (now - last) / 1000;
     last = now;
-    if (!(dt > 0)) return;
-    if (dt > 0.1) dt = 0.1;
-    if (running) tick(dt);
-    else if (B.hero) B.attract(dt);      // 타이틀: 용사들이 걷는 모습만 보여 준다
-    R.draw(dt);
+    if (dt > 0) {
+      if (dt > 0.1) dt = 0.1;
+      if (running) tick(dt);
+      else if (B.hero) B.attract(dt);      // 타이틀: 용사들이 걷는 모습만 보여 준다
+      R.draw(dt);
+    }
+    GD.beatT = performance.now();
   }
 
   // 절전: 그리지 않고 계산만 0.5초에 한 번 몰아서 한다. 그사이에는 화면도 기기도 쉰다.
   // 페이지가 가려진 동안은 세지 않는다 (그 시간은 돌아왔을 때 방치 보상으로 준다).
   function napTick() {
+    if (GD.fatal) { clearInterval(napT); return; }
     const now = performance.now(), dt = (now - last) / 1000;
     last = now;
-    if (document.hidden || !running || !(dt > 0)) return;
-    tick(Math.min(dt, 1));
-    UI.sleepTick();
+    if (!document.hidden && running && dt > 0) {
+      tick(Math.min(dt, 1));
+      UI.sleepTick();
+    }
+    GD.beatT = performance.now();
   }
   G.nap = function (on) {
     if (!!on === !!napT) return;
@@ -157,9 +168,11 @@
   }
 
   /** 타이틀을 누르면 편지를 잠깐 보여 주며 불러오고, 한 번 더 누르면 바로 시작 */
-  let loadT = 0;
+  let loadT = 0, startWatch = 0;
   function tapTitle() {
     if (running) return;
+    // 누른 뒤에도 끝내 시작하지 못하면 안전망에 알린다 (타이틀에 갇혀 있지 않게)
+    if (!startWatch) startWatch = setTimeout(() => { if (!running && GD.fail) GD.fail('시작하지 못했어요'); }, 8000);
     if (loadT) { clearTimeout(loadT); start(); return; }
     G.Audio.unlock();
     $('title').classList.add('loading');
@@ -199,8 +212,12 @@
     running = true;
     applyWake();
     setTimeout(() => G.checkVersion(), 8000);
+    if (G.keepStorage) G.keepStorage();
     G.S.seenTitle = true;
-    if (pendingOffline >= 60) { grantOffline(pendingOffline); pendingOffline = 0; } else if (!G.S.introSeen) UI.showIntro(); else if (!G.S.named) UI.openNaming(true);
+    const go = () => { if (pendingOffline >= 60) { grantOffline(pendingOffline); pendingOffline = 0; } else if (!G.S.introSeen) UI.showIntro(); else if (!G.S.named) UI.openNaming(true); };
+    // 세이브를 읽지 못해 백업으로 시작했거나 새로 시작했거나, 깨진 숫자를 고쳤으면 그것부터 알린다
+    if (loadInfo.restored) UI.saveNote('restored', loadInfo.restored, go); else if (loadInfo.lost) UI.saveNote('lost', 0, go);
+    else if (loadInfo.fixed && loadInfo.fixed.length) UI.saveNote('fixed', 0, go); else go();
   }
 
 
@@ -224,7 +241,7 @@
   }
 
   function boot() {
-    const info = G.load();
+    const info = loadInfo = G.load();
     // 게임 이름은 D.TITLE 한 곳에서: 창 제목과 타이틀 화면 제목이 따라간다
     document.title = D.TITLE; document.querySelector('#title h1').textContent = D.TITLE;
     // 여신 둘레의 별자리: 선이 천천히 그어졌다가 옅어지고, 꼭짓점 별은 반짝인다
@@ -252,7 +269,7 @@
 
     // 캔버스 피해 숫자에 쓰는 픽셀 폰트를 미리 불러 둔다
     if (document.fonts && document.fonts.load) {
-      ['700 12px Galmuri11', '700 24px Galmuri11', '12px Galmuri11', '10px Galmuri9', '15px Galmuri14'].forEach((f) => { try { document.fonts.load(f, '가0'); } catch (e) { /* ignore */ } });
+      ['700 12px Galmuri11', '700 24px Galmuri11', '12px Galmuri11', '10px Galmuri9', '15px Galmuri14'].forEach((f) => { try { const p = document.fonts.load(f, '가0'); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } });
     }
 
     R.init($('cv'), () => {
@@ -291,7 +308,7 @@
   }
 
   // 디버그/테스트용 훅
-  G.debug = { start, isRunning: () => running };
+  G.debug = { start, isRunning: () => running, loadInfo: () => loadInfo };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })(globalThis.G = globalThis.G || {});

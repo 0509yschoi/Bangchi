@@ -1,11 +1,11 @@
 /* 오프라인 실행용 서비스 워커: 네트워크 우선, 실패하면 캐시
    CACHE 이름의 숫자는 js/data.js의 D.VERSION과 같아야 한다 (게임이 이 숫자를 읽어 새 버전이 나왔는지 안다).
    버전을 올릴 때는 python3 tools/bump_version.py <번호> <이름> 으로 한 번에 바꾼다 */
-const CACHE = 'bangchi-v143-sleep';
+const CACHE = 'bangchi-v144-guard';
 // 주소 뒤에 표시를 붙여 받는 파일. 아래 목록은 tools/bump_version.py가 다시 쓴다 (index.html이 받는 주소와 같아야 두 번 받지 않는다)
 const VERSIONED = [
-  'css/style.css?v=6e25bef1', 'css/expedition.css?v=6aeed9b5', 'css/theme.css?v=8e510fed',
-  'js/atlas.js?v=d82aa4ef', 'js/sfxdata.js?v=a7cdb9f1', 'js/util.js?v=f61eac53', 'js/data.js?v=9ae62881', 'js/state.js?v=31f0a25d', 'js/battle.js?v=ec1bd943', 'js/render.js?v=8336f700', 'js/audio.js?v=cfed7454', 'js/ui.js?v=22976c50', 'js/main.js?v=cd43b5ce',
+  'css/style.css?v=6e25bef1', 'css/expedition.css?v=6aeed9b5', 'css/theme.css?v=b4ce4ebe',
+  'js/guard.js?v=3f259284', 'js/atlas.js?v=d82aa4ef', 'js/sfxdata.js?v=a7cdb9f1', 'js/util.js?v=f61eac53', 'js/data.js?v=45479aec', 'js/state.js?v=631d73e1', 'js/battle.js?v=ec1bd943', 'js/render.js?v=8336f700', 'js/audio.js?v=cfed7454', 'js/ui.js?v=8639859c', 'js/main.js?v=7e5a0408',
   'assets/atlas.png?v=f4f7d8a3', 'assets/atlas_white.png?v=03315057',
 ];
 const FILES = [
