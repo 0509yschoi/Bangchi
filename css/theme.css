@@ -752,3 +752,13 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .rbtitle.tk b { margin-left: 0; }
 /* 문장 안의 증표 그림 */
 .tki { display: inline-block; vertical-align: -2px; margin-right: 4px; }
+/* 알림 띠와 보스 등장 카드: 낮은 화면에서 줄일 때 위쪽을 기준으로 줄인다 (자리는 ui.js placeBanner가 잡는다) */
+#banner { transform-origin: 50% 0; }
+.bossintro.tight .warn { display: none; }
+.bossintro.tight .bcard { margin-top: 0; }
+/* 보상 카드: 뒤에 깔린 글자가 비쳐서 겹치지 않게 패널에 담는다 */
+.claimpop { background: rgba(10, 8, 6, .72); }
+.cpbox { min-width: 196px; max-width: calc(100% - 8px); padding: 14px 8px 10px; border: 2px solid var(--k); background: var(--p1); box-shadow: inset 0 0 0 2px var(--edge-hi), inset 0 0 0 4px var(--k), 0 12px 40px #000c; animation: popin .26s var(--spring); }
+.cpbox > b { animation: none; }
+.cpbox .rewards { margin: 2px 0 0; max-width: 270px; }      /* 한 줄에 셋까지 */
+.cpbox > small { color: rgba(255, 240, 210, .6); }

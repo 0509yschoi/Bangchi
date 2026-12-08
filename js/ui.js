@@ -80,10 +80,36 @@
     root.appendChild(el);
     setTimeout(() => el.remove(), 1850);
   };
+  /** 알림 띠와 보스 등장 카드의 자리. 화면 40% 높이가 기본인데 낮은 화면에서는 스테이지 칸에 걸리므로,
+   *  스테이지 칸 아래와 스킬 칸 위 사이에 놓고 모자라면 통째로 줄인다. 많이 줄여야 하면 경고 띠를 빼고 이름 카드만 남긴다 */
+  function placeBanner() {
+    const bn = $('banner'), field = $('field'), sb = $('stagebox'), el = bn.firstElementChild;
+    if (!el) return;
+    el.classList.remove('tight'); bn.style.transform = '';
+    const fr = field.getBoundingClientRect();
+    if (fr.height < 80 || !bn.offsetHeight) { bn.style.top = ''; return; }
+    const slot = $('skillslots').firstElementChild || $('btn-auto');
+    const lo = sb.offsetTop + sb.offsetHeight + 6;
+    const hi = (slot && slot.offsetHeight ? slot.getBoundingClientRect().top - fr.top : fr.height) - 6;
+    const fit = () => {
+      const h = bn.offsetHeight;
+      let top = Math.max(fr.height * 0.4, lo), k = 1;
+      if (top + h > hi) top = Math.max(lo, hi - h);
+      if (top + h > hi) k = (hi - top) / h;
+      return { top, k };
+    };
+    let p = fit();
+    if (p.k < 0.8) { el.classList.add('tight'); p = fit(); }
+    bn.style.top = Math.round(p.top) + 'px';
+    bn.style.transform = p.k < 1 ? 'scale(' + Math.max(0.6, p.k).toFixed(3) + ')' : '';
+  }
+  UI.placeBanner = placeBanner;
+  const hideBubbles = () => ['bubble-hero', 'bubble-boss'].forEach((id) => { const b = $(id); if (b) b.classList.remove('on'); });
   UI.banner = function (text, cls, small) {
     UI.bannerT = performance.now();
-    ['bubble-hero', 'bubble-boss'].forEach((id) => { const b = $(id); if (b) b.classList.remove('on'); });
+    hideBubbles();
     $('banner').innerHTML = '<div class="bn ' + (cls || '') + '">' + text + (small ? '<small>' + small + '</small>' : '') + '</div>';
+    placeBanner();
   };
   /** 큰 소식: 전투 화면이 보이면 배너, 장비 탭처럼 가려져 있으면 알림으로 */
   function bigNote(title, small) {
@@ -490,6 +516,13 @@
     el.querySelector('p').textContent = text;
     sfx('page');
     story.timer = setTimeout(storyStep, 3600);
+  }
+  /** 이야기 대사를 바로 접는다. 던전처럼 다른 장면으로 넘어갈 때 쓴다 (못 본 대사는 일지에서 다시 볼 수 있다) */
+  function stopStory() {
+    if (!story) return;
+    clearTimeout(story.timer);
+    story = null;
+    $('story').classList.remove('on');
   }
   UI.playStory = playStory;
 
@@ -1127,10 +1160,13 @@
     mergeRelics(r.relicList).forEach((q) => { rw += '<div class="rw">' + ibox('ic_rl_' + q.k, 32) + '<b>+' + q.n + '</b><span>' + D.RELICS[q.k].name + '</span></div>'; });
     if (r.relic) note = (note ? note + ', ' : '') + '유물 조각 +' + r.relic;
     const host = document.querySelector('#modal-root .modal') || $('app');
-    const old = host.querySelector(':scope > .claimpop'); if (old) old.remove();
+    document.querySelectorAll('.claimpop').forEach((el) => el.remove());
     host.insertAdjacentHTML('beforeend', '<div class="claimpop" data-act="claimPopClose"><div class="cpbox"><b>' + title + '</b><div class="rewards">' + rw + '</div>' +
       (note ? '<p class="cpnote">' + note + '</p>' : '') + '<small>눌러서 닫기</small></div></div>');
-    countUp(host.querySelectorAll(':scope > .claimpop .rw b[data-n]'));
+    const pop = host.lastElementChild;
+    // 창이 카드보다 낮으면 카드가 잘리므로 화면 전체 위로 옮긴다
+    if (host !== $('app') && pop.firstElementChild.offsetHeight + 12 > host.clientHeight) $('app').appendChild(pop);
+    countUp(pop.querySelectorAll('.rw b[data-n]'));
   }
   /** 미션에서 바로 그 화면으로: 강화, 소환, 던전처럼 갈 곳이 있는 것만 */
   const MISSION_GO = { upgrade: ['grow', 'up'], summon: ['summon', 'sum'], dungeon: ['dungeon'] };
@@ -1286,7 +1322,7 @@
         (Object.keys(S().noteOff || {}).length ? '<div class="setrow">닫은 탭 도움말<button class="btn gray sm" data-act="noteShow">다시 보기</button></div>' : '') +
         '<div class="setrow">기사 이름: ' + esc(S().heroName) + '<button class="btn gray sm" data-act="rename">바꾸기</button></div>' +
         '<div class="setrow">홈 화면에 추가<button class="btn gray sm" data-act="install">방법</button></div>' +
-        vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') +
+        vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') + (G.wakeOk() ? sw('awake', '화면 켜 두기') : '') +
         '<div class="setrow">대원 수다<div class="chips">' + [3, 2, 1, 0].map((n) => '<button class="chip' + (G.chatLevel() === n ? ' on' : '') + '" data-act="chatOpt" data-arg="' + n + '">' + D.CHAT[n].name + '</button>').join('') + '</div></div>' + sw('guide', '초보 안내') +
         '<div class="setrow" style="border:0;padding-bottom:4px">세이브 데이터</div>' +
         '<textarea class="save" id="save-text" placeholder="세이브 코드" spellcheck="false"></textarea>' +
@@ -2068,7 +2104,7 @@
     looks() { openLooks(); },
     lookClaim() { const g = A.lookClaim(); if (!g) return nope(); sfx('reward'); bump('cur-gem'); UI.dirty = true; openLooks(); rewardPop('외형 모음 보상', { gem: g }, '공격력과 체력 +' + U.pct(D.LOOK_PER)); },
     chatOpt(n) { S().opt.chat = +n; sfx('click'); refreshModal(); },
-    opt(k) { const o = S().opt; o[k] = !o[k]; sfx('click'); if (k === 'bgm') G.Audio.refresh(); refreshModal(); },
+    opt(k) { const o = S().opt; o[k] = !o[k]; sfx('click'); if (k === 'bgm') G.Audio.refresh(); if (k === 'awake') G.applyWake(); refreshModal(); },
     export() {
       const t = $('save-text'); t.value = G.exportSave(); t.select();
       const manual = () => UI.toast('세이브 코드를 복사해 보관하세요');
@@ -2507,10 +2543,17 @@
       lastCleared = now;
       UI.dirty = true;
     });
+    // 알림 띠가 떠 있는 동안 스테이지 칸이나 전투 화면 크기가 바뀌면 자리를 다시 잡는다
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => placeBanner()); ro.observe($('stagebox')); ro.observe($('field')); }
     G.on('boss', (name, chapter) => {
       // 경고 띠 → 보스 이름 카드
       $('banner').innerHTML = '<div class="bossintro' + (chapter ? ' chapter' : '') + '"><div class="warn"><i></i><span>경 고</span><i></i></div>' +
         '<div class="bcard"><small>' + (chapter ? '챕터 보스: ' + esc(D.chapterOf(S().stage).name) : '스테이지 보스') + '</small><b>' + esc(name) + '</b></div></div>';
+      // 경고 띠가 지나가는 1.9초 동안은 말풍선을 띄우지 않는다
+      UI.bannerT = performance.now() + 250;
+      hideBubbles();
+      placeBanner();
+      if (!window.ResizeObserver) setTimeout(placeBanner, 120);     // 보스 체력 줄이 나오면서 스테이지 칸 높이가 바뀐다
       G.Audio.duck(0.3, 1.6);
       G.Audio.music('bgm_boss');
     });
@@ -2555,7 +2598,7 @@
     G.on('retreat', () => { UI.banner('후퇴', 'blue', '체력을 강화한 뒤 다시 도전하세요'); UI.dirty = true; });
     G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, '레벨업!', 'level'); B.levelFx(); sfx('levelup');
       { const pf = document.querySelector('#top .profile'); if (pf) { pf.classList.remove('lvup'); void pf.offsetWidth; pf.classList.add('lvup'); } }      /* 왼쪽 위 프로필도 금빛으로 반짝 */ if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
-    G.on('dungeon', (type, lv) => { UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : type === 'raid' ? '45초 동안 최대한 많은 피해를!' : type === 'rush' ? '시간 안에 최대한 많은 보스를!' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
+    G.on('dungeon', (type, lv) => { stopStory(); UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : type === 'raid' ? '45초 동안 최대한 많은 피해를!' : type === 'rush' ? '시간 안에 최대한 많은 보스를!' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });
     G.on('setup', (g) => { bigNote(D.GRADES[g].name + ' 세트 완성', '공격력과 체력 +' + U.pct(D.SET_BONUS[g])); sfx('jackpot'); UI.dirty = true; });
     G.on('rushnext', (n) => { UI.toast(n + '번째 보스! ' + D.RUSH.bonus + '초 추가'); sfx('rushkill'); });
     G.on('dungeonEnd', (e) => { showDungeonResult(e); UI.dirty = true; });

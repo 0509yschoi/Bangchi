@@ -105,6 +105,8 @@ js/atlas.js           스프라이트 좌표 (자동 생성)
 js/sfxdata.js         효과음 데이터 (자동 생성)
 assets/               아틀라스 이미지, 배경음, 글꼴, 앱 아이콘
 tools/build_assets.py 원본 CC0 에셋 → 게임용 에셋 가공 스크립트
+tools/import_art.py   밖에서 그려 온 그림을 게임용 도트 그림으로 바꿔 넣는 스크립트
+art/                  그림 맡기는 방법(README.md), 참고 그림, 받아 온 원본(src/)과 변환된 그림(sprites/)
 tools/sim.js          밸런스 확인용 헤드리스 시뮬레이터
 ```
 

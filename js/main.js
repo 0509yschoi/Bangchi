@@ -23,6 +23,35 @@
     g.classList.toggle('sqtiny', h < 34);     // 그림이 못 들어갈 만큼 낮으면 글자만
   }
 
+  // ------------------------------------------------------------ 화면 켜 두기
+  // 손을 대지 않고 지켜보는 시간이 긴 게임이라, 게임이 보이는 동안에는 화면이 저절로 꺼지지 않게 잡아 둔다.
+  // 지원하는 브라우저에서만 되고, 다른 앱으로 나가면 브라우저가 알아서 풀어 주므로 돌아올 때 다시 잡는다
+  let wake = null, wakeBusy = false, wakeBlocked = false;
+  /** 설정에 스위치를 보여 줄지: 기능이 있고, 브라우저가 거절한 적이 없을 때만 */
+  G.wakeOk = () => 'wakeLock' in navigator && !wakeBlocked;
+  function applyWake() {
+    if (!('wakeLock' in navigator)) return;
+    if (wake && wake.released) wake = null;
+    const want = running && !document.hidden && G.S.opt.awake !== false;
+    if (!want) { if (wake) { const w = wake; wake = null; w.release().catch(() => {}); } return; }
+    if (wake || wakeBusy) return;
+    wakeBusy = true;
+    navigator.wakeLock.request('screen').then((w) => {
+      wakeBusy = false; wakeBlocked = false;
+      wake = w;
+      w.addEventListener('release', () => { if (wake === w) wake = null; });
+      applyWake();      // 기다리는 사이에 설정을 껐거나 화면을 벗어났으면 바로 푼다
+    }).catch((e) => { wakeBusy = false; if (e && e.name === 'NotAllowedError' && !document.hidden) wakeBlocked = true; });
+  }
+  G.applyWake = applyWake;
+  // 돌아왔을 때 바로 다시 잡지 못하는 브라우저가 있어서, 화면을 누를 때도 가끔 확인한다
+  let wakeTry = 0;
+  document.addEventListener('pointerdown', () => {
+    if (wake || performance.now() - wakeTry < 10000) return;
+    wakeTry = performance.now();
+    applyWake();
+  }, { passive: true, capture: true });
+
   function layout() {
     const g = $('game');
     const w = g.clientWidth, h = g.clientHeight;
@@ -116,6 +145,7 @@
     setTimeout(() => { $('title').style.display = 'none'; }, 500);
     B.endAttract();
     running = true;
+    applyWake();
     G.S.seenTitle = true;
     if (pendingOffline >= 60) { grantOffline(pendingOffline); pendingOffline = 0; } else if (!G.S.introSeen) UI.showIntro(); else if (!G.S.named) UI.openNaming(true);
   }
@@ -188,6 +218,7 @@
         hiddenAt = 0;
         UI.markInput(true);
         last = performance.now();
+        applyWake();
         if (running) {
           G.Audio.resume();
           if (away >= 60 && !UI.modalKey && B.mode === 'stage') grantOffline(away);

@@ -1417,6 +1417,15 @@ sprites['ic_lock'] = outline(pixel_art([
     'ddddddddd',
 ], {'s': (176, 168, 184), 'S': (226, 221, 232), 'g': (255, 226, 132), 'G': (246, 184, 60), 'd': (214, 142, 42), 'k': (104, 64, 40)}))
 
+# ---------------------------------------------------------------- 밖에서 그려 온 그림
+# art/sprites/<이름>.png 가 있으면 같은 이름의 그림을 그것으로 바꾼다 (tools/import_art.py 가 만든다. art/README.md 참고)
+ART_SPRITES = os.path.join(OUT, 'art', 'sprites')
+if os.path.isdir(ART_SPRITES):
+    for fn in sorted(os.listdir(ART_SPRITES)):
+        if fn.endswith('.png'):
+            sprites[fn[:-4]] = Image.open(os.path.join(ART_SPRITES, fn)).convert('RGBA')
+            print('art:', fn[:-4])
+
 # ---------------------------------------------------------------- pack
 def trim_ok(name):
     return name.startswith('fx_') or name.startswith('ic_st_')
