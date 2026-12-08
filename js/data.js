@@ -7,7 +7,7 @@
   D.TAGLINE = '여신님이 깜빡한 용사들';
   D.SAVE_KEY = 'bangchi_save_v1';
   /** 올릴 때마다 하나씩 올리는 버전 번호. sw.js의 CACHE 이름에 적힌 숫자와 같아야 한다 (새 버전 알림이 이 둘을 견준다) */
-  D.VERSION = 144;
+  D.VERSION = 145;
   /** 실제로 서비스하는 주소인지 (미리보기와 개발용 주소가 아닌지). 서비스 워커와 새 버전 확인은 여기서만 켠다 */
   D.LIVE = typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && !/claude|localhost|127\.0\.0\.1/.test(location.hostname);
 

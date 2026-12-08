@@ -1343,7 +1343,7 @@
       const vol = (k, sk, label) => '<div class="setrow vol"><span class="vlabel">' + label + '</span><input type="range" min="0" max="100" step="5" value="' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '" data-vol="' + k + '"' + (o[sk] ? '' : ' disabled') + '><span class="vnum">' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '</span><button class="switch' + (o[sk] ? ' on' : '') + '" data-act="opt" data-arg="' + sk + '"></button></div>';
       const chips = (list, now, act, name) => '<div class="chips">' + list.map((n) => '<button class="chip' + (now === n ? ' on' : '') + '" data-act="' + act + '" data-arg="' + n + '">' + name(n) + '</button>').join('') + '</div>';
       let h = '<div class="tabs mtabs">' + SET_TABS.map((t) => '<button class="tab' + (cur === t[0] ? ' on' : '') + '" data-act="setTab" data-arg="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' +
-        (UI.newVer ? row('새 버전이 있어요', '<button class="btn gold sm" data-act="reloadNew">새로 고침</button>', 'newver') : '') + '<div class="setpane">';
+        (UI.newVer ? row('새 버전이 있어요', '<button class="btn gold sm" data-act="reloadNew">새로 고침</button>', 'newver') : '') + '<div class="setpane' + (cur === 'save' ? ' sv' : '') + '">';
       if (cur === 'view') {
         h += row('절전 모드', btn('sleepOn', '시작')) +
           row('자동 절전', chips([5, 15, 30, 0], G.sleepMin(), 'sleepOpt', (n) => (n ? n + '분' : '끄기'))) +

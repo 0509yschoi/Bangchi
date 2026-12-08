@@ -801,6 +801,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .setlab small { margin-top: 1px; font: 600 12px var(--font); color: var(--sub); }
 .setwarn { margin: 0 0 8px; padding: 7px 8px; border: 2px solid var(--k); background: #5a2320; color: #ffd9cf; font: 800 13px var(--font); text-align: center; }
 .setpane textarea.save { margin-top: 0; }
+/* 세이브 탭: 줄이 적을 때는 코드 칸이 남는 자리를 채운다 */
+.setpane.sv { display: flex; flex-direction: column; }
+.setpane.sv textarea.save { flex: 1 0 64px; }
 .setpane .btnrow { margin-bottom: 6px; }
 .setfoot { display: flex; align-items: center; gap: 14px; min-height: 32px; margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255, 255, 255, .06); }
 .setfoot span { margin-left: auto; font: 600 12px var(--font); color: var(--dim); }
