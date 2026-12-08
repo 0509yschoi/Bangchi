@@ -14,7 +14,7 @@
     hero: null, allies: [], mobs: [], projs: [], fx: [], texts: [], coins: [], timers: [],
     kills: 0, scroll: 0, timeLeft: 0, timeMax: 0, boss: null, dg: null,
     cd: {}, buff: { berserk: 0, haste: 0 },
-    shake: 0, flash: 0, spawnT: 0, pendingBoss: 0, nextId: 1, hitStop: 0, chatT: 9,
+    shake: 0, flash: 0, spawnT: 0, pendingBoss: 0, hold: false, nextId: 1, hitStop: 0, chatT: 9,
     HERO_X, HERO_Y,
   });
 
@@ -28,7 +28,7 @@
   B.init = function () {
     B.hero = { x: HERO_X, y: HERO_Y, hp: G.C.hp, state: 'run', atkT: 0.3, swingT: -1, swingDur: 0.2, hitDone: true, hurtT: 0, deadT: 0, animT: 0, lunge: 0, dustT: 0, swingN: 0, emote: null, lowHp: false };
     B.mobs.length = 0; B.projs.length = 0; B.fx.length = 0; B.texts.length = 0; B.coins.length = 0; B.timers.length = 0;
-    B.mode = 'stage'; B.kills = 0; B.boss = null; B.dg = null; B.pendingBoss = 0;
+    B.mode = 'stage'; B.kills = 0; B.boss = null; B.dg = null; B.pendingBoss = 0; B.hold = false;
     B.theme = 'o' + D.chapterOf(G.S.stage).theme;
     B.spawnT = 0.4;
     B.syncAllies();
@@ -290,7 +290,7 @@
     if (B.mode !== 'stage' || B.hero.state === 'dead') return false;
     if (def.keys && S.dg[type].keys <= 0) return false;
     clearMobs(true);
-    B.mode = 'dungeon'; B.pendingBoss = 0;
+    B.mode = 'dungeon'; B.pendingBoss = 0; B.hold = false;
     B.dg = { type, lv, stage: def.stageOf(lv), total: 0, spawned: 0, killed: 0 };
     B.timeMax = B.timeLeft = def.time;
     B.theme = 'd' + def.theme;
@@ -343,7 +343,7 @@
 
   function endDungeon(win) {
     const S = G.S, dg = B.dg;
-    let reward = null, raid = null, rush = null;
+    let reward = null, raid = null, rush = null, relic = null;
     if (dg.type === 'raid') {
       // 토벌은 실패가 없다: 준 피해만큼 점수
       win = true;
@@ -373,7 +373,7 @@
       if (def.keys) S.dg[dg.type].keys--;
       S.dg[dg.type].lv = Math.max(S.dg[dg.type].lv, dg.lv);
       if (dg.type === 'trial') { S.rank = Math.max(S.rank, dg.lv); G.calc(); }
-      if (dg.type === 'tower') G.emit('relicdrop', G.dropRelic(2));
+      if (dg.type === 'tower') { relic = G.dropRelic(2); G.emit('relicdrop', relic); }
       reward = grantDungeon(dg.type, dg.lv);
       G.count(dg.type === 'tower' ? 'tower' : 'dg_' + dg.type);
       sfx('clear');
@@ -382,7 +382,7 @@
     }
     clearMobs(true);
     B.hero.hp = G.C.hp; B.hero.state = 'run'; B.hero.deadT = 0;
-    G.emit('dungeonEnd', { win, type: dg.type, lv: dg.lv, reward, raid, rush });
+    G.emit('dungeonEnd', { win, type: dg.type, lv: dg.lv, reward, raid, rush, relic });
     B.startStage();
     B.spawnT = 1.0;
     G.save();
@@ -1105,11 +1105,12 @@
     if (h.state !== 'dead') {
       const alive = B.mobs.some((m) => m.state !== 'dead');
       if (B.mode === 'stage') {
-        if (B.kills >= D.KILLS_PER_STAGE && S.autoBoss && !B.pendingBoss) {
+        // B.hold: 연속 등반에서 다음 층으로 넘어가는 사이. 보스전도 몬스터도 잠깐 멈춘다
+        if (B.kills >= D.KILLS_PER_STAGE && S.autoBoss && !B.pendingBoss && !B.hold) {
           B.pendingBoss = 1;
           after(0.45, () => { if (B.mode === 'stage' && B.pendingBoss && B.hero.state !== 'dead') startBoss(); else B.pendingBoss = 0; });
         }
-        if (!alive && !B.pendingBoss) {
+        if (!alive && !B.pendingBoss && !B.hold) {
           B.spawnT -= dt;
           if (B.spawnT <= 0) { spawnWave(); B.spawnT = 0.25; }
         }

@@ -7,12 +7,29 @@
   let running = false, last = 0, saveT = 0, secT = 0, hiddenAt = 0;
   let pendingOffline = 0;
 
+  /** 옆 버튼 줄(한쪽에 넷)이 아래 스킬 줄에 닿지 않게 버튼 높이, 간격, 그림 크기를 남는 높이에 맞춘다. 기준 치수는 theme.css의 --sq0, --sqtop, --sqbar */
+  function fitSide(g, fh) {
+    const cs = getComputedStyle(g), px = (k) => parseFloat(cs.getPropertyValue(k)) || 0;
+    const h0 = px('--sq0'), room = fh - px('--sqtop') - px('--sqbar');
+    if (!h0) return;
+    const gap = Math.max(3, Math.min(9, Math.floor((room - 4 * h0) / 3)));
+    const h = Math.max(22, Math.min(h0, Math.floor((room - 3 * gap) / 4)));
+    const sc = Math.min(1, (h - 18) / 28);
+    g.style.setProperty('--sqg', gap + 'px');
+    g.style.setProperty('--sqh', h + 'px');
+    g.style.setProperty('--sqih', Math.max(0, Math.round(28 * sc)) + 'px');
+    g.style.setProperty('--sqi', Math.max(0, sc).toFixed(3));
+    g.classList.toggle('sqfit', h < h0);      // 줄어든 만큼 그림도 줄인다
+    g.classList.toggle('sqtiny', h < 34);     // 그림이 못 들어갈 만큼 낮으면 글자만
+  }
+
   function layout() {
     const g = $('game');
     const w = g.clientWidth, h = g.clientHeight;
     // Keep combat readable while leaving room for the scrollable upgrade panel.
     const fh = Math.round(Math.max(240, Math.min(w * 1.02, h * 0.46)));
     g.style.setProperty('--fh', fh + 'px');
+    fitSide(g, fh);
     R.resize();
     if (UI.sheetUp) UI.sheetUp();
   }
@@ -115,7 +132,7 @@
     }
     const where = D.chapterOf(s.stage).name, away = pendingOffline;
     $('title-letter').textContent = away >= 3600 ? '여신님께.\n' + U.time(away) + ' 만이네요. 저희는 ' + where + '까지 왔어요.\n…기다린 건 아니에요. 정말로요.'
-      : away >= 60 ? '여신님께.\n금방 오셨네요! 저희는 아직 ' + where + '예요.\n오늘은 오래 봐 주실 거죠?'
+      : away >= 60 ? '여신님께.\n금방 오셨네요! 저희는 아직 ' + U.josa(where, '이에요/예요') + '.\n오늘은 오래 봐 주실 거죠?'
         : '여신님께.\n저희는 지금 ' + U.josa(where, '을/를') + ' 걷고 있어요.\n가끔 화면도 눌러 주세요.';
     { const d = G.duty(); if (d) $('title-letter').textContent += '\n' + D.DUTY.ps[d]; }
     if (s.named) $('title-sign').textContent = '— ' + s.heroName + ' 올림';

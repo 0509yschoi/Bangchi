@@ -61,6 +61,8 @@
   U.josa = function (word, pair) {
     const p = pair.split('/'), w = String(word);
     const c = w.charCodeAt(w.length - 1);
+    // 숫자로 끝나면 읽는 소리의 받침을 따른다 (0 영, 1 일, 3 삼, 6 육, 7 칠, 8 팔은 받침이 있고 1, 7, 8은 ㄹ)
+    if (c >= 48 && c <= 57) { const d = c - 48, jo = '1101001110'[d] === '1'; if (p[0] === '으로') return w + (jo && d !== 1 && d !== 7 && d !== 8 ? '으로' : '로'); return w + (jo ? p[0] : p[1]); }
     if (c < 0xac00 || c > 0xd7a3) return w + p[1];
     const jong = (c - 0xac00) % 28;
     if (p[0] === '으로') return w + (jong === 0 || jong === 8 ? '로' : '으로');

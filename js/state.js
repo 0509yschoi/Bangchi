@@ -442,7 +442,7 @@
     }
     if (G.monthLeft() && !m.got['mo' + U.today()]) {
       m.got['mo' + U.today()] = 1;
-      m.list.unshift({ id: 'mo' + U.today(), title: '여신의 축복', from: '여신님', body: '오늘 몫이야. ' + G.monthLeft() + '일 남았어.\n…아껴 쓰라는 말은 안 할게.', reward: { gem: D.IAP.month.daily }, t: Date.now() });
+      m.list.unshift({ id: 'mo' + U.today(), title: '매일 다이아 선물', from: '여신님', body: '오늘 몫이야. ' + G.monthLeft() + '일 남았어.\n…아껴 쓰라는 말은 안 할게.', reward: { gem: D.IAP.month.daily }, t: Date.now() });
       n++;
     }
     if (m.list.length > D.MAIL_KEEP) m.list.length = D.MAIL_KEEP;

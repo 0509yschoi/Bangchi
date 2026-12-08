@@ -157,7 +157,6 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 .toast { font-size: 13px; padding: 5px 12px; line-height: 1.35; }
 /* 옆 버튼 아이콘이 상단 띠에 가려지지 않게 */
 #sidel, #sider { z-index: 5; }
-@media (max-height: 650px) { .sqbtn > span { height: 20px; transform: scale(.72); } }
 
 /* 장비 탭: 보관함 머리줄에 자동 합성 스위치 */
 .gridhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 2px 8px; }
@@ -704,3 +703,46 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 /* 잠긴 별명 조건은 잘리지 않게 두 줄까지 */
 .nick.locked span { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; word-break: keep-all; }
+
+/* 장착 표시가 등급 글자를 가리지 않게 조금 내린다 */
+.cell .eqb { top: 19px; }
+
+/* 말풍선 꼬리 위치: 풍선을 옆 버튼 줄 안쪽으로 당겨도 말하는 캐릭터를 가리킨다 */
+.bubble::after { left: var(--tx, 12px); }
+.bubble.boss::after { left: auto; right: var(--tx, 14px); }
+/* 진행 글자는 한 줄로 */
+.prog span { white-space: nowrap; }
+.featnext .prog { max-width: none; }
+
+/* 우편 제목이 잘리지 않게: 좁으면 보낸 곳이 아랫줄로 내려간다 */
+.mailrow .rname { white-space: normal; word-break: keep-all; }
+.mailrow .rname small { display: inline-block; white-space: nowrap; }
+
+/* 좁은 화면에서도 미션 이름 옆 바로 가기, 업적 조건, 도움말 설명이 잘리지 않게 줄을 바꾼다 */
+.mission .rname, .mission .rsub, .row.feat .rsub { white-space: normal; word-break: keep-all; }
+.mission .rname .lv, .mgo { display: inline-block; }
+.row.shop .rsub, .scrollrow .rsub, .row.notice .rname { white-space: normal; word-break: keep-all; }
+.storyrow .rsub { white-space: normal; word-break: keep-all; }
+
+/* 옆 버튼 줄: 화면이 낮으면 아래 스킬 줄을 가리지 않게 줄어든다.
+   기준 치수는 여기, 실제 높이(--sqh), 간격(--sqg), 그림 배율(--sqi)은 main.js의 fitSide가 정한다 */
+#game { --sq0: 48px; --sqtop: 80px; --sqbar: 60px; }
+@media (max-width: 380px) { #game { --sq0: 44px; --sqbar: 56px; } }
+@media (max-height: 650px) { #game { --sqtop: 73px; } }
+#sidel, #sider { top: calc(var(--safe-t) + var(--sqtop)); gap: var(--sqg, 9px); }
+.sqbtn { height: var(--sqh, var(--sq0)); }
+#game.sqfit .sqbtn > span { height: var(--sqih); transform: scale(var(--sqi)); }
+#game.sqtiny .sqbtn { justify-content: center; padding-bottom: 0; }
+#game.sqtiny .sqbtn > span { display: none; }
+/* 글자만 남은 버튼: 알림 점은 작게 모서리로, 남은 횟수 숫자는 점으로만 */
+#game.sqtiny .sqbtn .dot, #game.sqtiny .sqbtn .dot.num { top: 2px; right: 2px; width: 6px; min-width: 0; height: 6px; padding: 0; border-radius: 50%; font-size: 0; }
+/* 유물 카드: 버튼이 없는 카드도 막대 길이는 같게 (버튼 너비 64 + 간격 10만큼 비운다) */
+.rlcard:not(:has(> .btn)) .rlinfo .prog { margin-right: 74px; }
+/* 던전 카드의 보상 표시가 길면 상자 안에서 줄을 바꾼다 */
+.dcard .meta .rwico { flex-wrap: wrap; row-gap: 2px; max-width: 100%; box-sizing: border-box; }
+/* 보상이 넷이면 둘씩 두 줄 */
+.rewards:has(> .rw:nth-child(4):last-child) { max-width: 180px; margin-left: auto; margin-right: auto; }
+/* 좁은 화면: 던전 이름이 NEW 표시 때문에 두 줄로 꺾이지 않게 표시를 카드 모서리로 */
+@media (max-width: 350px) { .dcard .dname .newtag { position: absolute; left: 4px; top: 4px; margin: 0; z-index: 1; } }
+/* 좁은 화면에서도 보상 칸이 한 줄에 셋 */
+@media (max-width: 350px) { .rw { width: 80px; } }
