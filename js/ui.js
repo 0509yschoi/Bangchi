@@ -384,7 +384,7 @@
   }
 
   // ============================================================ 재소환
-  /** 지금 재소환하면 손해가 아닌 때(받을 축복이 지금 가진 만큼 이상)에 알림 점을 띄운다 */
+  /** 지금 재소환하면 손해가 아닌 때(받을 증표가 지금 가진 만큼 이상)에 알림 점을 띄운다 */
   /** 한동안 새 스테이지를 못 넘고 있는가 (이번 접속 기준) */
   function stuck() { if (!UI.advT) UI.advT = Date.now(); return (Date.now() - UI.advT) / 1000 >= D.REBIRTH_HINT.stuck; }
   function rebirthReady() { const k = G.rebirthHint().k; return k === 'good' || (k === 'ok' && stuck()); }
@@ -392,10 +392,10 @@
     const s = S(), RB = D.REBIRTH, pts = s.rb.pts, gain = G.rebirthGain();
     const pct = (k, p) => '+' + U.pct(p * RB[k]);
     let h = '<div class="rbhero"><div class="rbglow">' + spr(G.heroSkin() + '_idle_f0', 3) + '</div>' +
-      '<div class="rbtitle">여신의 축복 <b>' + U.comma(pts) + '</b></div>' +
-      '<p>여신님이 원정대를 다시 불러내요.<br>처음부터 다시 걷지만, 축복은 사라지지 않아요.</p></div>';
+      '<div class="rbtitle">여신의 증표 <b>' + U.comma(pts) + '</b></div>' +
+      '<p>여신님이 원정대를 다시 불러내요.<br>처음부터 다시 걷지만, 증표는 사라지지 않아요.</p></div>';
     if (!G.rebirthOpen()) {
-      const pv = '<div class="statbox rbstat"><div>공격력<b>축복 하나마다 +' + U.pct(RB.atk) + '</b></div><div>체력<b>축복 하나마다 +' + U.pct(RB.hp) + '</b></div><div>골드 획득<b>축복 하나마다 +' + U.pct(RB.gold) + '</b></div></div>' +
+      const pv = '<div class="statbox rbstat"><div>공격력<b>증표 하나마다 +' + U.pct(RB.atk) + '</b></div><div>체력<b>증표 하나마다 +' + U.pct(RB.hp) + '</b></div><div>골드 획득<b>증표 하나마다 +' + U.pct(RB.gold) + '</b></div></div>' +
         '<p class="note">초기화: 스테이지, 골드, 능력치 강화<br>유지: 본부, 레벨, 특성, 장비, 스킬, 동료, 다이아, 던전 기록</p>';
       return h + lockBox(pv, RB.unlock);
     }
@@ -406,13 +406,13 @@
       '<div>재소환 횟수<b>' + s.rb.n + '회</b></div></div>';
     h += autoRow('rb', '자동 재소환', '추천 시점이나 막혔을 때 알아서 재소환');
     const hint = G.rebirthHint(), st = stuck();
-    const tip = hint.k === 'good' ? ['지금 재소환 추천', '축복이 한 번에 <b>' + (pts ? U.pct(hint.up) : U.comma(gain) + '개') + '</b> 늘어나요.']
-      : hint.k === 'ok' ? [st ? '막혔다면 지금 재소환' : '재소환해도 괜찮아요', st ? '한동안 새 스테이지를 못 넘었어요. 축복 <b>+' + U.pct(hint.up) + '</b>로 다시 달리면 더 빨라요.' : '축복 <b>+' + U.pct(hint.up) + '</b>. 진행이 느려지면 바로 재소환하세요.']
-      : ['조금 더 가세요', '<b>' + D.stageLabel(hint.target) + '</b>까지 가면 축복이 ' + U.pct(hint.okPct) + ' 이상 늘어나요.'];
+    const tip = hint.k === 'good' ? ['지금 재소환 추천', '증표가 한 번에 <b>' + (pts ? U.pct(hint.up) : U.comma(gain) + '개') + '</b> 늘어나요.']
+      : hint.k === 'ok' ? [st ? '막혔다면 지금 재소환' : '재소환해도 괜찮아요', st ? '한동안 새 스테이지를 못 넘었어요. 증표 <b>+' + U.pct(hint.up) + '</b>로 다시 달리면 더 빨라요.' : '증표 <b>+' + U.pct(hint.up) + '</b>. 진행이 느려지면 바로 재소환하세요.']
+      : ['조금 더 가세요', '<b>' + D.stageLabel(hint.target) + '</b>까지 가면 증표가 ' + U.pct(hint.okPct) + ' 이상 늘어나요.'];
     h += '<div class="rbhint ' + (hint.k === 'ok' && st ? 'good' : hint.k) + '"><b>' + tip[0] + '</b><span>' + tip[1] + '</span></div>';
-    h += '<button class="btn gold rbbtn' + (gain > 0 ? '' : ' cant') + '" data-act="rebirth"><small>재소환하고 축복 받기</small><span class="cost">✦ +' + U.comma(gain) + '</span></button>';
+    h += '<button class="btn gold rbbtn' + (gain > 0 ? '' : ' cant') + '" data-act="rebirth"><small>재소환하고 증표 받기</small><span class="cost">✦ +' + U.comma(gain) + '</span></button>';
     h += '<p class="note">초기화: 스테이지, 골드, 능력치 강화<br>유지: 본부, 레벨, 특성, 장비, 스킬, 동료, 다이아, 던전 기록<br>' +
-      (gain > 0 ? '더 멀리 갈수록 축복을 많이 받아요.' : D.stageLabel(RB.unlock + 1) + '보다 멀리 가야 축복을 받을 수 있어요.') + '</p>';
+      (gain > 0 ? '더 멀리 갈수록 증표를 많이 받아요.' : D.stageLabel(RB.unlock + 1) + '보다 멀리 가야 증표를 받을 수 있어요.') + '</p>';
     return h;
   }
 
@@ -1171,7 +1171,7 @@
       ['치명타 확률', U.pct(C.critC)], ['치명타 피해', U.pct(C.critD)], ['공격 속도', C.aspd.toFixed(2) + '회/초'],
       ['최종 피해', '+' + U.pct(C.final - 1)], ['골드 획득', '+' + U.pct(C.goldMul - 1)], ['경험치 획득', '+' + U.pct(C.expMul - 1)],
       ['최고 스테이지', D.stageLabel(s.maxStage)], ['누적 처치', U.comma(s.cnt.kills)],
-      ['재소환', s.rb.n + '회, 축복 ' + U.comma(s.rb.pts)],
+      ['재소환', s.rb.n + '회, 증표 ' + U.comma(s.rb.pts)],
       ['여신의 응원', G.cheerStep() ? '공격력과 체력 +' + U.pct(G.cheerStep() * D.CHEER.per) : '없음'],
       ['여신의 손길', U.comma(s.cnt.bless || 0) + '회'], ['총 방치 시간', U.time(s.idle.total)], ['최장 방치 기록', U.time(s.idle.longest)],
     ];
@@ -1212,7 +1212,7 @@
     h += '<p class="attsub" style="margin-top:10px">원정 기록: 최고 스테이지 비교</p>';
     runs.forEach((x) => {
       const dur = U.time((x.end - x.start) / 1000);
-      h += '<div class="runrow' + (x.cur ? ' now' : '') + '"><em>' + x.n + '차</em><div class="rbar"><i style="width:' + Math.max(4, x.best / top * 100) + '%"></i><span' + (x.best / top < 0.2 ? ' style="left:calc(' + Math.max(4, x.best / top * 100) + '% + 5px)"' : '') + '>' + D.stageLabel(x.best) + '</span></div><small>' + (x.cur ? '진행 중' : dur + (x.gain ? ', 축복 +' + x.gain : '')) + '</small></div>';
+      h += '<div class="runrow' + (x.cur ? ' now' : '') + '"><em>' + x.n + '차</em><div class="rbar"><i style="width:' + Math.max(4, x.best / top * 100) + '%"></i><span' + (x.best / top < 0.2 ? ' style="left:calc(' + Math.max(4, x.best / top * 100) + '% + 5px)"' : '') + '>' + D.stageLabel(x.best) + '</span></div><small>' + (x.cur ? '진행 중' : dur + (x.gain ? ', 증표 +' + x.gain : '')) + '</small></div>';
     });
     if (!s.runs.length) h += '<p class="note">재소환하면 지난 원정이 여기에 쌓여 비교할 수 있어요.</p>';
     UI.modal({ key: 'records', title: '명예의 전당', body: h, foot: '<button class="btn gray" data-act="profile">돌아가기</button><button class="btn gray" data-act="close">닫기</button>' });
@@ -1819,7 +1819,7 @@
       if (cache.sky !== sky) { cache.sky = sky; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', sky); }
       if (G.mailTick()) { const mb = $('btn-mail'); mb.classList.remove('ring'); void mb.offsetWidth; mb.classList.add('ring'); sfx('page'); }
       if (s.auto.rb && G.unlocked(D.AUTO_UNLOCK.rb) && rebirthReady() && B.mode === 'stage' && !UI.modalKey && B.hero.state !== 'dead' && !$('story').classList.contains('on')) { UI.toast('자동 재소환', 'good'); ACT.rebirthYes(); }
-      else if (!UI.stuckTold && G.rebirthHint().k === 'ok' && stuck()) { UI.stuckTold = true; UI.toast('지금 재소환하면 축복 +' + U.comma(G.rebirthGain()) + ' (성장 › 재소환)', 'good'); UI.dirty = true; }
+      else if (!UI.stuckTold && G.rebirthHint().k === 'ok' && stuck()) { UI.stuckTold = true; UI.toast('지금 재소환하면 증표 +' + U.comma(G.rebirthGain()) + ' (성장 › 재소환)', 'good'); UI.dirty = true; }
       const ev = G.event();
       { const nx = nextUnlock(), key = nx ? nx.join() : '';
         if (cache.nx !== key) { cache.nx = key; $('nextchip').style.display = nx ? '' : 'none'; if (nx) { $('t-next').textContent = nx[1]; $('t-nextat').textContent = D.stageLabel(nx[0]); } } }
@@ -2242,10 +2242,10 @@
     rebirth() {
       const gain = G.rebirthGain();
       if (!G.rebirthOpen()) return fail(lockText(D.REBIRTH.unlock));
-      if (gain <= 0) return fail('더 멀리 가야 축복을 받을 수 있어요');
+      if (gain <= 0) return fail('더 멀리 가야 증표를 받을 수 있어요');
       if (B.mode !== 'stage') return fail('전투가 끝난 뒤에 재소환할 수 있어요');
       UI.modal({ key: 'rebirth', title: '재소환', body: '<div class="rays">' + spr(G.heroSkin() + '_idle_f0', 3) + '</div>' +
-        '<p class="mtext">스테이지, 골드, 능력치 강화가 처음으로 돌아가요.<br>대신 <b>여신의 축복 +' + U.comma(gain) + '</b>을 받아요.</p>' +
+        '<p class="mtext">스테이지, 골드, 능력치 강화가 처음으로 돌아가요.<br>대신 <b>여신의 증표 +' + U.comma(gain) + '</b>' + U.josa(String(gain), '을/를').slice(String(gain).length) + ' 받아요.</p>' +
         '<p class="mtext"><small>레벨, 특성, 장비, 스킬, 동료, 다이아는 그대로예요.</small></p>',
         foot: '<button class="btn gray" data-act="close">조금 더 갈래요</button><button class="btn gold" data-act="rebirthYes">재소환!</button>' });
     },
@@ -2254,9 +2254,9 @@
       if (!gain) return fail('지금은 재소환할 수 없어요');
       B.init(); UI.closeModal(true); UI.dirty = true; renderNav(); UI.advT = Date.now(); UI.stuckTold = false;
       sfx('rebirth'); B.levelFx(); B.confetti(70);
-      UI.banner('재소환', 'gold', '여신의 축복 +' + U.comma(gain));
-      G.addLetter({ kind: 'chapter', title: s.rb.n + '번째 재소환', body: '여신님, 또 불러 주셨네요!\n지난번엔 ' + D.stageLabel(best) + '까지 갔었죠.\n이번엔 축복이 ' + U.comma(s.rb.pts) + '개나 있으니까, 훨씬 빨리 갈게요.', sign: '— ' + s.heroName + ' 올림', meta: '여신의 축복 +' + U.comma(gain) });
-      setTimeout(() => G.emit('say', 'hero', U.pick(['다시 처음부터! 근데 몸이 가벼워요!', '축복 받았다! 이번엔 더 멀리!', '여신님이 또 불러 주셨어!'])), 700);
+      UI.banner('재소환', 'gold', '여신의 증표 +' + U.comma(gain));
+      G.addLetter({ kind: 'chapter', title: s.rb.n + '번째 재소환', body: '여신님, 또 불러 주셨네요!\n지난번엔 ' + D.stageLabel(best) + '까지 갔었죠.\n이번엔 증표가 ' + U.comma(s.rb.pts) + '개나 있으니까, 훨씬 빨리 갈게요.', sign: '— ' + s.heroName + ' 올림', meta: '여신의 증표 +' + U.comma(gain) });
+      setTimeout(() => G.emit('say', 'hero', U.pick(['다시 처음부터! 근데 몸이 가벼워요!', '증표 받았다! 이번엔 더 멀리!', '여신님이 또 불러 주셨어!'])), 700);
       G.save();
     },
     close() { UI.closeModal(); },

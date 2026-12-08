@@ -98,14 +98,14 @@ function bot() {
   }
   aowned = aowned.slice(0, aopen);
   if (aowned.join() !== S.allies.slots.filter(Boolean).join()) { S.allies.slots = [null, null, null]; aowned.forEach((k) => A.allyDeploy(k)); B.syncAllies(); }
-  // 재소환: 받을 축복이 가진 축복의 절반 이상이면 (REBIRTH=1 일 때만)
+  // 재소환: 받을 증표가 가진 증표의 절반 이상이면 (REBIRTH=1 일 때만)
   if (process.env.REBIRTH && B.mode === 'stage' && G.rebirthOpen()) {
     const g = G.rebirthGain();
     // 기본은 게임이 추천하는 시점을 그대로 따른다: '추천'이거나, '괜찮음'인데 최고 기록이 10분째 그대로일 때. RB=0.5 처럼 주면 그 비율로 고정
     if (S.rb.best !== botBest) { botBest = S.rb.best; botAdv = t; }
     const hint = G.rebirthHint().k;
     const go = process.env.RB ? g >= Math.max(5, S.rb.pts * +process.env.RB) : hint === 'good' || (hint === 'ok' && t - botAdv >= D.REBIRTH_HINT.stuck);
-    if (g > 0 && go && A.rebirth()) { B.init(); console.log(`  재소환 ${S.rb.n}회 @${(t / 60).toFixed(0)}분, 축복 ${S.rb.pts}`); return; }
+    if (g > 0 && go && A.rebirth()) { B.init(); console.log(`  재소환 ${S.rb.n}회 @${(t / 60).toFixed(0)}분, 증표 ${S.rb.pts}`); return; }
   }
   // 승급 시련: 레벨이 되면 도전, 실패하면 전투력이 25% 오른 뒤 다시
   if (B.mode === 'stage' && B.hero.state !== 'dead' && G.rankReady() && G.C.power > (S._rankFail || 0) * 1.25) {
@@ -140,7 +140,7 @@ while (t < HOURS * 3600) {
   if (dec > 0 && reach[dec] === undefined) {
     reach[dec] = t; reachLv[dec] = S.lv;
     // DIAG=1: 170 이후 10스테이지마다 무엇이 얼마나 쌓였는지 한 줄로 남긴다
-    if (process.env.DIAG && dec >= 170) console.log(`  [${dec}] ${(t / 3600).toFixed(1)}h Lv.${S.lv} 칭호 ${S.rank} 재소환 ${S.rb.n}회 축복 ${S.rb.pts} | 장비 ${S.gear.weapon.eq}/${S.gear.armor.eq}/${S.gear.acc.eq} | 소환 ${S.summon.gear}/${S.summon.skill}/${S.summon.ally} | 동료 ${S.allies.slots.filter(Boolean).map((k) => k + '★' + ((S.allies.star || {})[k] || 0)).join(',')} | 스킬 ${S.skills.slots.filter(Boolean).join(',')} | 실패 ${stat.failTime}/${stat.failDead} 후퇴 ${stat.retreat} | 다이아 ${S.gem}`);
+    if (process.env.DIAG && dec >= 170) console.log(`  [${dec}] ${(t / 3600).toFixed(1)}h Lv.${S.lv} 칭호 ${S.rank} 재소환 ${S.rb.n}회 증표 ${S.rb.pts} | 장비 ${S.gear.weapon.eq}/${S.gear.armor.eq}/${S.gear.acc.eq} | 소환 ${S.summon.gear}/${S.summon.skill}/${S.summon.ally} | 동료 ${S.allies.slots.filter(Boolean).map((k) => k + '★' + ((S.allies.star || {})[k] || 0)).join(',')} | 스킬 ${S.skills.slots.filter(Boolean).join(',')} | 실패 ${stat.failTime}/${stat.failDead} 후퇴 ${stat.retreat} | 다이아 ${S.gem}`);
   }
   if (Math.floor(t / 86400) > day) { day++; S.daily.date = 'x'; G.dailyTick(); }
   if (mi < marks.length && t >= marks[mi]) {

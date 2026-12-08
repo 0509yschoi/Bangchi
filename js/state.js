@@ -33,7 +33,7 @@
       dex: {}, dexGot: {}, dexTier: {},                                       // 몬스터 도감: 종류별 처치 수
       story: {},                                     // 본 챕터 스토리      // 각인: 칸마다 [{k, g}, {k, g}]                    // 유물 레벨, 모은 조각
       rec: { power: 0, combo: 0, hit: 0, gold: 0, climb: 0 },  // 최고 기록, 누적 골드
-      runs: [], runStart: Date.now(),                // 지난 원정(재소환 회차) 기록  // 기사 외형            // 자동 강화, 자동 합성/장착       // 우편함, 받은 우편 id, 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음), 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수, 마지막으로 찍은 날                // 재소환 횟수, 여신의 축복, 이번 원정 최고 스테이지
+      runs: [], runStart: Date.now(),                // 지난 원정(재소환 회차) 기록  // 기사 외형            // 자동 강화, 자동 합성/장착       // 우편함, 받은 우편 id, 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음), 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수, 마지막으로 찍은 날                // 재소환 횟수, 여신의 증표, 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
       skills: { lv: {}, n: {}, slots: [null, null, null, null], auto: true, preset: 0, presets: [null, null, null] },
       allies: { lv: {}, n: {}, slots: [null, null, null] },
@@ -179,7 +179,7 @@
   /** 보상형 광고 자리: 실제 광고가 붙으면 여기서 광고를 띄우고, 끝까지 본 뒤에 done을 부른다. 지금은 바로 넘어간다 */
   G.showAd = (done) => { done(); };
   G.owns = (k) => { const v = G.S.iap && G.S.iap[k]; return !!v && (!D.IAP[k] || !D.IAP[k].timed || v > Date.now()); };
-  /** 여신의 축복 남은 날 */
+  /** 매일 다이아 선물(월정액) 남은 날 */
   G.monthLeft = () => { const v = G.S.iap && G.S.iap.month; return v && v > Date.now() ? Math.ceil((v - Date.now()) / 86400000) : 0; };
   // ---- 원정 패스
   G.passS = () => (G.S.pass = G.S.pass || { f: {}, p: {} });
