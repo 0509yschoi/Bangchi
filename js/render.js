@@ -61,8 +61,10 @@
     A = globalThis.ATLAS.f;
     let left = 2;
     const ok = () => { if (--left === 0) { R.ready = true; R.resize(); done && done(); } };
-    img = new Image(); img.onload = ok; img.onerror = ok; img.src = 'assets/atlas.png';
-    imgW = new Image(); imgW.onload = ok; imgW.onerror = ok; imgW.src = 'assets/atlas_white.png';
+    // 그림 주소 뒤의 표시는 index.html이 알려 준다 (그림이 바뀌면 표시도 바뀌어, 옛 그림이 브라우저에 남아 있어도 새로 받는다)
+    const av = (k) => { const v = (globalThis.ASSET_V || {})[k]; return v ? '?v=' + v : ''; };
+    img = new Image(); img.onload = ok; img.onerror = ok; img.src = 'assets/atlas.png' + av('atlas');
+    imgW = new Image(); imgW.onload = ok; imgW.onerror = ok; imgW.src = 'assets/atlas_white.png' + av('atlas_white');
     for (let i = 0; i < 26; i++) motes.push({ x: Math.random() * 200, y: -30 + Math.random() * (WORLD_BOT + 30), s: Math.random(), p: Math.random() * 6.28 });
     window.addEventListener('resize', R.resize);
   };

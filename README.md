@@ -106,6 +106,7 @@ js/sfxdata.js         효과음 데이터 (자동 생성)
 assets/               아틀라스 이미지, 배경음, 글꼴, 앱 아이콘
 tools/build_assets.py 원본 CC0 에셋 → 게임용 에셋 가공 스크립트
 tools/import_art.py   밖에서 그려 온 그림을 게임용 도트 그림으로 바꿔 넣는 스크립트
+tools/bump_version.py 버전 번호와 파일 주소 표시를 한 번에 맞추는 스크립트 (올리기 전에 실행)
 art/                  그림 맡기는 방법(README.md), 참고 그림, 받아 온 원본(src/)과 변환된 그림(sprites/)
 tools/sim.js          밸런스 확인용 헤드리스 시뮬레이터
 ```
@@ -118,6 +119,16 @@ tools/sim.js          밸런스 확인용 헤드리스 시뮬레이터
 ```bash
 node tools/sim.js 24          # 24시간 플레이 시뮬레이션
 SIM='{"BAL":{"hpG":1.28}}' node tools/sim.js 24   # 값을 임시로 바꿔서 비교
+```
+
+**버전 올리기**: 올리기(커밋) 전에 아래를 돌립니다. 버전 번호(`sw.js`, `js/data.js`)와 파일 주소 뒤의 표시(`index.html`, `sw.js`)를 한 번에 맞춥니다.
+표시는 파일 내용에서 뽑으므로 내용이 바뀐 파일만 새로 받고, 옛 파일이 브라우저에 남아 새 파일과 섞이지 않습니다.
+켜 둔 게임은 서버의 `sw.js`에 적힌 번호를 가끔 읽어, 더 높으면 설정에 새로 고침 버튼을 보여 줍니다.
+
+```bash
+python3 tools/bump_version.py 144 name   # 144로 올리고 주소 표시 다시 쓰기
+python3 tools/bump_version.py --fix      # 번호는 그대로, 주소 표시만 다시 쓰기 (그림을 다시 만든 뒤)
+python3 tools/bump_version.py            # 맞는지 확인만
 ```
 
 **에셋 다시 만들기** — 원본 에셋 폴더를 받아 둔 뒤 실행합니다(Pillow, ffmpeg 필요).

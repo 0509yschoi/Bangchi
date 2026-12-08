@@ -32,7 +32,7 @@
   function applyWake() {
     if (!('wakeLock' in navigator)) return;
     if (wake && wake.released) wake = null;
-    const want = running && !document.hidden && G.S.opt.awake !== false;
+    const want = running && !document.hidden && (G.S.opt.awake !== false || !!UI.sleepKeep);   // 직접 시작한 절전은 설정이 꺼져 있어도 화면을 붙든다
     if (!want) { if (wake) { const w = wake; wake = null; w.release().catch(() => {}); } return; }
     if (wake || wakeBusy) return;
     wakeBusy = true;
@@ -63,36 +63,88 @@
     if (UI.sheetUp) UI.sheetUp();
   }
 
+  /** 게임 한 박자: 전투 계산, 1초마다 하는 일, 저장, 화면 글자 갱신. 평소에는 화면 주기마다, 절전 중에는 0.5초마다 부른다 */
+  function tick(dt) {
+    let left = dt * G.speedNow();
+    while (left > 0.0001) {
+      const step = Math.min(left, 1 / 30);
+      B.update(step);
+      left -= step;
+    }
+    secT += dt; saveT += dt;
+    if (secT >= 1) {
+      secT = 0;
+      // 버프 만료 반영, 날짜 변경 확인
+      const a = G.buffOn('atk'), g = G.buffOn('gold');
+      if (a !== frame.a || g !== frame.g) { frame.a = a; frame.g = g; G.calc(); }
+      if (G.dailyTick()) UI.dirty = true;
+      // 자동 강화, 자동 합성/장착 (1초마다)
+      const au = G.S.auto;
+      if (au.up && G.unlocked(D.AUTO_UNLOCK.up) && A.autoUpgrade()) { if (UI.tab === 'grow') UI.dirty = true; }
+      if (au.gear && G.unlocked(D.AUTO_UNLOCK.gear) && A.autoGear()) { if (UI.tab === 'gear') UI.dirty = true; }
+      if (live && performance.now() - verT > 3600000) G.checkVersion();      // 켜 둔 채로도 한 시간에 한 번
+    }
+    if (saveT >= 10) { saveT = 0; G.save(); }
+    UI.update(dt);
+  }
+
+  // ------------------------------------------------------------ 새 버전 확인
+  // 켜 둔 채 오래 두는 게임이라, 새 버전이 올라와도 새로 고치기 전에는 옛 버전이 계속 돈다.
+  // sw.js의 캐시 이름에 적힌 숫자를 가끔 읽어 보고, 지금보다 높으면 설정에서 알려 준다 (저절로 새로 고치지는 않는다).
+  // 한 번 새로 고쳤는데도 그대로인 버전은 다시 알리지 않는다 (올리는 쪽 실수로 숫자가 어긋났을 때 계속 뜨지 않게).
+  const live = D.LIVE;
+  const VER_KEY = 'bangchi_ver_tried';
+  let verT = 0;
+  G.checkVersion = function (force) {
+    if (!force && (!live || (verT && performance.now() - verT < 15 * 60000))) return Promise.resolve(0);
+    verT = performance.now();
+    return fetch('sw.js', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((t) => {
+      const m = /bangchi-v(\d+)/.exec(t), n = m ? +m[1] : 0;
+      let tried = 0;
+      try { tried = +localStorage.getItem(VER_KEY) || 0; } catch (e) { /* ignore */ }
+      if (n > D.VERSION && n !== tried) UI.setNewVer(n);
+      return n;
+    }).catch(() => 0);
+  };
+  /** 새 버전 받기: 저장하고 새로 고친다 */
+  G.reloadNew = function () {
+    try { localStorage.setItem(VER_KEY, String(UI.newVer || 0)); } catch (e) { /* ignore */ }
+    G.save();
+    location.reload();
+  };
+
+  let looping = false, napT = 0;
   function frame(now) {
+    if (napT) { looping = false; return; }   // 절전 중에는 화면 주기에 맞춰 돌지 않는다
     requestAnimationFrame(frame);
     let dt = (now - last) / 1000;
     last = now;
     if (!(dt > 0)) return;
     if (dt > 0.1) dt = 0.1;
-    if (running) {
-      let left = dt * G.speedNow();
-      while (left > 0.0001) {
-        const step = Math.min(left, 1 / 30);
-        B.update(step);
-        left -= step;
-      }
-      secT += dt; saveT += dt;
-      if (secT >= 1) {
-        secT = 0;
-        // 버프 만료 반영, 날짜 변경 확인
-        const a = G.buffOn('atk'), g = G.buffOn('gold');
-        if (a !== frame.a || g !== frame.g) { frame.a = a; frame.g = g; G.calc(); }
-        if (G.dailyTick()) UI.dirty = true;
-        // 자동 강화, 자동 합성/장착 (1초마다)
-        const au = G.S.auto;
-        if (au.up && G.unlocked(D.AUTO_UNLOCK.up) && A.autoUpgrade()) { if (UI.tab === 'grow') UI.dirty = true; }
-        if (au.gear && G.unlocked(D.AUTO_UNLOCK.gear) && A.autoGear()) { if (UI.tab === 'gear') UI.dirty = true; }
-      }
-      if (saveT >= 10) { saveT = 0; G.save(); }
-      UI.update(dt);
-    } else if (B.hero) B.attract(dt);      // 타이틀: 용사들이 걷는 모습만 보여 준다
+    if (running) tick(dt);
+    else if (B.hero) B.attract(dt);      // 타이틀: 용사들이 걷는 모습만 보여 준다
     R.draw(dt);
   }
+
+  // 절전: 그리지 않고 계산만 0.5초에 한 번 몰아서 한다. 그사이에는 화면도 기기도 쉰다.
+  // 페이지가 가려진 동안은 세지 않는다 (그 시간은 돌아왔을 때 방치 보상으로 준다).
+  function napTick() {
+    const now = performance.now(), dt = (now - last) / 1000;
+    last = now;
+    if (document.hidden || !running || !(dt > 0)) return;
+    tick(Math.min(dt, 1));
+    UI.sleepTick();
+  }
+  G.nap = function (on) {
+    if (!!on === !!napT) return;
+    last = performance.now();
+    if (on) napT = setInterval(napTick, 500);
+    else {
+      clearInterval(napT); napT = 0;
+      if (!looping) { looping = true; requestAnimationFrame(frame); }
+    }
+    applyWake();
+  };
 
   function grantOffline(sec) {
     if (sec < 60) return;
@@ -146,6 +198,7 @@
     B.endAttract();
     running = true;
     applyWake();
+    setTimeout(() => G.checkVersion(), 8000);
     G.S.seenTitle = true;
     if (pendingOffline >= 60) { grantOffline(pendingOffline); pendingOffline = 0; } else if (!G.S.introSeen) UI.showIntro(); else if (!G.S.named) UI.openNaming(true);
   }
@@ -216,22 +269,23 @@
       } else {
         const away = hiddenAt ? (Date.now() - hiddenAt) / 1000 : 0;
         hiddenAt = 0;
+        UI.sleep(false);                     // 다른 앱에서 돌아오면 절전도 끝낸다
         UI.markInput(true);
         last = performance.now();
         applyWake();
-        if (running) {
-          G.Audio.resume();
-          if (away >= 60 && !UI.modalKey && B.mode === 'stage') grantOffline(away);
-        }
+        G.Audio.resume();
+        if (running && away >= 60 && !UI.modalKey && B.mode === 'stage') grantOffline(away);
+        if (running) G.checkVersion();
       }
     });
     window.addEventListener('pagehide', () => G.save());
     window.addEventListener('beforeunload', () => G.save());
 
     last = performance.now();
+    looping = true;
     requestAnimationFrame(frame);
 
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/claude|localhost|127\.0\.0\.1/.test(location.hostname)) {
+    if ('serviceWorker' in navigator && live) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
   }

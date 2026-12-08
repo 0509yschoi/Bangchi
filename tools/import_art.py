@@ -627,7 +627,10 @@ def main():
     if made and not a.no_apply:
         print('그림 묶음에 넣는 중')
         if apply_sprites(made):
-            print('끝. sw.js 의 CACHE 이름을 올리는 것을 잊지 마세요')
+            # 그림이 바뀌었으니 그림 주소 뒤의 표시도 다시 쓴다 (옛 그림이 브라우저에 남아 섞이지 않게)
+            import subprocess
+            subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bump_version.py'), '--fix'])
+            print('끝. 올릴 때는 python3 tools/bump_version.py <다음 번호> <이름> 으로 버전을 올려 주세요')
         else:
             print('  바뀐 그림이 없어요')
     elif not (rows or a.ref):

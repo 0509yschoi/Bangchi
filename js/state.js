@@ -210,6 +210,8 @@
   };
   /** 수다 빈도 0~3 (없으면 보통) */
   G.chatLevel = () => { const c = G.S.opt.chat; return c === undefined ? 2 : c; };
+  /** 만지지 않으면 절전으로 넘어가기까지의 분 (0이면 끔, 없으면 15분) */
+  G.sleepMin = () => { const m = G.S.opt.sleepMin; return m === undefined ? 15 : m; };
   /** 오늘의 당번: 데리고 있는 대원 중에서 날짜(내 기기 기준)에 따라 돌아가며 정한다. 아무도 없으면 null */
   G.duty = function () {
     const own = D.ALLY_ORDER.filter((k) => G.S.allies.lv[k] > 0);

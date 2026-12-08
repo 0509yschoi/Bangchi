@@ -19,6 +19,7 @@
   };
   const BGM_BASE = 0.32;                // 모든 곡이 같은 크기(-20 LUFS)라 하나의 값으로 충분
   let bgm = null, bgmKey = null, wantKey = null, fadeTimer = 0, duckK = 1, duckTimer = 0;
+  let held = false;                     // 절전이나 화면 숨김으로 멈춘 동안에는 효과음도 새 곡도 틀지 않는다
 
   const sfxVol = () => (G.S && G.S.opt.sfxVol !== undefined ? G.S.opt.sfxVol : 0.8);
   const bgmVol = () => (G.S && G.S.opt.bgmVol !== undefined ? G.S.opt.bgmVol : 0.7);
@@ -57,7 +58,7 @@
   };
 
   Au.play = function (name, vol) {
-    if (!ctx || !G.S || !G.S.opt.sfx) return;
+    if (!ctx || held || !G.S || !G.S.opt.sfx) return;
     const b = buffers[name];
     if (!b) return;
     const now = ctx.currentTime, gap = MIN_GAP[name] || 0.03;
@@ -89,6 +90,7 @@
     }, 30);
   }
   function start(key) {
+    if (held) { bgm = null; bgmKey = null; return; }   // 멈춘 동안 곡이 바뀌면 다시 켤 때 새로 튼다
     const el = new Audio();
     const ogg = el.canPlayType && el.canPlayType('audio/ogg; codecs="vorbis"');
     el.src = 'assets/audio/' + key + (ogg ? '.ogg' : '.mp3');
@@ -100,7 +102,7 @@
   }
   Au.music = function (key) {
     wantKey = key;
-    if (!unlocked) return;
+    if (!unlocked || held) return;
     const on = G.S && G.S.opt.bgm && bgmVol() > 0;
     if (!on || !key) { if (bgm) { const el = bgm; fadeTo(el, 0, 0.3, () => el.pause()); } return; }
     if (bgmKey === key && bgm) {
@@ -123,8 +125,8 @@
   /** 챕터 분위기에 맞는 곡: 노을, 달밤 챕터는 차분한 곡 */
   Au.fieldMusic = function (theme) { return theme === 5 || theme === 6 || theme === 8 || theme === 10 ? 'bgm_night' : 'bgm_main'; };
   Au.refresh = function () { if (bgm && G.S.opt.bgm) bgm.volume = target(); Au.music(wantKey); };
-  Au.pause = function () { if (bgm) bgm.pause(); if (ctx && ctx.state === 'running' && ctx.suspend) ctx.suspend(); };
-  Au.resume = function () { if (ctx && ctx.state === 'suspended') ctx.resume(); Au.music(wantKey); };
+  Au.pause = function () { held = true; if (bgm) bgm.pause(); if (ctx && ctx.state === 'running' && ctx.suspend) ctx.suspend(); };
+  Au.resume = function () { held = false; if (ctx && ctx.state === 'suspended') ctx.resume(); Au.music(wantKey); };
 
   G.on('sfx', (name) => Au.play(name));
 })(globalThis.G = globalThis.G || {});

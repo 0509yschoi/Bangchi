@@ -8,6 +8,9 @@
   const sfx = (n) => G.Audio.play(n);
 
   // ------------------------------------------------------------ 스프라이트 HTML
+  // 스프라이트 그림을 캔버스(render.js)와 같은 주소로 받는다: index.html이 알려 준 표시를 붙여 style.css의 주소를 덮어쓴다
+  { const v = (globalThis.ASSET_V || {}).atlas;
+    if (v) { const st = document.createElement('style'); st.textContent = '.spr{background-image:url("assets/atlas.png?v=' + v + '")}'; document.head.appendChild(st); } }
   function sprStyle(f, sc) {
     const AT = globalThis.ATLAS;
     return 'width:' + (f[2] * sc) + 'px;height:' + (f[3] * sc) + 'px;background-position:-' + (f[0] * sc) + 'px -' + (f[1] * sc) + 'px;background-size:' + (AT.w * sc) + 'px ' + (AT.h * sc) + 'px';
@@ -490,6 +493,8 @@
   }
   /** ci: 챕터 번호(0~7) 또는 'end'. replay면 이미 본 것도 다시 */
   function playStory(ci, replay) {
+    // 절전 중에 나올 이야기는 깨어난 뒤에 들려준다. 엔딩 같은 큰 장면이 챕터 이야기에 밀리지 않게 한다
+    if (UI.sleeping) { if (!storyLater || typeof ci === 'string' || typeof storyLater[0] === 'number') storyLater = [ci, replay]; return; }
     const lines = ci === 'end' ? D.ENDING : ci === 'end2' ? D.ENDING2 : ci === 'lost' ? D.LOST_END : ci === 'lost2' ? D.LOST_END2 : ci === 'star' ? D.STAR_OPEN : ci === 'thanks' ? D.IAP_THANKS : D.STORY[ci];
     if (!lines || (!replay && (UI.modalKey || B.mode !== 'stage'))) return;
     S().story[ci] = 1;
@@ -1318,16 +1323,19 @@
       const o = S().opt;
       const sw = (k, label) => '<div class="setrow">' + label + '<button class="switch' + (o[k] ? ' on' : '') + '" data-act="opt" data-arg="' + k + '"></button></div>';
       const vol = (k, sk, label) => '<div class="setrow vol"><span class="vlabel">' + label + '</span><input type="range" min="0" max="100" step="5" value="' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '" data-vol="' + k + '"' + (o[sk] ? '' : ' disabled') + '><span class="vnum">' + Math.round((o[k] === undefined ? 0.8 : o[k]) * 100) + '</span><button class="switch' + (o[sk] ? ' on' : '') + '" data-act="opt" data-arg="' + sk + '"></button></div>';
-      return '<div class="setrow">도움말<button class="btn gray sm" data-act="features">보기</button></div>' +
+      return (UI.newVer ? '<div class="setrow newver">새 버전이 있어요<button class="btn gold sm" data-act="reloadNew">새로 고침</button></div>' : '') +
+        '<div class="setrow">도움말<button class="btn gray sm" data-act="features">보기</button></div>' +
         (Object.keys(S().noteOff || {}).length ? '<div class="setrow">닫은 탭 도움말<button class="btn gray sm" data-act="noteShow">다시 보기</button></div>' : '') +
         '<div class="setrow">기사 이름: ' + esc(S().heroName) + '<button class="btn gray sm" data-act="rename">바꾸기</button></div>' +
         '<div class="setrow">홈 화면에 추가<button class="btn gray sm" data-act="install">방법</button></div>' +
         vol('sfxVol', 'sfx', '효과음') + vol('bgmVol', 'bgm', '배경 음악') + sw('shake', '화면 흔들림') + (G.wakeOk() ? sw('awake', '화면 켜 두기') : '') +
+        '<div class="setrow">절전 모드<button class="btn gray sm" data-act="sleepOn">시작</button></div>' +
+        '<div class="setrow">자동 절전<div class="chips">' + [5, 15, 30, 0].map((n) => '<button class="chip' + (G.sleepMin() === n ? ' on' : '') + '" data-act="sleepOpt" data-arg="' + n + '">' + (n ? n + '분' : '끄기') + '</button>').join('') + '</div></div>' +
         '<div class="setrow">대원 수다<div class="chips">' + [3, 2, 1, 0].map((n) => '<button class="chip' + (G.chatLevel() === n ? ' on' : '') + '" data-act="chatOpt" data-arg="' + n + '">' + D.CHAT[n].name + '</button>').join('') + '</div></div>' + sw('guide', '초보 안내') +
         '<div class="setrow" style="border:0;padding-bottom:4px">세이브 데이터</div>' +
         '<textarea class="save" id="save-text" placeholder="세이브 코드" spellcheck="false"></textarea>' +
         '<div class="btnrow"><button class="btn gray" data-act="export">내보내기</button><button class="btn gray" data-act="import">불러오기</button><button class="btn red" data-act="reset">초기화</button></div>' +
-        '<p class="credits"><b>크레딧</b><br>캐릭터와 던전: 0x72 DungeonTileset II, 아이콘과 이펙트: Dungeon Crawl Stone Soup tiles, 효과음과 음악: Kenney (모두 CC0), 글꼴: Pretendard, Galmuri (SIL OFL)</p>';
+        '<p class="credits"><b>크레딧</b><br>캐릭터와 던전: 0x72 DungeonTileset II, 아이콘과 이펙트: Dungeon Crawl Stone Soup tiles, 효과음과 음악: Kenney (모두 CC0), 글꼴: Pretendard, Galmuri (SIL OFL)</p><p class="credits ver">버전 ' + D.VERSION + '</p>';
     };
     UI.modal({ key: 'settings', title: '설정', body: render(), render: () => { const t = $('save-text'), v = t ? t.value : ''; $('mbody').innerHTML = render(); if ($('save-text')) $('save-text').value = v; } });
   }
@@ -1830,12 +1838,15 @@
     tSlow += dt; tAff += dt;
     updateGuide(dt);
     // 오늘 처음 들어오면 (편지, 이름 짓기가 끝난 뒤) 출석부를 한 번 펼친다
-    if (!UI.attendShown && G.attendCan() && !UI.modalKey && s.introSeen && s.named && B.mode === 'stage') {
+    if (!UI.attendShown && G.attendCan() && !UI.modalKey && !UI.sleeping && !lateStory() && s.introSeen && s.named && B.mode === 'stage') {
       UI.attendT = (UI.attendT || 0) + dt;
       if (UI.attendT > 1.5) { UI.attendShown = true; openAttend(); }
     } else UI.attendT = 0;
     checkAfk();
-    if (tAff > 0.25) { tAff = 0; refreshAfford(); }
+    // 오래 만지지 않으면 절전으로 넘어간다 (보스전, 던전, 이야기는 끝난 뒤에)
+    { const m = G.sleepMin();
+      if (m && !UI.sleeping && B.mode === 'stage' && performance.now() - UI.lastInput >= m * 60000 && !$('story').classList.contains('on')) UI.sleep(true); }
+    if (tAff > 0.25 && !UI.sleeping) { tAff = 0; refreshAfford(); }
     lostTick(dt);
     // 접속하고 조금 지나면 오늘의 당번이 한마디 (출전 중일 때만, 접속마다 한 번)
     if (!UI.dutySaid && B.mode === 'stage' && s.named && !UI.modalKey && G.chatLevel() > 0) {
@@ -1853,22 +1864,22 @@
         if (cache['bt' + k] !== t + left + inf) { cache['bt' + k] = t + left + inf; el.querySelector('em').textContent = t; const d = el.querySelector('.dot'); d.classList.toggle('on', !on && left > 0); d.classList.add('num'); d.textContent = left; el.classList.toggle('spent', !on && !left); }
       });
       // 브라우저 상단 바 색을 지금 장면의 하늘색에 맞춘다
-      const sky = G.R.skyTop();
+      const sky = UI.sleeping ? '#000000' : G.R.skyTop();
       if (cache.sky !== sky) { cache.sky = sky; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', sky); }
       if (G.mailTick()) { const mb = $('btn-mail'); mb.classList.remove('ring'); void mb.offsetWidth; mb.classList.add('ring'); sfx('page'); }
       if (s.auto.rb && G.unlocked(D.AUTO_UNLOCK.rb) && rebirthReady() && B.mode === 'stage' && !UI.modalKey && B.hero.state !== 'dead' && !$('story').classList.contains('on')) { UI.toast('자동 재소환', 'good'); ACT.rebirthYes(); }
-      else if (!UI.stuckTold && G.rebirthHint().k === 'ok' && stuck()) { UI.stuckTold = true; UI.toast('지금 재소환하면 증표 +' + U.comma(G.rebirthGain()) + ' (성장 › 재소환)', 'good'); UI.dirty = true; }
+      else if (!UI.stuckTold && !UI.sleeping && G.rebirthHint().k === 'ok' && stuck()) { UI.stuckTold = true; UI.toast('지금 재소환하면 증표 +' + U.comma(G.rebirthGain()) + ' (성장 › 재소환)', 'good'); UI.dirty = true; }
       const ev = G.event();
       { const nx = nextUnlock(), key = nx ? nx.join() : '';
         if (cache.nx !== key) { cache.nx = key; $('nextchip').style.display = nx ? '' : 'none'; if (nx) { $('t-next').textContent = nx[1]; $('t-nextat').textContent = D.stageLabel(nx[0]); } } }
       if (cache.ev !== ev.name) { cache.ev = ev.name; $('t-event').textContent = ev.name + ': ' + ev.desc.split(', ')[0]; $('evchip').classList.toggle('weekend', !!ev.weekend); $('evchip').classList.add('mini'); $('btn-event').style.display = ''; G.calc(); }
       // 오늘의 이벤트: 하루 한 번, 처음 들어왔을 때 창으로 알려 준다
-      if (S().evSeen !== U.today() && S().named && S().maxStage > 5 && !UI.modalKey && B.mode === 'stage' && !$('story').classList.contains('on') && (UI.evWait = (UI.evWait || 0) + 1) > 4) { S().evSeen = U.today(); openEvent(true); }
+      if (S().evSeen !== U.today() && S().named && S().maxStage > 5 && !UI.modalKey && !UI.sleeping && !lateStory() && B.mode === 'stage' && !$('story').classList.contains('on') && (UI.evWait = (UI.evWait || 0) + 1) > 4) { S().evSeen = U.today(); openEvent(true); }
       if (navSig !== navSignature()) renderNav(); else updateDots();
       // MAX 단위 강화는 골드가 쌓일수록 살 수 있는 수가 달라지므로 주기적으로 다시 그린다
       if (UI.tab === 'grow' && UI.sub.grow === 'up' && s.opt.mult === 'max' && !hold) UI.dirty = true;
     }
-    if (UI.dirty) renderPanel();
+    if (UI.dirty && !UI.sleeping) renderPanel();   // 절전 중에 바뀐 것은 깨어날 때 한 번에 그린다
   };
 
   // ------------------------------------------------------------ 행동
@@ -2104,6 +2115,10 @@
     looks() { openLooks(); },
     lookClaim() { const g = A.lookClaim(); if (!g) return nope(); sfx('reward'); bump('cur-gem'); UI.dirty = true; openLooks(); rewardPop('외형 모음 보상', { gem: g }, '공격력과 체력 +' + U.pct(D.LOOK_PER)); },
     chatOpt(n) { S().opt.chat = +n; sfx('click'); refreshModal(); },
+    sleepOpt(n) { S().opt.sleepMin = +n; sfx('click'); refreshModal(); },
+    reloadNew() { sfx('click'); G.reloadNew(); },
+    sleepOn() { sfx('click'); UI.closeModal(true); UI.sleep(true, true); },
+    wake() { if (nap && Date.now() - nap.t0 > 500) UI.sleep(false); },
     opt(k) { const o = S().opt; o[k] = !o[k]; sfx('click'); if (k === 'bgm') G.Audio.refresh(); if (k === 'awake') G.applyWake(); refreshModal(); },
     export() {
       const t = $('save-text'); t.value = G.exportSave(); t.select();
@@ -2388,6 +2403,80 @@
     guideKey = key;
   }
 
+  // ------------------------------------------------------------ 새 버전 알림
+  // 조르지 않는다: 설정 버튼에 점 하나, 설정 맨 위에 줄 하나. 확인은 main.js의 G.checkVersion이 한다
+  UI.newVer = 0;
+  UI.setNewVer = function (n) {
+    if (UI.newVer === n) return;
+    UI.newVer = n;
+    const b = document.querySelector('.menubtn'); if (b) b.classList.toggle('new', !!n);
+    if (UI.modalKey === 'settings') refreshModal();
+  };
+
+  // ------------------------------------------------------------ 절전 모드
+  // 화면을 어둡게 덮고 그리기와 소리를 멈춘다. 전투와 보상은 그대로 이어진다.
+  // 화면을 누르거나 다른 앱에서 돌아오면 깬다. 계산 주기는 main.js의 G.nap이 맡는다.
+  let nap = null, storyLater = null;
+  /** 절전 중에 미뤄 둔 이야기가 아직 남았거나 나오는 중인지 */
+  const lateStory = () => !!storyLater || !!(story && story.late);
+  // 같은 자리에 오래 비치지 않게 1분마다 글 자리를 옮긴다. 남는 공간에 대한 비율 [가로, 세로]
+  const SLEEP_AT = [[0, 0], [-0.5, -0.8], [0.6, 0.6], [0.3, -0.4], [-0.7, 0.9], [0.8, -0.6], [-0.3, 0.3]];
+  UI.sleeping = false;
+  UI.sleepKeep = false;
+  /** on: 절전 시작과 끝. manual: 설정에서 직접 시작했는지 (그때는 화면 켜 두기 설정과 상관없이 화면을 붙든다) */
+  UI.sleep = function (on, manual) {
+    if (!!on === !!nap) return;
+    const app = $('app');
+    if (on) {
+      const s = S();
+      nap = { t0: Date.now(), kills: 0, gold: 0, k: s.cnt.kills, g: s.rec.gold, sig: '' };
+      UI.sleeping = true; UI.sleepKeep = !!manual;
+      B.fxOn = false;
+      G.Audio.pause();
+      $('sleep-box').innerHTML = '<div class="slart">' + spr(G.heroSkin() + '_idle_f0', 3) + '<span class="slz">' + spr('em_sleep', 2) + '</span></div><b>절전 모드</b><p id="sl-stage"></p>' +
+        '<div class="slnum"><span>처치<b id="sl-kills"></b></span><span>골드<b id="sl-gold"></b></span></div><p id="sl-time"></p><small>화면을 누르면 돌아와요</small>';
+      $('sleep').style.display = 'flex';
+      UI.sleepTick();
+      app.classList.add('sleeping');
+      G.nap(true);
+    } else {
+      const sec = (Date.now() - nap.t0) / 1000;
+      nap = null;
+      UI.sleeping = false; UI.sleepKeep = false;
+      app.classList.remove('sleeping');
+      $('sleep').style.display = 'none';
+      B.fxOn = true;
+      G.nap(false);
+      G.Audio.resume();
+      UI.dirty = true;
+      UI.lastInput = performance.now(); UI.afkStep = 0;
+      if (sec >= 60) B.react('back');
+      // 미뤄 둔 이야기를 먼저 들려준다. 출석부 같은 창은 이야기가 끝난 뒤에 뜬다 (lateStory)
+      if (storyLater) setTimeout(() => { if (UI.sleeping || !storyLater) return; const a = storyLater; storyLater = null; playStory(a[0], a[1]); if (story) story.late = true; }, 900);
+    }
+  };
+  /** 절전 화면의 숫자. 재소환으로 누적 수치가 되돌아가도 줄지 않게, 늘어난 만큼만 더한다 */
+  UI.sleepTick = function () {
+    if (!nap) return;
+    const s = S();
+    if (s.cnt.kills > nap.k) nap.kills += s.cnt.kills - nap.k;
+    if (s.rec.gold > nap.g) nap.gold += s.rec.gold - nap.g;
+    nap.k = s.cnt.kills; nap.g = s.rec.gold;
+    const min = Math.floor((Date.now() - nap.t0) / 60000);
+    const where = B.mode === 'dungeon' ? D.DUNGEONS[B.dg.type].name : D.stageLabel(s.stage) + ' ' + D.chapterOf(s.stage).name;
+    const box = $('sleep-box'), app = $('app');
+    const sig = where + '|' + nap.kills + '|' + U.fmt(nap.gold) + '|' + min + '|' + app.clientWidth + 'x' + app.clientHeight;
+    if (sig === nap.sig) return;
+    nap.sig = sig;
+    $('sl-stage').textContent = where;
+    $('sl-kills').textContent = U.comma(nap.kills);
+    $('sl-gold').textContent = U.fmt(nap.gold);
+    $('sl-time').textContent = min < 1 ? '방금 시작했어요' : (min >= 60 ? Math.floor(min / 60) + '시간 ' + (min % 60) + '분째' : min + '분째');
+    const at = SLEEP_AT[min % SLEEP_AT.length];
+    const rx = Math.max(0, Math.min(app.clientWidth * 0.12, (app.clientWidth - box.offsetWidth) / 2 - 8)), ry = Math.max(0, Math.min(app.clientHeight * 0.24, (app.clientHeight - box.offsetHeight) / 2 - 12));
+    box.style.transform = 'translate(' + Math.round(at[0] * rx) + 'px,' + Math.round(at[1] * ry) + 'px)';
+  };
+
   // ------------------------------------------------------------ 켜 둔 채 방치 감지
   // 입력이 없으면 1분, 3분, 10분, 이후 5분마다 용사들이 눈치를 챈다. 다시 만지면 반가워한다.
   const AFK_AT = [60, 180, 600];
@@ -2447,7 +2536,7 @@
       if (k === 'bgmVol') G.Audio.refresh();
     });
     app.addEventListener('change', (ev) => { const k = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-vol'); if (k === 'sfxVol') sfx('coin'); if (k) G.save(); });
-    window.addEventListener('keydown', (ev) => { UI.markInput(); if (ev.key === 'Enter' && ev.target && ev.target.id === 'name-input') { ev.preventDefault(); ACT.nameOk(); } });
+    window.addEventListener('keydown', (ev) => { UI.markInput(); if (UI.sleeping) ACT.wake(); if (ev.key === 'Enter' && ev.target && ev.target.id === 'name-input') { ev.preventDefault(); ACT.nameOk(); } });
     app.addEventListener('pointerdown', (ev) => {
       G.Audio.unlock();
       UI.markInput();
@@ -2623,6 +2712,11 @@
     renderNav();
     renderSkillbar();
     renderPanel();
+    // 화면 전체를 덮는 층 둘: 절전 화면과 가로 화면 안내. index.html과 따로 받아져도 어긋나지 않게 여기서 만들고,
+    // 꼭 필요한 모양은 직접 적어 둔다 (스타일 파일이 옛것이어도 절전 화면이 뜨고, 누르면 돌아온다)
+    const layer = (id, css, html) => { const el = document.createElement('div'); el.id = id; el.style.cssText = css; el.innerHTML = html; $('app').appendChild(el); return el; };
+    layer('sleep', 'position:absolute;inset:0;z-index:90;background:#000;display:none', '<div class="slbox" id="sleep-box"></div>').setAttribute('data-act', 'wake');
+    layer('rotate', 'display:none', '<i class="rtphone"></i><p>화면을 세로로 돌려 주세요</p>');
     bindInput();
     bindEvents();
   };

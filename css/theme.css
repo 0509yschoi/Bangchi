@@ -762,3 +762,35 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .cpbox > b { animation: none; }
 .cpbox .rewards { margin: 2px 0 0; max-width: 270px; }      /* 한 줄에 셋까지 */
 .cpbox > small { color: rgba(255, 240, 210, .6); }
+
+/* ---------- 절전 모드: 어두운 화면에 글 몇 줄만 남기고, 그 아래 화면은 그리지 않는다 ---------- */
+/* 자리와 켜고 끄기는 ui.js가 직접 적는다 (UI.init의 layer, UI.sleep) */
+#sleep { align-items: center; justify-content: center; cursor: pointer; }
+#app.sleeping #sleep { animation: slin .5s ease both; }
+@keyframes slin { from { opacity: 0; } }
+#app.sleeping #game, #app.sleeping #modal-root, #app.sleeping #toast-root, #app.sleeping #guide, #app.sleeping > .claimpop { visibility: hidden; transition: visibility 0s linear .5s; }
+#app.sleeping #game *, #app.sleeping #game *::before, #app.sleeping #game *::after { animation-play-state: paused !important; }
+#app.sleeping #rotate { display: none !important; }      /* 절전 중에는 눕혀 둬도 안내를 띄우지 않는다 */
+.slbox { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0 16px; color: #75674f; font: 700 13px/1.4 var(--font); text-align: center; transition: transform 1.6s ease; }
+.slbox > b { color: #a8946f; font-size: 16px; }
+.slbox p { margin: 0; }
+.slart { position: relative; margin-bottom: 6px; opacity: .6; }
+.slz { position: absolute; left: 100%; bottom: 62%; margin-left: -8px; }
+.slnum { display: flex; gap: 22px; margin: 6px 0 2px; }
+.slnum span { display: flex; flex-direction: column; font-size: 11px; }
+.slnum b { color: #b8a27a; font-size: 15px; }
+.slbox small { margin-top: 12px; font-size: 11px; color: #5c5142; }
+
+/* ---------- 가로 화면: 폰을 눕히면 세로로 돌려 달라고 알린다 (자판이 올라온 세로 화면, 태블릿, PC에는 뜨지 않는다) ---------- */
+#rotate { position: fixed; inset: 0; z-index: 95; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: var(--k); color: #e8d9b8; font: 800 15px var(--font); text-align: center; }
+#rotate p { margin: 0; }
+.rtphone { position: relative; width: 30px; height: 52px; border: 3px solid var(--edge-hi); border-radius: 6px; animation: rtturn 2.4s ease-in-out infinite; }
+.rtphone::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 8px; height: 2px; margin-left: -4px; background: var(--edge-hi); }
+@keyframes rtturn { 0%, 25% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0); } }
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 560px) and (pointer: coarse) { #rotate { display: flex !important; } }
+
+/* ---------- 새 버전 알림: 설정 버튼의 점, 설정 맨 위 한 줄, 맨 아래 버전 번호 ---------- */
+.menubtn { position: relative; }
+.menubtn.new::after { content: ''; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #ff4a48; border: 1px solid #ffafa0; box-shadow: 0 0 0 1px #391c20; }
+.setrow.newver { color: #ffe9a8; }
+.credits.ver { margin-top: 6px; text-align: right; }
