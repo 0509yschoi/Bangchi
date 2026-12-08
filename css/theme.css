@@ -746,3 +746,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media (max-width: 350px) { .dcard .dname .newtag { position: absolute; left: 4px; top: 4px; margin: 0; z-index: 1; } }
 /* 좁은 화면에서도 보상 칸이 한 줄에 셋 */
 @media (max-width: 350px) { .rw { width: 80px; } }
+
+/* 재소환 탭 제목: 이름, 증표 그림, 가진 수를 한 줄에 가운데로 */
+.rbtitle.tk { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.rbtitle.tk b { margin-left: 0; }
+/* 문장 안의 증표 그림 */
+.tki { display: inline-block; vertical-align: -2px; margin-right: 4px; }

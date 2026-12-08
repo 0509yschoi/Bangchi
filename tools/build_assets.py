@@ -759,7 +759,6 @@ MISC_ICONS = {
     'gold': 'item/gold/05',
     'gold_big': 'item/gold/23',
     'gem': 'item/misc/runes/rune_cocytus',
-    'stone': 'item/misc/runes/rune_demonic_5',
     'ticket_gold': 'item/misc/misc_deck_legendary',
     'ticket_stone': 'item/misc/misc_deck',
     'dg_gold': 'dngn/gateways/trove_portal',
@@ -1143,20 +1142,6 @@ def thin_outline(im, dark):
     return im.crop(im.getbbox())
 
 
-def mini(im, size):
-    """32px 아이콘의 축소판: 면적 평균으로 줄이고 반투명 가장자리를 정리한 뒤 외곽선을 두른다."""
-    im = im.crop(im.getbbox())
-    sc = size / max(im.size)
-    w, h = max(1, round(im.width * sc)), max(1, round(im.height * sc))
-    small = im.convert('RGBa').resize((w, h), Image.BOX).convert('RGBA')
-    px = small.load()
-    for y in range(h):
-        for x in range(w):
-            r, g, b, a = px[x, y]
-            px[x, y] = (r, g, b, 255) if a >= 110 else (0, 0, 0, 0)
-    return outline(small)
-
-
 def pixel_art(rows, pal):
     im = Image.new('RGBA', (len(rows[0]), len(rows)), (0, 0, 0, 0))
     px = im.load()
@@ -1355,7 +1340,34 @@ for k in PET_BASE:
         sprites[nm] = pet_draw(k, False, tier)
         sprites[nm + '_w'] = pet_draw(k, True, tier)
 sprites['ic_coin_s'] = thin_outline(pp(151), (111, 62, 67))
-sprites['ic_stone_s'] = mini(sprites['ic_stone'], 12)
+# 강화석: 바위에 박힌 청록 결정 둘. 직접 그린 13x13 한 장을 글자 옆(1배), 보상 칸(2배) 어디서나 쓴다
+sprites['ic_stone'] = outline(pixel_art([
+    '...jJ......',
+    '..jJJk.....',
+    '.jJJJkk....',
+    '.jJJJkk.jJ.',
+    '.jJJJkkjJJk',
+    '.jJJJkkjJJk',
+    '.jJJJkkjJkk',
+    '.jJJJkkjJkK',
+    'mjJJJkKjJkK',
+    'mmmJJkKKkdd',
+    '.mmmmdddDD.',
+], {'j': (196, 252, 226), 'J': (92, 222, 178), 'k': (40, 168, 142), 'K': (22, 112, 110), 'm': (160, 170, 186), 'd': (112, 122, 142), 'D': (78, 86, 108)}))
+# 여신의 증표: 고리 달린 금테 메달, 남색 바탕에 흰 별 (직접 그린 11x13)
+sprites['ic_token'] = outline(pixel_art([
+    '...hYd...',
+    '...Y.d...',
+    '..hYYYd..',
+    '.hYNWnYd.',
+    'hYNNWnnYd',
+    'YNNWWWnnY',
+    'YNWWWWWnY',
+    'YnnWWWnnG',
+    'dYnnWnnYG',
+    '.dYnWnYG.',
+    '..dGGGG..',
+], {'h': (255, 244, 176), 'Y': (254, 214, 84), 'd': (236, 164, 36), 'G': (196, 116, 22), 'W': (255, 255, 255), 'N': (72, 92, 178), 'n': (46, 58, 132)}))
 sprites['ic_mail'] = outline(pixel_art([
     'WWWWWWWWWWWWWW',
     'WhwwwwwwwwwwhW',

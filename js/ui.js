@@ -44,9 +44,11 @@
 
   const gname = (g) => D.GRADES[g].name;
   const gtag = (g) => '<span class="gtag g' + g + '">' + gname(g) + '</span>';
-  // 글자 옆에 놓이는 재화 아이콘은 작은 전용 그림을 1배로 쓴다
-  const SMALL = { ic_gold: 'ic_coin_s', ic_gem: 'ic_gem_s', ic_stone: 'ic_stone_s' };
+  // 글자 옆에 놓이는 재화 아이콘은 작은 전용 그림을 1배로 쓴다 (강화석과 증표는 작은 그림 하나를 어디서나 쓴다)
+  const SMALL = { ic_gold: 'ic_coin_s', ic_gem: 'ic_gem_s', ic_stone: 'ic_stone', ic_token: 'ic_token' };
   const sico = (icon) => spr(SMALL[icon] || icon, 1);
+  /** 문장 안에 끼워 넣는 증표 그림 (글자와 같은 줄에 놓인다) */
+  const tki = () => '<span class="tki">' + spr('ic_token', 1) + '</span>';
   const cost = (icon, n) => '<span class="cost">' + sico(icon) + '<b>' + U.fmt(n) + '</b></span>';
   const need = (cur, n) => ' data-need="' + cur + ':' + n + '"';
   const cant = (cur, n) => (S()[cur] < n ? ' cant' : '');
@@ -318,7 +320,7 @@
       }
       if (!list.length) h += (charLine('elf_f', '우편이 하나도 없어요. 여신님은 편지를 잘 안 쓰시거든요. 챕터를 넘거나 처음 해내는 일이 있으면 와요!') || '<p class="mtext" style="padding:22px 0">받을 우편이 없어요.<br><small>챕터를 넘거나 처음 해내는 일이 있으면 우편이 와요.</small></p>');
       list.forEach((m) => {
-        h += '<div class="row mailrow"><div class="slot ' + (m.reward && m.reward.gem ? 't-blue' : 't-yellow') + '">' + ibox(m.reward && m.reward.gem ? 'ic_gem_s' : m.reward && m.reward.stone ? 'ic_stone' : 'ic_mail', 32) + '</div><div class="rinfo"><div class="rname">' + esc(m.title) + '<small>' + esc(m.from) + '</small></div>' +
+        h += '<div class="row mailrow"><div class="slot ' + (m.reward && m.reward.gem ? 't-blue' : m.reward && m.reward.stone ? 't-teal' : 't-yellow') + '">' + ibox(m.reward && m.reward.gem ? 'ic_gem_s' : m.reward && m.reward.stone ? 'ic_stone' : 'ic_mail', 32) + '</div><div class="rinfo"><div class="rname">' + esc(m.title) + '<small>' + esc(m.from) + '</small></div>' +
           '<p class="nbody">' + esc(m.body) + '</p><div class="rval sgive">' + rewardText(m.reward) + '</div></div>' +
           '<button class="btn gold sm" data-act="mailClaim" data-arg="' + m.id + '">받기</button></div>';
       });
@@ -392,7 +394,7 @@
     const s = S(), RB = D.REBIRTH, pts = s.rb.pts, gain = G.rebirthGain();
     const pct = (k, p) => '+' + U.pct(p * RB[k]);
     let h = '<div class="rbhero"><div class="rbglow">' + spr(G.heroSkin() + '_idle_f0', 3) + '</div>' +
-      '<div class="rbtitle">여신의 증표 <b>' + U.comma(pts) + '</b></div>' +
+      '<div class="rbtitle tk">여신의 증표' + ibox('ic_token', 26) + '<b>' + U.comma(pts) + '</b></div>' +
       '<p>여신님이 원정대를 다시 불러내요.<br>처음부터 다시 걷지만, 증표는 사라지지 않아요.</p></div>';
     if (!G.rebirthOpen()) {
       const pv = '<div class="statbox rbstat"><div>공격력<b>증표 하나마다 +' + U.pct(RB.atk) + '</b></div><div>체력<b>증표 하나마다 +' + U.pct(RB.hp) + '</b></div><div>골드 획득<b>증표 하나마다 +' + U.pct(RB.gold) + '</b></div></div>' +
@@ -410,7 +412,7 @@
       : hint.k === 'ok' ? [st ? '막혔다면 지금 재소환' : '재소환해도 괜찮아요', st ? '한동안 새 스테이지를 못 넘었어요. 증표 <b>+' + U.pct(hint.up) + '</b>로 다시 달리면 더 빨라요.' : '증표 <b>+' + U.pct(hint.up) + '</b>. 진행이 느려지면 바로 재소환하세요.']
       : ['조금 더 가세요', '<b>' + D.stageLabel(hint.target) + '</b>까지 가면 증표가 ' + U.pct(hint.okPct) + ' 이상 늘어나요.'];
     h += '<div class="rbhint ' + (hint.k === 'ok' && st ? 'good' : hint.k) + '"><b>' + tip[0] + '</b><span>' + tip[1] + '</span></div>';
-    h += '<button class="btn gold rbbtn' + (gain > 0 ? '' : ' cant') + '" data-act="rebirth"><small>재소환하고 증표 받기</small><span class="cost">✦ +' + U.comma(gain) + '</span></button>';
+    h += '<button class="btn gold rbbtn' + (gain > 0 ? '' : ' cant') + '" data-act="rebirth"><small>재소환하고 증표 받기</small><span class="cost">' + sico('ic_token') + '+' + U.comma(gain) + '</span></button>';
     h += '<p class="note">초기화: 스테이지, 골드, 능력치 강화<br>유지: 본부, 레벨, 특성, 장비, 스킬, 동료, 다이아, 던전 기록<br>' +
       (gain > 0 ? '더 멀리 갈수록 증표를 많이 받아요.' : D.stageLabel(RB.unlock + 1) + '보다 멀리 가야 증표를 받을 수 있어요.') + '</p>';
     return h;
@@ -926,7 +928,7 @@
     else if (k === 'ally') h = at('wizzard_m_idle_f0', 1.25, 0, 16, 'sback') + at('lizard_m_idle_f0', 1.25, 41, 16, 'sback') + at('elf_f_idle_f0', 1.75, 16, 9, 'sfront');
     // 던전: 그 던전의 몬스터와 보상을 겹쳐서
     else if (k === 'gold') h = at('ic_ingot', 1, 2, 48, 'sback') + at('ic_ingot', 1, 42, 48, 'sback') + at('ic_coin_s', 1, 6, 30, 'sback') + at('ic_coin_s', 1, 50, 26, 'sback') + at('mimic_f0', 2, 14, 18, 'sfront');
-    else if (k === 'stone') h = at('ic_stone', 0.5, 0, 46, 'sback') + at('ic_stone', 0.5, 48, 46, 'sback') + at('ogre_gold_idle_f0', 1.5, 6, 6, 'sfront');
+    else if (k === 'stone') h = at('ic_stone', 1, 2, 47, 'sback') + at('ic_stone', 1, 47, 47, 'sback') + at('ogre_gold_idle_f0', 1.5, 6, 6, 'sfront');
     else if (k === 'tower') h = at('ic_dg_tower', 1.5, 8, 4, 'sfront') + at('ic_gem_s', 1.5, 42, 44, 'sback');
     else if (k === 'raid') h = at(G.raidBoss() + '_idle_f0', 1.5, 6, 2, 'sfront');
     else if (k === 'rush') h = at('ogre_red_idle_f0', 1.5, 6, 6, 'sfront');
@@ -2245,7 +2247,7 @@
       if (gain <= 0) return fail('더 멀리 가야 증표를 받을 수 있어요');
       if (B.mode !== 'stage') return fail('전투가 끝난 뒤에 재소환할 수 있어요');
       UI.modal({ key: 'rebirth', title: '재소환', body: '<div class="rays">' + spr(G.heroSkin() + '_idle_f0', 3) + '</div>' +
-        '<p class="mtext">스테이지, 골드, 능력치 강화가 처음으로 돌아가요.<br>대신 <b>여신의 증표 +' + U.comma(gain) + '</b>' + U.josa(String(gain), '을/를').slice(String(gain).length) + ' 받아요.</p>' +
+        '<p class="mtext">스테이지, 골드, 능력치 강화가 처음으로 돌아가요.<br>대신 <b>' + tki() + '여신의 증표 +' + U.comma(gain) + '</b>' + U.josa(String(gain), '을/를').slice(String(gain).length) + ' 받아요.</p>' +
         '<p class="mtext"><small>레벨, 특성, 장비, 스킬, 동료, 다이아는 그대로예요.</small></p>',
         foot: '<button class="btn gray" data-act="close">조금 더 갈래요</button><button class="btn gold" data-act="rebirthYes">재소환!</button>' });
     },
@@ -2254,7 +2256,7 @@
       if (!gain) return fail('지금은 재소환할 수 없어요');
       B.init(); UI.closeModal(true); UI.dirty = true; renderNav(); UI.advT = Date.now(); UI.stuckTold = false;
       sfx('rebirth'); B.levelFx(); B.confetti(70);
-      UI.banner('재소환', 'gold', '여신의 증표 +' + U.comma(gain));
+      UI.banner('재소환', 'gold', tki() + '여신의 증표 +' + U.comma(gain));
       G.addLetter({ kind: 'chapter', title: s.rb.n + '번째 재소환', body: '여신님, 또 불러 주셨네요!\n지난번엔 ' + D.stageLabel(best) + '까지 갔었죠.\n이번엔 증표가 ' + U.comma(s.rb.pts) + '개나 있으니까, 훨씬 빨리 갈게요.', sign: '— ' + s.heroName + ' 올림', meta: '여신의 증표 +' + U.comma(gain) });
       setTimeout(() => G.emit('say', 'hero', U.pick(['다시 처음부터! 근데 몸이 가벼워요!', '증표 받았다! 이번엔 더 멀리!', '여신님이 또 불러 주셨어!'])), 700);
       G.save();
