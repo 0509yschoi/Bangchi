@@ -1,3 +1,4 @@
+(globalThis.PV = globalThis.PV || {}).util = '186a45b8';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
 /* 공용 유틸 — 숫자 표기, 난수, 이벤트 */
 (function (G) {
   'use strict';
@@ -44,11 +45,13 @@
     return s + '%';
   };
 
+  /** 걸린 시간: 큰 단위 둘까지, 0인 작은 단위는 뺀다 (12시간, 2일 13시간, 5분) */
   U.time = function (sec) {
     sec = Math.max(0, Math.floor(sec));
-    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
-    if (h > 0) return h + '시간 ' + m + '분';
-    if (m > 0) return m + '분 ' + s + '초';
+    const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if (d > 0) return d + '일' + (h ? ' ' + h + '시간' : '');
+    if (h > 0) return h + '시간' + (m ? ' ' + m + '분' : '');
+    if (m > 0) return m + '분' + (s ? ' ' + s + '초' : '');
     return s + '초';
   };
   U.clock = function (sec) {
@@ -76,8 +79,9 @@
   U.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   U.easeOut = (t) => 1 - (1 - t) * (1 - t);
   U.easeOutBack = (t) => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
-  U.today = function () {
-    const d = new Date();
+  /** 오늘 날짜 글자. t(밀리초 시각)를 주면 그날의 날짜 */
+  U.today = function (t) {
+    const d = t ? new Date(t) : new Date();
     return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   };
 

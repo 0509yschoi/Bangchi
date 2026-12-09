@@ -28,7 +28,8 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: #08070a; overflow: hidden; overscroll-behavior: none; }
-body { font: 12px/1.4 var(--px11); color: var(--ink); user-select: none; -webkit-user-select: none; touch-action: manipulation; word-break: keep-all; overflow-wrap: break-word; letter-spacing: -.2px; }
+/* text-wrap: pretty: 마지막 줄에 한두 단어만 떨어지지 않게 줄을 고른다 (모르는 브라우저는 무시하고 지금처럼 바꾼다) */
+body { font: 12px/1.4 var(--px11); color: var(--ink); user-select: none; -webkit-user-select: none; touch-action: manipulation; word-break: keep-all; overflow-wrap: break-word; letter-spacing: -.2px; text-wrap: pretty; }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; letter-spacing: inherit; }
 b, strong { font-weight: 800; }
 i, em, u, s { font-style: normal; text-decoration: none; }
@@ -132,6 +133,14 @@ button.glass:active { transform: translateY(1px); }
 .stage-prog.ready .pips { display: none; }
 .stage-prog.ready .bossbtn { display: block; animation: nudge 1s ease-in-out infinite; }
 @keyframes nudge { 50% { transform: scale(1.04); } }
+/* 보스에 진 뒤 자동 도전이 기다리는 동안: 보스 버튼 왼쪽에 한 줄. 카드 높이는 그대로 두어 아래의 콤보, 별명표를 가리지 않고,
+   스스로 다시 도전하므로 버튼은 조르지 않는다 */
+.bwait { display: none; flex: none; white-space: nowrap; font-size: 10px; font-family: var(--px9); color: var(--ink2); }
+#stagebox.wait .stage-prog.ready { display: flex; align-items: center; gap: 7px; }
+#stagebox.wait .stage-prog.ready .bwait { display: block; }
+#stagebox.wait .stage-prog.ready .bossbtn { flex: 1; min-width: 0; animation: none; }
+/* 자동 도전을 꺼 두었어도 진 뒤로 아직 약하면 버튼은 조르지 않는다 (안내 고리가 강화를 짚는다. 더 강해지면 다시 조른다) */
+#stagebox.weak .stage-prog.ready .bossbtn { animation: none; }
 .bosshud { display: none; margin-top: 5px; }
 .bossmode #t-chapter, .bossmode .autobtn, .bossmode .stage-prog { display: none; }
 .bossmode #t-bname, .bossmode #t-btime, .bossmode .bosshud { display: block; }
@@ -256,6 +265,10 @@ button.glass:active { transform: translateY(1px); }
 .qreward { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px 0 7px; flex: none; border-radius: 0; color: #9fd0ff; font-weight: 800; background: #0d1622; border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(110, 170, 255, .35); }
 #questbar.done { background: linear-gradient(180deg, #4a3612, #2c210c); }
 #questbar.done .qtext small { color: var(--goldtext); }
+/* 끝낸 의뢰: 이름이 길면 이름 쪽이 줄고 '받기 ▶'는 늘 다 보이게 */
+#questbar.done .qtext { display: flex; align-items: baseline; }
+#questbar.done .qname { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#questbar.done .qtext small { flex: none; }
 #questbar.done .qreward { color: #4a2600; background: linear-gradient(180deg, #fff6c2, #f8cf52 48%, #dc9b1d); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 10px rgba(255, 200, 60, .5); animation: nudge 1s ease-in-out infinite; }
 
 /* 패널 */
@@ -404,6 +417,8 @@ button.glass:active { transform: translateY(1px); }
 #guide.on { display: block; animation: fadein .25s ease-out; }
 .gring { position: absolute; border-radius: 0; border: 2px solid #fff1b4; box-shadow: 0 0 0 2px rgba(0, 0, 0, .55), 0 0 14px 2px rgba(255, 210, 90, .85), inset 0 0 10px rgba(255, 210, 90, .6); animation: gpulse 1s ease-in-out infinite; }
 @keyframes gpulse { 50% { transform: scale(1.06); box-shadow: 0 0 0 2px rgba(0, 0, 0, .55), 0 0 22px 6px rgba(255, 210, 90, .9), inset 0 0 12px rgba(255, 210, 90, .7); } }
+.gring.edge { animation-name: gpulse2; }
+@keyframes gpulse2 { 50% { box-shadow: 0 0 0 2px rgba(0, 0, 0, .55), 0 0 22px 6px rgba(255, 210, 90, .9), inset 0 0 12px rgba(255, 210, 90, .7); } }
 .gtip { position: absolute; transform: translate(-50%, -100%); animation: gbob 1s ease-in-out infinite; }
 .gtip.below { transform: translate(-50%, 0); }
 .gtip span { display: block; padding: 6px 11px 7px; white-space: nowrap; border-radius: 0; font-size: 12px; font-family: var(--px11); font-weight: 800; color: #3a2108; border: 1px solid #000;
@@ -554,7 +569,7 @@ button.glass:active { transform: translateY(1px); }
 .rate th, .rate td { padding: 7px 2px; text-align: center; border-bottom: 1px solid rgba(255, 255, 255, .06); }
 .rate th { font-weight: 800; }
 .rate tr.now td { background: rgba(242, 199, 102, .14); color: var(--goldtext); font-weight: 800; }
-.mission .btn { min-width: 74px; height: 32px; }
+.mission .btn { min-width: 78px; height: 32px; }      /* 주간 미션의 '두루마리 +3' 버튼도 들어가는 폭 (버튼 폭이 같아야 막대 길이가 같다. 단추 없는 지금 의뢰 줄의 .row.qnow .qrw(expedition.css)도 이 폭을 쓴다) */
 .mission .prog { max-width: none; }
 .mission.claimed { opacity: .55; }
 .mission.bonus { box-shadow: inset 0 0 0 1px var(--gold3), 0 2px 0 rgba(0, 0, 0, .35); background: linear-gradient(180deg, #3a2c16, #231a0c); }

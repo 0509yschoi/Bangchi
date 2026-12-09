@@ -13,9 +13,9 @@
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <!-- 주소 뒤 ?v= 표시는 파일 내용에서 뽑은 것으로, tools/bump_version.py가 다시 쓴다. 내용이 바뀐 파일만 주소가 달라져서 옛 파일이 브라우저에 남아 섞이지 않는다 -->
-<link rel="stylesheet" href="css/style.css?v=6e25bef1">
-<link rel="stylesheet" href="css/expedition.css?v=6aeed9b5">
-<link rel="stylesheet" href="css/theme.css?v=e2384f91">
+<link rel="stylesheet" href="css/style.css?v=754019c5">
+<link rel="stylesheet" href="css/expedition.css?v=34fe79f8">
+<link rel="stylesheet" href="css/theme.css?v=03170a7c">
 </head>
 <body>
 <div id="app">
@@ -52,6 +52,8 @@
         </div>
         <div class="stage-prog" id="stage-prog">
           <div class="pips" id="pips"></div>
+          <!-- hidden: 옛 css로 켜질 때 숨긴다 (이 판 css의 .bwait 규칙이 hidden보다 이긴다) -->
+          <div class="bwait" hidden>더 강해지면 재도전</div>
           <button class="bossbtn" id="btn-boss" data-act="boss">보스 도전!</button>
         </div>
         <div class="bosshud" id="bosshud">
@@ -132,7 +134,7 @@
       </div>
       <p class="title-start" id="title-start">불러오는 중…</p>
       <p class="title-ev" id="title-ev"></p>
-      <p class="title-foot">Art by 0x72, Kenney, Dungeon Crawl Stone Soup<br>Sound by Kenney, Font by Galmuri</p>
+      <p class="title-foot">그림 0x72, Kenney, Dungeon Crawl Stone Soup<br>소리 Kenney, 글꼴 Pretendard, Galmuri</p>
     </div>
   </div>
 
@@ -142,16 +144,16 @@
 </div>
 
 <script>window.ASSET_V={"atlas":"f4f7d8a3","atlas_white":"03315057"};</script>
-<script src="js/guard.js?v=3f259284"></script>
+<script src="js/guard.js?v=582fe332"></script>
 <script src="js/atlas.js?v=d82aa4ef"></script>
 <script src="js/sfxdata.js?v=a7cdb9f1"></script>
-<script src="js/util.js?v=f61eac53"></script>
-<script src="js/data.js?v=e1c6f9bf"></script>
-<script src="js/state.js?v=631d73e1"></script>
-<script src="js/battle.js?v=ec1bd943"></script>
-<script src="js/render.js?v=8336f700"></script>
-<script src="js/audio.js?v=cfed7454"></script>
-<script src="js/ui.js?v=6b88721d"></script>
-<script src="js/main.js?v=7e5a0408"></script>
+<script src="js/util.js?v=186a45b8"></script>
+<script src="js/data.js?v=f4c73e5d"></script>
+<script src="js/state.js?v=5e80a8ec"></script>
+<script src="js/battle.js?v=2b387e5a"></script>
+<script src="js/render.js?v=187bac09"></script>
+<script src="js/audio.js?v=22ddd579"></script>
+<script src="js/ui.js?v=18a772cf"></script>
+<script src="js/main.js?v=e188c88d"></script>
 </body>
 </html>

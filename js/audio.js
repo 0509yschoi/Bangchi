@@ -1,3 +1,4 @@
+(globalThis.PV = globalThis.PV || {}).audio = '22ddd579';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
 /* 사운드 — 효과음은 WebAudio(내장 base64), 배경음은 <audio> 루프
    효과음, 배경음 파일은 빌드할 때 같은 기준 음량으로 맞춰 두었고(tools/build_assets.py),
    여기서는 종류별 크기(VOL)와 설정의 음량 슬라이더만 곱한다. */

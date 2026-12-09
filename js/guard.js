@@ -1,3 +1,4 @@
+(globalThis.PV = globalThis.PV || {}).guard = '582fe332';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
 /* 안전망: 오류를 적어 두고, 게임이 켜지지 않거나 멈추면 안내 화면을 띄운다.
    다른 파일보다 먼저 불러오고 게임 코드를 쓰지 않는다. 뒤의 파일이 깨져도 혼자 돌아야 하기 때문이다.
    세이브 칸 이름은 js/data.js의 D.SAVE_KEY, js/state.js의 백업 칸과 같아야 한다 */
@@ -14,7 +15,8 @@
   const ver = () => (G.D && G.D.VERSION) || 0;
 
   // errT: 마지막 오류 시각, beatT: 게임이 한 박자를 끝까지 돈 마지막 시각 (js/main.js가 적는다). 둘 다 performance.now()
-  const gd = G.guard = { fatal: false, errT: 0, beatT: 0, n: 0 };
+  // held: 다른 창에 넘기고 멈춘 창인지 (js/main.js가 적는다). 이 창은 박자를 일부러 세워 두고 저장도 하지 않는다
+  const gd = G.guard = { fatal: false, held: false, errT: 0, beatT: 0, n: 0 };
 
   // ------------------------------------------------------------ 오류 기록
   let log = null, wroteT = 0, unsaved = false;
@@ -37,7 +39,13 @@
       const S = G.S, B = G.B, UI = G.UI, p = [];
       if (S) p.push('스테이지 ' + S.stage);
       if (B && B.mode) p.push(B.mode);
-      if (UI) { if (UI.tab) p.push('탭 ' + UI.tab); if (UI.modalKey) p.push('창 ' + UI.modalKey); if (UI.sleeping) p.push('절전'); }
+      if (UI) {
+        // 탭은 아래 메뉴에 보이는 이름으로 (데이터가 아직 없으면 안쪽 이름)
+        const nav = UI.tab && G.D && G.D.NAV ? G.D.NAV.find((n) => n.key === UI.tab) : null;
+        if (UI.tab) p.push((nav ? nav.name : UI.tab) + ' 탭');
+        if (UI.modalKey) p.push('창 ' + UI.modalKey);
+        if (UI.sleeping) p.push('절전');
+      }
       return p.join(', ');
     } catch (e) { return ''; }
   }
@@ -101,6 +109,7 @@
       probing = false;
       if (gd.fatal) return;
       if (!alive || document.hidden) return;        // 돌아오면 다시 살핀다
+      if (gd.held) return;                          // 멈춘 창은 박자가 서 있는 게 맞다. 덮어 버리면 '여기서 하기'가 가려진다
       // 아직 파일을 받는 중이라 한 번도 못 돈 것이면 기다린다 (느린 인터넷에서 켜지기도 전에 멈췄다고 하지 않게)
       if (!gd.beatT && document.readyState !== 'complete') { window.addEventListener('load', again, { once: true }); return; }
       if (gd.beatT < e0) fatal();
@@ -139,6 +148,8 @@
     reload.id = 'guard-reload';
     reload.onclick = () => location.reload();
     box.appendChild(reload);
+    // 같은 창에서 새로 고치면 브라우저에 남은 옛 파일을 다시 쓰기도 한다. 창을 닫았다 열면 풀린다
+    if (nofile) box.appendChild(el('p', SUB + ';font-size:13px', '그래도 안 되면 게임을 닫았다가 다시 열어 주세요.'));
 
     if (raw && !nofile) {
       const copy = el('button', BTN + 'background:#3a2d22;color:#f3e9d6', '세이브 코드 복사');
@@ -166,6 +177,7 @@
         back.onclick = () => {
           if (raw) put(BAD, JSON.stringify({ t: Date.now(), raw: raw }));
           if (!put(SAVE, bak)) return;
+          del(SAVE + '_new');      // 새 판이 마지막에 쓴 진행(js/state.js)이 되돌린 백업을 다시 이기지 않게
           del(CRASH);
           location.reload();
         };
@@ -179,8 +191,27 @@
     box.appendChild(info);
     (document.body || document.documentElement).appendChild(root);
   }
+  // ------------------------------------------------------------ 판이 섞였는지
+  // 아래 스크립트는 첫 줄에서 PV에 자기 표시를 적는다 (tools/bump_version.py가 내용에서 뽑아 쓴다). index.html이 부르는 주소의 ?v= 도 같은 표시다.
+  // 옛 서비스 워커(v145까지)는 받지 못한 파일을 표시만 다른 옛 파일로 채우기도 해서, 그러면 둘이 다르다 (옛 파일에는 표시가 아예 없다)
+  const PV_NAMES = ['guard', 'util', 'data', 'state', 'battle', 'render', 'audio', 'ui', 'main'];
+  /** 부른 주소의 표시와 받은 파일의 표시가 다른 스크립트 이름들 (섞이지 않았으면 빈 배열) */
+  gd.mixed = () => {
+    try {
+      const pv = globalThis.PV || {}, out = [];
+      Array.prototype.forEach.call(document.scripts, (s) => {
+        const m = /\/js\/([a-z0-9_-]+)\.js\?v=([0-9a-f]+)/.exec(s.src || '');
+        if (m && PV_NAMES.indexOf(m[1]) >= 0 && pv[m[1]] !== m[2]) out.push(m[1]);
+      });
+      return out;
+    } catch (e) { return []; }
+  };
+  /** 파일을 제대로 받지 못해 켤 수 없을 때 (판이 섞였을 때, js/main.js). 세이브와는 상관이 없으므로 새로 고침만 권한다 */
+  gd.nofile = (why) => fatal(why, true);
   function fatal(why, nofile) {
     if (gd.fatal) return;
+    // 판이 섞여서 멈춘 것이면 파일을 받지 못한 것으로 다룬다 (멈춘 횟수를 세지 않고, 백업으로 되돌리는 버튼도 내지 않는다)
+    if (!nofile) { const mx = gd.mixed(); if (mx.length) { nofile = true; why = mx.map((k) => 'js/' + k + '.js').join(' '); } }
     gd.fatal = true;              // 이때부터 게임은 박자를 멈추고 저장도 하지 않는다 (js/main.js, js/state.js)
     if (unsaved) flush();
     try { if (G.Audio && G.Audio.pause) G.Audio.pause(); } catch (e) { /* ignore */ }

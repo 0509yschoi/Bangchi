@@ -139,6 +139,16 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 #top { flex-wrap: nowrap; padding-bottom: 10px; }
 .profile { height: 50px; padding-top: 2px !important; padding-bottom: 8px !important; }
 .profile .pinfo, .profile .pname, .profile .power, .profile .pinfo b, .profile .pinfo em, .profile .pinfo span { line-height: 17px; }
+/* 350 이하: 골드, 다이아 칸에 밀려 전투력 숫자 끝이 잘리지 않게 '전투력' 글자를 뺀다 */
+@media (max-width: 350px) { #top .power em { display: none; } }
+/* 350 이하: 골드, 다이아 칸에 밀려 짧은 이름이 '아.'로 줄지 않게 빈틈을 줄인다 (가운데 빈칸을 빼고 골드 칸을 오른쪽으로 민다) */
+@media (max-width: 350px) {
+  #top { gap: 3px; padding-left: 4px; padding-right: 4px; }
+  #top .grow { display: none; }
+  #top #cur-gold { margin-left: auto; }
+  #top .cur { padding: 0 3px; gap: 1px; }
+  #top .pname { gap: 3px; }
+}
 
 .profile .topexp { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 4px; flex: none; border: 0; background: #0d0a08; box-shadow: none; }
 .profile .topexp i { background: #4fb8e8; }
@@ -407,6 +417,10 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 .rlname b { font-size: 15px; }
 .rleff { font-size: 12px; }
 .rlcard > .btn { flex: none; min-width: 64px; }
+/* 효과 줄의 '▶ 다음 값'은 한 덩어리로. 350 이하는 버튼 옆 폭이 모자라 다음 값을 늘 아랫줄에 둔다
+   (카드마다 모양이 같게, 두 줄이어도 카드 높이는 그대로) */
+.rleff u { white-space: nowrap; }
+@media (max-width: 350px) { .rleff { line-height: 15px; } .rleff u { display: block; } }
 /* 일반 던전 카드: 눌러서 자세히 */
 .dcard [data-act="dgInfo"] { cursor: pointer; }
 /* 타이틀: 걷는 장면을 화면 전체로 */
@@ -450,7 +464,7 @@ textarea.save, .namebox input { background: #0d0a08; border: 2px solid var(--k);
 #title .title-ev b { color: #ffe08a; }
 #title .title-ev em { font-style: normal; font-size: 11px; color: #b9aa93; overflow: hidden; text-overflow: ellipsis; }
 #title.loading .title-ev { opacity: 0; }
-/* 타이틀: 하늘 위 여신 실루엣 (형체만 보이는 그림자, 천천히 위아래로 떠다님). 그림은 assets/goddess.png (투명 배경 검정 실루엣), 바꿀 때는 그 파일만 덮어쓰면 된다 */
+/* 타이틀: 하늘 위 여신 실루엣 (형체만 보이는 그림자, 천천히 위아래로 떠다님). 그림은 assets/goddess.png (투명 배경 검정 실루엣), 바꿀 때는 그 파일을 덮어쓰고 tools/bump_version.py로 번호를 올린다 (서비스 워커가 새 번호에서만 다시 받는다) */
 #title-goddess { position: absolute; left: 50%; top: calc(var(--safe-t) + 3%); width: min(360px, calc(100% - 16px)); aspect-ratio: 600 / 430; height: auto; transform: translateX(-50%); pointer-events: none;
   background: url(../assets/goddess.png) no-repeat center / contain; opacity: .34; filter: drop-shadow(0 0 6px rgba(255, 226, 160, .35));
   -webkit-mask-image: linear-gradient(#000 50%, transparent 98%); mask-image: linear-gradient(#000 50%, transparent 98%); animation: gfloat 5s ease-in-out infinite; }
@@ -721,8 +735,13 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* 좁은 화면에서도 미션 이름 옆 바로 가기, 업적 조건, 도움말 설명이 잘리지 않게 줄을 바꾼다 */
 .mission .rname, .mission .rsub, .row.feat .rsub { white-space: normal; word-break: keep-all; }
 .mission .rname .lv, .mgo { display: inline-block; }
+/* 뒤에 작은 표시(바로 가기, 보낸 곳)가 붙는 미션 이름과 우편 제목은 줄 고르기(pretty)를 끈다.
+   켜 두면 그 표시 쪽으로 끝말을 내려 보내 이름이 둘로 갈린다 */
+.mission .rname, .mailrow .rname { text-wrap: wrap; }
 .row.shop .rsub, .scrollrow .rsub, .row.notice .rname { white-space: normal; word-break: keep-all; }
 .storyrow .rsub { white-space: normal; word-break: keep-all; }
+/* 한 덩어리로 읽는 말(업적 별명 같은)은 중간에서 줄을 바꾸지 않는다 */
+.nobr { white-space: nowrap; }
 
 /* 옆 버튼 줄: 화면이 낮으면 아래 스킬 줄을 가리지 않게 줄어든다.
    기준 치수는 여기, 실제 높이(--sqh), 간격(--sqg), 그림 배율(--sqi)은 main.js의 fitSide가 정한다 */
@@ -742,7 +761,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .dcard .meta .rwico { flex-wrap: wrap; row-gap: 2px; max-width: 100%; box-sizing: border-box; }
 /* 보상이 넷이면 둘씩 두 줄 */
 .rewards:has(> .rw:nth-child(4):last-child) { max-width: 180px; margin-left: auto; margin-right: auto; }
-/* 좁은 화면: 던전 이름이 NEW 표시 때문에 두 줄로 꺾이지 않게 표시를 카드 모서리로 */
+/* 좁은 화면: 던전 이름이 신규 표시 때문에 두 줄로 꺾이지 않게 표시를 카드 모서리로 */
 @media (max-width: 350px) { .dcard .dname .newtag { position: absolute; left: 4px; top: 4px; margin: 0; z-index: 1; } }
 /* 좁은 화면에서도 보상 칸이 한 줄에 셋 */
 @media (max-width: 350px) { .rw { width: 80px; } }
@@ -793,6 +812,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .menubtn { position: relative; }
 .menubtn.new::after { content: ''; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #ff4a48; border: 1px solid #ffafa0; box-shadow: 0 0 0 1px #391c20; }
 .setrow.newver { color: #ffe9a8; }
+
+/* ---------- 미션 창: 탭마다 내용 길이가 달라도 창을 늘 가장 크게 두어 탭 줄이 움직이지 않게 ---------- */
+.modal.tall { height: 100%; }      /* 실제 높이는 .modal의 max-height에서 멈춘다 */
+.modal.tall .mbody { flex: 1; }
 
 /* ---------- 설정: 탭 셋. 탭을 옮겨도 창 높이가 달라지지 않게 내용 칸의 최소 높이를 맞춘다 ---------- */
 .setpane { min-height: 294px; }

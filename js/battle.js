@@ -1,3 +1,4 @@
+(globalThis.PV = globalThis.PV || {}).battle = '2b387e5a';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
 /* 전투 시뮬레이션 — DOM/캔버스에 의존하지 않습니다 (렌더러는 render.js) */
 (function (G) {
   'use strict';
@@ -250,9 +251,11 @@
     const drops = first && chapterBoss ? 5 : Math.random() < 0.25 * (G.event().bossRelic || 1) ? 1 : 0;
     if (drops) G.emit('relicdrop', G.dropRelic(drops));
     G.count('boss');
+    S.bossWait = 0;
     const prevTheme = D.chapterOf(S.stage).theme;
     S.stage++;
-    if (S.rb.best < S.stage) {
+    const best = S.rb.best < S.stage;      // 이번 원정 최고를 넘었는가 (처음 깨는 스테이지도 여기에 든다)
+    if (best) {
       S.rb.best = S.stage;
       // 기록을 넘었다: 응원이 조금 줄어든다
       const c0 = G.cheerStep();
@@ -260,20 +263,29 @@
       else S.cheerT = 0;
     }
     B.kills = 0;
-    B.hero.hp = G.C.hp;
+    // 보스와 거의 같은 때 쓰러졌어도 이겼으면 일으킨다 (남은 쓰러짐 처리가 다음 스테이지에서 후퇴로 처리되지 않게)
+    B.hero.hp = G.C.hp; B.hero.state = 'run'; B.hero.deadT = 0;
     sfx('clear');
     B.confetti(chapterBoss ? 70 : 30);
     emote(B.hero, U.pick(['heart', 'music', 'laugh', 'star']), 1.6);
     for (const a of B.allies) if (Math.random() < 0.6) emote(a, U.pick(['music', 'laugh', 'heart']), 1.4);
     if (chapterBoss || Math.random() < 0.3) say('hero', LINES.clear);
-    G.emit('stageclear', { stage: S.stage - 1, first, reward, chapterBoss, newChapter: D.chapterOf(S.stage).theme !== prevTheme });
+    G.emit('stageclear', { stage: S.stage - 1, first, best, reward, chapterBoss, newChapter: D.chapterOf(S.stage).theme !== prevTheme });
     B.startStage();
     B.spawnT = 1.0;
     G.save();
   }
 
+  /** 보스에 지거나 쓰러져 물러났을 때: 그때의 전투력을 적고, 자동 도전은 켜 둔 채 지금보다 강해질 때까지 기다린다.
+   *  직접 끈 자동 도전은 그대로 두지만 전투력은 적어 둔다 (안내 고리가 보스 대신 강화를 짚게).
+   *  이미 약한 동안이면 처음 진 때의 기준을 그대로 둔다 (기다리다 또 쓰러질 때마다 올리면 영영 다시 도전하지 못한다) */
+  function bossWait() {
+    const S = G.S;
+    if (!G.bossWeak()) S.bossWait = G.C.powerBase;
+  }
+
   function failBoss(reason) {
-    G.S.autoBoss = false;
+    bossWait();
     clearMobs(true);
     B.hero.hp = G.C.hp; B.hero.state = 'run'; B.hero.deadT = 0;
     sfx('fail');
@@ -365,7 +377,7 @@
       rush = { n, best: Math.max(r.best, n), isBest: n > r.best, gem: 0, stone: 0 };
       r.best = rush.best; dg.lv = n;
       while (r.got < D.RUSH_TIERS.length && r.best >= D.RUSH_TIERS[r.got]) { const rw = D.RUSH_REWARD[r.got]; rush.gem += rw.gem; rush.stone += rw.stone; r.got++; }
-      if (n > 0) G.count('rushKill', n);
+      if (n > 0) { G.count('rushKill', n); G.count('boss', n); }      // 러시에서 잡은 보스도 미션과 업적의 '보스 처치'로 센다
       if (rush.gem) G.gain({ gem: rush.gem, stone: rush.stone });
     }
     if (win) {
@@ -376,6 +388,8 @@
       if (dg.type === 'tower') { relic = G.dropRelic(2); G.emit('relicdrop', relic); }
       reward = grantDungeon(dg.type, dg.lv);
       G.count(dg.type === 'tower' ? 'tower' : 'dg_' + dg.type);
+      // 보스를 쓰러뜨리고 이긴 던전(광산, 서고, 탑, 승급 시련)도 '보스 처치'로 센다. 황금 던전은 미믹이고 토벌은 쓰러뜨리지 않는다
+      if (dg.type !== 'gold' && dg.type !== 'raid' && dg.type !== 'rush') G.count('boss');
       sfx('clear');
     } else {
       sfx('fail');
@@ -387,7 +401,8 @@
     B.spawnT = 1.0;
     G.save();
   }
-  B.leaveDungeon = function () { if (B.mode === 'dungeon') endDungeon(false); };
+  // 마지막 상대를 쓰러뜨리고 이긴 것으로 끝나기를 기다리는 0.7초 사이의 '나가기'는 받지 않는다 (쓰러뜨렸는데 '도전 실패'가 되지 않게. 러시는 total 이 아주 커서 늘 나갈 수 있다)
+  B.leaveDungeon = function () { if (B.mode === 'dungeon' && !(B.dg.total && B.dg.killed >= B.dg.total)) endDungeon(false); };
 
   /** 소탕: 이미 클리어한 최고 단계 보상을 즉시 획득 */
   B.sweep = function (type) {
@@ -413,7 +428,8 @@
   B.heroDamage = heroDamage;
 
   function hurtMob(m, d, opt) {
-    if (m.state === 'dead') return;
+    // 판이 바뀌며 치운 몬스터(B.mobs 에 없음)는 맞지 않는다. 날아가던 투사체나 돌진이 앞 판 몬스터를 쓰러뜨려 새 던전의 처치로 세지 않게
+    if (m.state === 'dead' || B.mobs.indexOf(m) < 0) return;
     opt = opt || {};
     if (m.boss && G.C.relic.boss) d.dmg *= 1 + G.C.relic.boss;
     if (B.dg && B.dg.type === 'raid' && m.boss) B.dg.dmg += Math.min(d.dmg, Math.max(0, m.hp));
@@ -464,16 +480,21 @@
       if (B.kills === D.KILLS_PER_STAGE) G.emit('bossReady');
     } else if (B.mode === 'boss' && m === B.boss) {
       B.shake = 0.45; B.flash = 0.18;
-      after(0.7, () => { if (B.mode === 'boss') stageClear(); });
+      // 이번 보스전의 보스일 때만 (주인공이 쓰러져 진 뒤 곧바로 다시 도전한 새 보스전에서 앞 보스의 클리어가 돌지 않게)
+      after(0.7, () => { if (B.mode === 'boss' && B.boss === m) stageClear(); });
     } else if (B.mode === 'dungeon') {
       B.dg.killed++;
       if (B.dg.type === 'rush') {
         B.shake = 0.35; B.flash = 0.14; B.dg.n++;
         B.timeLeft = Math.min(B.timeMax, B.timeLeft + D.RUSH.bonus);
-        after(0.6, () => { if (B.mode === 'dungeon' && B.dg.type === 'rush') rushNext(); });
+        // 이번 러시일 때만 (러시가 끝나고 곧바로 다시 들어간 새 러시에 앞 러시의 다음 보스가 겹쳐 나오지 않게)
+        const dg = B.dg;
+        after(0.6, () => { if (B.mode === 'dungeon' && B.dg === dg) rushNext(); });
       } else if (B.dg.killed >= B.dg.total) {
         B.shake = 0.4; B.flash = 0.16;
-        after(0.7, () => { if (B.mode === 'dungeon') endDungeon(true); });
+        // 이번 던전일 때만 (진 뒤 곧바로 다시 들어간 던전이 싸움 없이 이긴 것으로 끝나지 않게)
+        const dg = B.dg;
+        after(0.7, () => { if (B.mode === 'dungeon' && B.dg === dg) endDungeon(true); });
       }
     }
   }
@@ -496,8 +517,8 @@
     const S = G.S, h = B.hero;
     if (B.mode === 'boss') { failBoss('dead'); return; }
     if (B.mode === 'dungeon') { endDungeon(false); return; }
-    // 일반 스테이지에서 쓰러지면 한 스테이지 후퇴
-    S.autoBoss = false;
+    // 일반 스테이지에서 쓰러지면 한 스테이지 후퇴하고, 더 강해질 때까지 그 앞으로 나가지 않는다
+    bossWait();
     if (S.stage > 1) S.stage--;
     B.kills = 0;
     clearMobs(true);
@@ -540,12 +561,12 @@
   // ------------------------------------------------------------ 플레이어 행동에 대한 반응
   const REACT_GAP = { upgrade: 30, gear: 6, gacha: 4, newAlly: 4, skill: 10, quest: 20, daily: 10 };
   const lastReact = {};
-  let lastAny = 0;
+  let lastAny = -Infinity;
   /** kind 에 맞는 대사와 이모티콘. 너무 자주 떠들지 않도록 종류별과 전체 간격을 둔다 */
   B.react = function (kind, arg) {
     const h = B.hero;
     if (!B.fxOn || h.state === 'dead') return false;
-    const now = Date.now() / 1000;
+    const now = performance.now() / 1000;      // 기기 시계가 뒤로 가도 대사가 끊기지 않게
     const force = kind === 'afk' || kind === 'back';
     if (!force && (now - lastAny < 3 || (lastReact[kind] && now - lastReact[kind] < (REACT_GAP[kind] || 10)))) return false;
     let lines = null, em = null;
@@ -974,7 +995,8 @@
     if (B.mode === 'stage' && h.state !== 'dead') {
       B.chatT -= dt;
       const cl = G.chatLevel();      // 설정의 수다 빈도: 0 끄기, 1 적게, 2 보통, 3 자주
-      if (B.chatT <= 0 && cl > 0) {
+      // 이야기가 나오는 동안은 미룬다 (시계는 0 아래로 남아 이야기가 끝나면 바로 한마디)
+      if (B.chatT <= 0 && cl > 0 && !(G.UI && G.UI.storyBusy && G.UI.storyBusy())) {
         B.chatT = U.rand(14, 26) * D.CHAT[cl].gap;
         const out = B.allies.map((x) => x.key), bt = B.fxOn && Math.random() < D.CHAT[cl].banter ? D.BANTER.concat(G.S.star && D.STAR_ORDER.some((k) => G.S.star.lv[k]) ? D.BANTER_STAR : []).filter((c) => c.every((l) => out.indexOf(l[0]) >= 0)) : [];
         if (bt.length) {
@@ -1106,7 +1128,7 @@
       const alive = B.mobs.some((m) => m.state !== 'dead');
       if (B.mode === 'stage') {
         // B.hold: 연속 등반에서 다음 층으로 넘어가는 사이. 보스전도 몬스터도 잠깐 멈춘다
-        if (B.kills >= D.KILLS_PER_STAGE && S.autoBoss && !B.pendingBoss && !B.hold) {
+        if (B.kills >= D.KILLS_PER_STAGE && S.autoBoss && !B.pendingBoss && !B.hold && !G.bossWaiting()) {
           B.pendingBoss = 1;
           after(0.45, () => { if (B.mode === 'stage' && B.pendingBoss && B.hero.state !== 'dead') startBoss(); else B.pendingBoss = 0; });
         }

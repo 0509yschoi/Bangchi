@@ -1,3 +1,4 @@
+(globalThis.PV = globalThis.PV || {}).ui = '18a772cf';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
 /* DOM UI — 상단 바, 전투 HUD, 하단 탭 패널, 팝업 */
 (function (G) {
   'use strict';
@@ -68,10 +69,14 @@
   function untilMid() { const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), sec = (mid - now) / 1000; return sec >= 3600 ? Math.floor(sec / 3600) + '시간' : Math.max(1, Math.floor(sec / 60)) + '분'; }
   /** 주간 기록이 초기화되는 월요일까지 */
   function untilWeek() { const d = (8 - new Date().getDay()) % 7 || 7; return d === 1 ? untilMid() : d + '일'; }
-  const keyTag = (n) => '<span class="keys' + (n > 0 ? '' : ' none') + '">' + (n > 0 ? '입장 ' + n + '회' : untilMid() + ' 뒤 충전') + '</span>';
+  /** 던전 입장 횟수 글 (카드와 창이 같은 말을 쓰게) */
+  const keyText = (n) => (n > 0 ? '입장 ' + n + '회' : untilMid() + ' 뒤 충전');
+  const keyTag = (n) => '<span class="keys' + (n > 0 ? '' : ' none') + '">' + keyText(n) + '</span>';
   const lockMark = (n, sc) => spr('ic_lock', sc || 1) + '<span>' + D.stageLabel(n) + '</span>';
   const ARR = '<s>▶</s>';
   const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  /** 공지, 우편 본문: 받침 ㄹ 뒤의 '수'(볼 수, 받을 수)를 줄이 안 바뀌는 빈칸(\u00a0)으로 붙인다. 줄 고르기(pretty)가 '수'만 다음 줄 머리로 보내지 않게 */
+  const keepSu = (t) => t.replace(/([가-힣]) 수(?=[ .,!?]|[가는도] |밖에|$)/g, (m, c) => ((c.charCodeAt(0) - 0xac00) % 28 === 8 ? c + '\u00a0수' : m));
 
   // ------------------------------------------------------------ 토스트 / 배너
   UI.toast = function (text, cls) {
@@ -123,7 +128,7 @@
   /** 같은 유물 조각은 한 칸으로 합친다 */
   function mergeRelics(list) { const m = {}; (list || []).forEach((q) => { m[q.k] = (m[q.k] || 0) + q.n; }); return Object.keys(m).map((k) => ({ k, n: m[k] })); }
   /** 던전에 못 들어가는 까닭: 보스전이나 다른 던전이 끝나야 한다 */
-  const busyMsg = (verb) => (B.mode === 'boss' ? '보스전이 끝나면 ' + verb + '할 수 있어요' : B.mode === 'dungeon' ? '던전이 끝나면 ' + verb + '할 수 있어요' : '잠시 뒤에 다시 눌러 주세요');
+  const busyMsg = (verb) => (B.mode === 'boss' ? '보스전이 끝나면 ' + verb + '할 수 있어요' : B.mode === 'dungeon' || B.hold ? '던전이 끝나면 ' + verb + '할 수 있어요' : '잠시 뒤에 다시 눌러 주세요');
   /** 아직 받을 수 없는 보상: 회색 버튼으로 이미 보이므로 알림 없이 소리만 */
   function nope() { sfx('error'); }
 
@@ -134,6 +139,7 @@
     return k && G.S.allies.lv[k] > 0 ? '<span class="mpeek">' + spr(k + '_idle_f0', 3) + '</span>' : '';
   }
   UI.modal = function (o) {
+    if (UI.modalKey === 'held') return;      // 다른 창에서 하는 중이면 이 창은 그 안내만 둔다
     const root = $('modal-root');
     UI.modalKey = o.key || 'm';
     UI.modalRender = o.render || null;
@@ -145,7 +151,7 @@
     if (!o.silent) sfx('open');
   };
   UI.closeModal = function (silent) {
-    if (!UI.modalKey) return;
+    if (!UI.modalKey || UI.modalKey === 'held') return;
     const cb = UI.modalOnClose;
     $('modal-root').innerHTML = '';
     UI.modalKey = null; UI.modalRender = null; UI.modalOnClose = null;
@@ -153,6 +159,15 @@
     if (cb) cb();
   };
   function refreshModal() { if (UI.modalRender) UI.modalRender(); }
+  /** 다른 창(탭, 설치한 앱)에서 이어서 하는 중이라 이 창은 멈췄다. 누르면 저장 공간의 진행으로 새로 연다 (main.js) */
+  UI.showHeld = function () {
+    // 게임 화면 위 보상 카드(z 65)가 멈춤 창(z 60)을 가리지 않게 지운다. 멈춘 창은 더 저장하지 않으므로 잃는 것이 없다
+    document.querySelectorAll('.claimpop').forEach((el) => el.remove());
+    suppressClick = performance.now() + 400;      // 두드리던 손가락이 막 뜬 '여기서 하기'를 바로 누르지 않게
+    UI.modal({ key: 'held', title: '다른 창에서 하는 중', noClose: true, silent: true,
+      body: '<p class="mtext" style="padding:8px 0">' + (G.otherOld() ? '옛 버전 창에서 이어서 하고 있어요.<br>그 창을 닫고 여기서 하기를 눌러 주세요.' : '다른 창에서 이어서 하고 있어요.<br>이 창은 멈춰 둘게요.') + '</p>',
+      foot: '<button class="btn gold" data-act="here">여기서 하기</button>' });
+  };
 
   // ============================================================ 패널: 성장
   function upValText(k, L) {
@@ -214,7 +229,7 @@
   /** 대원 얼굴과 말풍선. 그 대원이 아직 없으면 빈 문자열 */
   function charLine(key, text, cls) {
     if (!(S().allies.lv[key] > 0)) return '';
-    return '<div class="cnote' + (cls ? ' ' + cls : '') + '"><span class="cface">' + spr(key + '_idle_f0', 2) + '</span><p><b>' + D.ALLIES[key].name + '</b>' + text + '</p></div>';
+    return '<div class="cnote' + (cls ? ' ' + cls : '') + '"><span class="cface">' + spr(key + '_idle_f0', 2) + '</span><p><b>' + D.ALLIES[key].name + '</b>' + keepSu(text) + '</p></div>';
   }
   /** 탭 안내: 맡은 대원이 있으면 그 말투로, 없으면 원래 문장 */
   function charNote(k, plain) {
@@ -291,6 +306,10 @@
       D.HQ_ORDER.forEach((k) => { const d = D.HQ[k]; pv += '<div class="row"><div class="slot t-' + d.tone + '">' + ibox(d.icon, 30) + '</div><div class="rinfo"><div class="rname">' + d.name + '</div><div class="rval"><span class="hql">' + d.label + ' </span><b>레벨마다 +' + U.pct(d.per) + '</b></div></div></div>'; });
       return h + lockBox(pv, D.HQ_UNLOCK);
     }
+    // 고르게 증축: 골드가 모자라도 숨기지 않고 흐리게만 (자동 강화로 다시 그릴 때 아래 줄이 들썩이지 않게).
+    // 다만 첫 재소환 전에는 숨긴다: 그때까지는 같은 골드를 능력치 강화에 쓰는 편이 훨씬 강해지고, 재소환할 때 남은 골드는 알아서 본부에 쓰인다
+    const nx = G.hqNext();
+    if (nx < Infinity && s.rb.n > 0) h += '<button class="btn green wide' + (s.gold >= nx ? '' : ' cant') + '" data-act="hqAuto"' + need('gold', nx) + '>골드 모두 써서 고르게 증축</button>';
     D.HQ_ORDER.forEach((k) => {
       const d = D.HQ[k], lv = s.hq[k] || 0, max = lv >= D.HQ_MAX, c = D.hqCost(k, lv);
       h += '<div class="row' + (UI.flashKey === k ? ' flash' : '') + '"><div class="slot t-' + d.tone + '">' + ibox(d.icon, 30) + '</div>' +
@@ -300,13 +319,18 @@
           : '<button class="btn green' + (s.gold >= c ? '' : ' cant') + '" data-act="hqUp" data-arg="' + k + '" data-hold="1"' + need('gold', c) + '><small>증축</small>' + cost('ic_gold', c) + '</button>') +
         '</div>';
     });
-    return h + charNote('rb', '재소환하면 골드는 사라져요. 남은 골드는 본부에 써 두세요.');
+    // 모두 최대면 재소환 때 골드를 쓸 곳이 없으니 이 안내는 빼고 머리의 '재소환해도 남아요'만 둔다
+    return h + (nx < Infinity ? charNote('rb', '재소환할 때 남은 골드는 본부 증축에 써요.') : '');
   }
 
   // ============================================================ 요일 이벤트
   /** 잠긴 칸 위에 얹는 자물쇠와 한 줄 안내 */
   const lockOver = (text) => '<div class="lockover"><span class="lk"></span><b>' + text + '</b></div>';
   function openEvent(popup) {
+    UI.modal({ key: 'event', title: '오늘의 이벤트', body: eventBody(popup), foot: '<button class="btn gray" data-act="close">확인</button>', render: () => { $('mbody').innerHTML = eventBody(popup); } });
+  }
+  /** 오늘의 이벤트 창 본문 (켜 둔 채 자정이 지나면 'day'에서 새 날로 다시 그린다) */
+  function eventBody(popup) {
     const today = new Date().getDay(), left = untilMid();
     let h = '';
     // 오늘은 크게 펼치고, 나머지 요일은 한 줄씩 흐리게 (요일, 이름, 효과)
@@ -322,7 +346,7 @@
       }
     }
     h += '<p class="note">주말에는 추가로 다이아 선물이 있어요!</p>';
-    UI.modal({ key: 'event', title: '오늘의 이벤트', body: h, foot: '<button class="btn gray" data-act="close">확인</button>' });
+    return h;
   }
 
   // ============================================================ 우편함, 공지
@@ -347,14 +371,16 @@
         // 맨 위 공지만 펼쳐 두고, 나머지는 제목만. 누르면 펼친다
         const openId = UI.noticeOpen === undefined ? D.NOTICES[0].id : UI.noticeOpen;
         const rest = UI.noticeAll ? 0 : Math.max(0, D.NOTICES.length - NOTICE_SHOW);
-        D.NOTICES.slice(0, D.NOTICES.length - rest).forEach((n) => { const on = n.id === openId; h += '<div class="row notice' + (on ? ' on' : '') + '" data-act="noticeOpen" data-arg="' + n.id + '"><div class="rinfo"><div class="rname">' + esc(n.title) + '</div>' + (on ? '<p class="nbody">' + esc(n.body) + '</p>' : '') + '</div><i class="ncaret"></i></div>'; });
+        D.NOTICES.slice(0, D.NOTICES.length - rest).forEach((n) => { const on = n.id === openId; h += '<div class="row notice' + (on ? ' on' : '') + '" data-act="noticeOpen" data-arg="' + n.id + '"><div class="rinfo"><div class="rname">' + esc(n.title) + '</div>' + (on ? '<p class="nbody">' + keepSu(esc(n.body)) + '</p>' : '') + '</div><i class="ncaret"></i></div>'; });
         if (rest) h += '<button class="btn gray wide noticemore" data-act="noticeAll">지난 공지 ' + rest + '개 더 보기</button>';
         return { body: h, foot: '<button class="btn gray" data-act="close">닫기</button>' };
       }
       if (!list.length) h += (charLine('elf_f', '우편이 하나도 없어요. 여신님은 편지를 잘 안 쓰시거든요. 챕터를 넘거나 처음 해내는 일이 있으면 와요!') || '<p class="mtext" style="padding:22px 0">받을 우편이 없어요.<br><small>챕터를 넘거나 처음 해내는 일이 있으면 우편이 와요.</small></p>');
       list.forEach((m) => {
-        h += '<div class="row mailrow"><div class="slot ' + (m.reward && m.reward.gem ? 't-blue' : m.reward && m.reward.stone ? 't-teal' : 't-yellow') + '">' + ibox(m.reward && m.reward.gem ? 'ic_gem_s' : m.reward && m.reward.stone ? 'ic_stone' : 'ic_mail', 32) + '</div><div class="rinfo"><div class="rname">' + esc(m.title) + '<small>' + esc(m.from) + '</small></div>' +
-          '<p class="nbody">' + esc(m.body) + '</p><div class="rval sgive">' + rewardText(m.reward) + '</div></div>' +
+        // 글은 지금 데이터의 것으로 그린다 (옛 세이브에 든 옛 글도 지금 글과 줄 안 바뀌는 빈칸으로). 보상은 받을 때 세이브에 든 것을 쓴다
+        const w = D.MAILS.find((d) => d.id === m.id) || m;
+        h += '<div class="row mailrow"><div class="slot ' + (m.reward && m.reward.gem ? 't-blue' : m.reward && m.reward.stone ? 't-teal' : 't-yellow') + '">' + ibox(m.reward && m.reward.gem ? 'ic_gem_s' : m.reward && m.reward.stone ? 'ic_stone' : 'ic_mail', 32) + '</div><div class="rinfo"><div class="rname">' + esc(w.title) + '<small>' + esc(w.from) + '</small></div>' +
+          '<p class="nbody">' + keepSu(esc(w.body)) + '</p><div class="rval sgive">' + rewardText(m.reward) + '</div></div>' +
           '<button class="btn gold sm" data-act="mailClaim" data-arg="' + m.id + '">받기</button></div>';
       });
       return { body: h, foot: list.length ? '<button class="btn gray" data-act="close">닫기</button><button class="btn gold" data-act="mailClaim">모두 받기</button>' : '<button class="btn gray" data-act="close">닫기</button>' };
@@ -420,9 +446,12 @@
 
   // ============================================================ 재소환
   /** 지금 재소환하면 손해가 아닌 때(받을 증표가 지금 가진 만큼 이상)에 알림 점을 띄운다 */
-  /** 한동안 새 스테이지를 못 넘고 있는가 (이번 접속 기준) */
-  function stuck() { if (!UI.advT) UI.advT = Date.now(); return (Date.now() - UI.advT) / 1000 >= D.REBIRTH_HINT.stuck; }
+  /** 한동안 이번 원정 최고보다 더 가지 못하고 있는가 (이번 접속 기준, 자리를 비운 시간은 빼고) */
+  function stuck() { if (!UI.advT) UI.advT = performance.now(); return (performance.now() - UI.advT) / 1000 >= D.REBIRTH_HINT.stuck; }
   function rebirthReady() { const k = G.rebirthHint().k; return k === 'good' || (k === 'ok' && stuck()); }
+  /** 곧 재소환할 참인가: 재소환을 눌러 방치 일지를 받기를 기다리는 중이거나, 자동 재소환할 때가 됐는데 창, 일지, 쓰러짐 같은 것에 막혀 기다리는 중.
+   *  그동안 자동 강화는 쉰다 (곧 처음으로 돌아갈 능력치 대신 본부 증축에 골드가 가게, main.js) */
+  UI.rbSoon = () => !!UI.rbAfterAway || (!!S().auto.rb && G.unlocked(D.AUTO_UNLOCK.rb) && B.mode === 'stage' && rebirthReady());
   function renderRebirth() {
     const s = S(), RB = D.REBIRTH, pts = s.rb.pts, gain = G.rebirthGain();
     const pct = (k, p) => '+' + U.pct(p * RB[k]);
@@ -447,7 +476,7 @@
     h += '<div class="rbhint ' + (hint.k === 'ok' && st ? 'good' : hint.k) + '"><b>' + tip[0] + '</b><span>' + tip[1] + '</span></div>';
     h += '<button class="btn gold rbbtn' + (gain > 0 ? '' : ' cant') + '" data-act="rebirth"><small>재소환하고 증표 받기</small><span class="cost">' + sico('ic_token') + '+' + U.comma(gain) + '</span></button>';
     h += '<p class="note">초기화: 스테이지, 골드, 능력치 강화<br>유지: 본부, 레벨, 특성, 장비, 스킬, 동료, 다이아, 던전 기록<br>' +
-      (gain > 0 ? '더 멀리 갈수록 증표를 많이 받아요.' : D.stageLabel(RB.unlock + 1) + '보다 멀리 가야 증표를 받을 수 있어요.') + '</p>';
+      (gain > 0 ? '더 멀리 갈수록 증표를 많이 받아요.' : D.stageLabel(D.rebirthFirst()) + '까지 가면 증표를 받을 수 있어요.') + '</p>';
     return h;
   }
 
@@ -481,7 +510,13 @@
     return false;
   }
   // ============================================================ 챕터 스토리
-  let story = null;
+  // 지금 보여 줄 수 없는 이야기는 미뤄 둔다. 처음 보는 이야기는 세이브의 storyDue에 적어 두어, 보기 전에 게임을 닫아도 다음에 켜면 들려준다.
+  // storyLater: 미뤄 둔 다시 보기 [ci, true]. storyAt: 미뤄 둔 이야기를 꺼내도 되는 가장 이른 때
+  let story = null, storyLater = null, storyAt = 0;
+  // 한 번만 나오는 장면(별자리, 구매 감사, 분실물). 분실물은 본 표시가 묶음 완료 표시도 겸해 먼저 적히므로 꺼낼 때 다시 보기로 부른다
+  const ONCE = ['star', 'thanks', 'lost', 'lost2'];
+  /** 한 번만 나오는 장면을 세이브의 storyDue에 바로 넣고 ms 뒤부터 들려준다 (그 전에 끄거나, 창이나 시트에 가려도 다음에 들려준다) */
+  function storyOnce(ci, ms) { const d = S().storyDue; if (!d.includes(ci)) d.push(ci); storyAt = Math.max(storyAt, performance.now() + ms); }
   const storyBoss = () => (story && typeof story.ci === 'number' ? D.CHAPTERS[story.ci].boss : D.chapterOf(S().stage).boss);
   function storyFace(who) {
     if (who === 'hero') return spr(G.heroSkin() + '_idle_f0', 3);
@@ -495,13 +530,28 @@
     if (who === 'boss') return D.MOBS[storyBoss()].name;
     return D.ALLIES[who] ? D.ALLIES[who].name : '';
   }
+  /** 이야기를 지금 보여 줄 수 있나: 절전, 창, 타이틀이 없고 시트가 전투 화면을 덮지 않았을 때 (다시 보기가 아니면 전투 중일 때만. 연속 등반의 층 사이도 아님) */
+  function storyFree(replay) {
+    const g = $('game');
+    return !UI.sleeping && !UI.modalKey && S().named && !g.classList.contains('sheetup') && !g.classList.contains('titling') && (replay || (B.mode === 'stage' && !B.hold));
+  }
+  /** 미뤄 둔 첫 이야기 목록에서 뺀다 */
+  function undue(ci) { const d = S().storyDue; if (d.includes(ci)) S().storyDue = d.filter((x) => x !== ci); }
   /** ci: 챕터 번호(0~7) 또는 'end'. replay면 이미 본 것도 다시 */
   function playStory(ci, replay) {
-    // 절전 중에 나올 이야기는 깨어난 뒤에 들려준다. 엔딩 같은 큰 장면이 챕터 이야기에 밀리지 않게 한다
-    if (UI.sleeping) { if (!storyLater || typeof ci === 'string' || typeof storyLater[0] === 'number') storyLater = [ci, replay]; return; }
     const lines = ci === 'end' ? D.ENDING : ci === 'end2' ? D.ENDING2 : ci === 'lost' ? D.LOST_END : ci === 'lost2' ? D.LOST_END2 : ci === 'star' ? D.STAR_OPEN : ci === 'thanks' ? D.IAP_THANKS : D.STORY[ci];
-    if (!lines || (!replay && (UI.modalKey || B.mode !== 'stage'))) return;
+    if (!lines || (!replay && S().story[ci])) { undue(ci); return; }
+    // 재소환이나 후퇴로 그 챕터보다 앞에 있으면 들려주지 않고 빼 둔다. 본 것으로 적지 않으니 다시 들어설 때 'stage'가 부른다
+    if (!replay && typeof ci === 'number' && ci > D.chapterOf(S().stage).index) { undue(ci); return; }
+    // 지금 보여 줄 수 없으면 버리지 않고 미뤄 두었다가 보일 때 들려준다 (storyTick).
+    // 처음 보는 이야기와 한 번만 나오는 장면은 밀린 것을 모두 세이브에 (엔딩과 9장 이야기가 함께 밀려도 둘 다). 다시 보기는 마지막 하나만, 큰 장면이 챕터 이야기에 밀리지 않게
+    if (!storyFree(replay)) {
+      if (!replay || ONCE.includes(ci)) { if (!S().storyDue.includes(ci)) S().storyDue.push(ci); }
+      else if (!storyLater || typeof ci === 'string' || typeof storyLater[0] === 'number') storyLater = [ci, true];
+      return;
+    }
     S().story[ci] = 1;
+    undue(ci);
     if (story) clearTimeout(story.timer);
     story = { lines, i: -1, ci };
     if (ci === 'end') UI.banner('여신 강림', 'gold', '원정대 이야기: 마지막 장');
@@ -533,7 +583,28 @@
     story = null;
     $('story').classList.remove('on');
   }
+  /** 매 프레임: 미뤄 둔 이야기는 전투 화면이 비고(나오는 이야기, 배너도 없이) 0.9초 지나면 들려준다.
+   *  다시 보기가 먼저, 그다음 큰 장면(엔딩 등), 그다음 챕터 이야기. 출석부와 오늘의 이벤트 창은 그동안과 이야기가 끝날 때까지 기다린다 (lateStory) */
+  function storyTick() {
+    const due = S().storyDue;
+    if (!storyLater && !due.length) return;
+    // 한 번만 나오는 장면은 본 표시가 이미 있으니 다시 보기로 꺼내되, 첫 이야기처럼 전투 화면일 때만
+    const ci = due.find((x) => typeof x === 'string') || due[0];
+    const a = storyLater || [ci, ONCE.includes(ci)];
+    const now = performance.now();
+    if (story || !storyFree(a === storyLater) || now - (UI.bannerT || -1e9) < 1600) { storyAt = Math.max(storyAt, now + 900); return; }
+    if (now < storyAt) return;
+    if (a === storyLater) storyLater = null;
+    playStory(a[0], a[1]);      // 그사이 이미 본 것이면 목록에서 빼고 넘어간다
+    if (story) story.late = true;
+  }
   UI.playStory = playStory;
+  // 조금 뒤에 들려주려고 걸어 둔 이야기 수. 기다리는 사이 방치 일지가 먼저 떠서 이야기(엔딩도)를 밀어내지 않게 이야기 중으로 친다
+  let storyNext = 0;
+  function storySoon(ms, fn) { storyNext++; setTimeout(() => { storyNext--; fn(); }, ms); }
+  /** 이야기가 나오는 중이거나, 곧 나올 차례인지: 걸어 둔 이야기, 지금 들려줄 수 있는 미뤄 둔 다시 보기와 첫 이야기 (방치 일지는 그 뒤에 띄운다).
+   *  시트나 창에 막혀 미룬 것은 일지를 막지 않는다 (그 탭에 머무는 동안 일지와 자동 재소환이 멈추지 않게) */
+  UI.storyBusy = () => !!story || (!!storyLater && storyFree(true)) || storyNext > 0 || (S().storyDue.length > 0 && storyFree(false));
 
   // ============================================================ 유물
   const relicDot = () => D.RELIC_ORDER.some(A.relicCanUp);
@@ -562,7 +633,7 @@
       return { body, foot };
     };
     const x = render();
-    UI.modal({ key: 'relic', title: '유물', body: x.body, foot: x.foot, render: () => { const y = render(); $('mbody').innerHTML = y.body; $('mfoot').innerHTML = y.foot; } });
+    UI.modal({ key: 'relic', title: '유물 정보', body: x.body, foot: x.foot, render: () => { const y = render(); $('mbody').innerHTML = y.body; $('mfoot').innerHTML = y.foot; } });
   }
 
   // ============================================================ 각인
@@ -867,20 +938,28 @@
     const icons = rwChip(raid ? ['ic_gem', 'relic'] : ['ic_gem', 'ic_stone']);
     let h = '<div class="dcard raid' + (raid ? '' : ' rush') + (open ? '' : ' locked') + '"><div class="dbody">' + sumArt(raid ? 'raid' : 'rush') +
       '<div class="rinfo"><div class="dname">' + def.name + newTag(k) + '</div>';
-    if (open) h += '<div class="meta">' + icons + keyTag(keys) + '</div>';
+    // 이번 주 단계 보상을 다 받았으면 횟수 대신 완료 표시. 판을 돌면 던전 입장(러시는 보스 처치도)으로 세지만 다른 던전과 보스전으로 채워지므로 권하지 않는다.
+    // 창의 시작 버튼(회색)으로는 들어갈 수 있다
+    if (open) h += '<div class="meta">' + icons + (G.weekDone(k) ? '<span class="keys">이번 주 완료</span>' : keyTag(keys)) + '</div>';
     h += '</div>';
     if (open) h += '<div class="btns"><button class="btn red" data-act="weekInfo" data-arg="' + k + '">' + (raid ? '토벌' : '도전') + '</button></div>';
     return h + '</div>' + (open ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
   }
-  const raidCard = () => weekCard('raid'), rushCard = () => weekCard('rush');
-  /** 토벌, 보스 러시 자세히: 다음 보상, 단계별 보상, 입장 */
+  /** 토벌, 보스 러시 자세히: 다음 보상, 단계별 보상, 입장. 자정에 입장 횟수와 주간 보상이 바뀌면 다시 그린다 (render) */
   function openWeek(k) {
-    const s = S(), raid = k === 'raid', def = D.DUNGEONS[k], keys = s.dg[k].keys;
-    const body = '<div class="wkhead">' + ibox(raid ? G.raidBoss() + '_idle_f0' : def.icon, 54) + '<div><b>' + (raid ? D.MOBS[G.raidBoss()].name : def.name) + '</b>' +
-      '<span>' + (raid ? def.time + '초 동안 준 피해가 점수' : def.time + '초 안에 보스를 연달아 처치') + '</span></div></div>' + nextGoal(k) +
-      '<div class="gridhead wkgrid"><b>주간 보상</b><span>초기화까지 ' + untilWeek() + '</span></div>' + weekTiers(k);
-    UI.modal({ key: 'week', title: def.name, body, foot: '<button class="btn gray" data-act="close">닫기</button>' +
-      '<button class="btn red' + (keys > 0 ? '' : ' cant') + '" data-act="dgEnter" data-arg="' + k + '"><small>' + (keys > 0 ? '남은 횟수 ' + keys : untilMid() + ' 뒤 충전') + '</small><b>' + (raid ? '토벌 시작' : '도전 시작') + '</b></button>' });
+    const render = () => {
+      const s = S(), raid = k === 'raid', def = D.DUNGEONS[k], keys = s.dg[k].keys;
+      if (raid) G.raidWeek(); else G.rushWeek();
+      const body = '<div class="wkhead">' + ibox(raid ? G.raidBoss() + '_idle_f0' : def.icon, 54) + '<div><b>' + (raid ? D.MOBS[G.raidBoss()].name : def.name) + '</b>' +
+        '<span>' + (raid ? def.time + '초 동안 준 피해가 점수' : def.time + '초 안에 보스를 연달아 처치') + '</span></div></div>' + nextGoal(k) +
+        '<div class="gridhead wkgrid"><b>주간 보상</b><span>초기화까지 ' + untilWeek() + '</span></div>' + weekTiers(k);
+      // 이번 주 보상을 다 받았으면 시작 버튼은 회색 (카드의 '이번 주 완료', 결과 창에 '한 번 더'가 없는 것과 맞춘다). 누르면 들어갈 수는 있다
+      const foot = '<button class="btn gray" data-act="close">닫기</button>' +
+        '<button class="btn ' + (G.weekDone(k) ? 'gray' : 'red') + (keys > 0 ? '' : ' cant') + '" data-act="dgEnter" data-arg="' + k + '"><small>' + keyText(keys) + '</small><b>' + (raid ? '토벌 시작' : '도전 시작') + '</b></button>';
+      return { body, foot };
+    };
+    const x = render();
+    UI.modal({ key: 'week', title: D.DUNGEONS[k].name, body: x.body, foot: x.foot, render: () => { const y = render(); $('mbody').innerHTML = y.body; $('mfoot').innerHTML = y.foot; } });
   }
   /** 일반 던전 카드: 보상은 종류만 그림으로 */
   const DG_ICONS = { gold: ['ic_gold'], stone: ['ic_stone'], tome: ['ic_sscroll'], tower: ['ic_gem', 'ic_stone', 'relic'] };
@@ -893,7 +972,7 @@
       const rw = (lv) => { const r = D.dungeonReward(k, lv); if (r.gold) r.gold = Math.floor(r.gold * G.C.goldMul); if (tower) r.relic = 2; return rewardLine(r); };
       const lbl = (lv) => (tower ? lv + '층' : 'Lv.' + lv);
       let body = '<div class="wkhead">' + ibox(def.icon, 54) + '<div><b>' + def.name + '</b><span>' + def.time + '초 안에 ' + DG_RULE[k] + '</span></div></div>' +
-        '<div class="gridhead wkgrid"><b>보상</b>' + (def.keys ? '<span>' + (st.keys > 0 ? '남은 횟수 ' + st.keys : untilMid() + ' 뒤 충전') + '</span>' : '') + '</div>' +
+        '<div class="gridhead wkgrid"><b>보상</b>' + (def.keys ? '<span>' + keyText(st.keys) + '</span>' : '') + '</div>' +
         '<div class="row tier now"><div class="rinfo"><div class="rname">' + (tower ? '다음 층' : '다음 단계') + ' <span class="lv">' + lbl(next) + '</span></div><div class="meta">' + rw(next) + '</div></div></div>';
       if (def.keys && st.lv > 0) body += '<div class="row tier"><div class="rinfo"><div class="rname">소탕 <span class="lv">' + lbl(st.lv) + '</span></div><div class="meta">' + rw(st.lv) + '</div></div></div>';
       const can = !def.keys || st.keys > 0;
@@ -907,37 +986,39 @@
   }
   /** 지금 바로 소탕할 수 있는 횟수 (한 번 이상 클리어했고 입장 횟수가 남은 던전) */
   function sweepLeft() { const s = S(); return D.DUNGEON_ORDER.reduce((n, k) => n + (D.DUNGEONS[k].keys && s.dg[k].lv > 0 && G.unlocked(D.DUNGEONS[k].unlock) ? s.dg[k].keys : 0), 0); }
+  /** 일반 던전 카드 */
+  function dgCard(k) {
+    const def = D.DUNGEONS[k], st = S().dg[k], unlocked = G.unlocked(def.unlock), next = st.lv + 1;
+    const tap = unlocked ? ' data-act="dgInfo" data-arg="' + k + '"' : '';
+    let h = '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody">' + sumArt(k, tap) +
+      '<div class="rinfo"' + tap + '><div class="dname">' + def.name + newTag(k) + (unlocked ? '<small>' + (k === 'tower' ? next + '층' : 'Lv.' + next) + '</small>' : '') + '</div>';
+    if (unlocked) {
+      h += '<div class="meta">' + dgIcons(k) + (def.keys ? keyTag(st.keys) : '') + '</div>';
+    }
+    h += '</div>';
+    if (unlocked) {
+      const can = !def.keys || st.keys > 0;
+      h += '<div class="btns"><button class="btn red' + (can ? '' : ' cant') + '" data-act="dgEnter" data-arg="' + k + '">' + (k === 'tower' ? '도전' : '입장') + '</button>';
+      if (def.keys) h += '<button class="btn gray' + (st.lv > 0 && st.keys > 0 ? '' : ' cant') + '" data-act="dgSweep" data-arg="' + k + '">소탕</button>';
+      if (k === 'tower') h += '<button class="btn gray" data-act="climb">연속 등반</button>';
+      h += '</div>';
+    }
+    return h + '</div>' + (unlocked ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
+  }
   function renderDungeon() {
-    const s = S();
     let h = '';
     const sw = sweepLeft();
     if (sw >= 2) h += '<button class="btn gold wide" data-act="sweepAll">모두 소탕 ' + sw + '회</button>';
-    h += raidCard() + rushCard();
-    D.DUNGEON_ORDER.forEach((k) => {
-      const def = D.DUNGEONS[k], st = s.dg[k], unlocked = G.unlocked(def.unlock), next = st.lv + 1;
-      const tap = unlocked ? ' data-act="dgInfo" data-arg="' + k + '"' : '';
-      h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody">' + sumArt(k, tap) +
-        '<div class="rinfo"' + tap + '><div class="dname">' + def.name + newTag(k) + (unlocked ? '<small>' + (k === 'tower' ? next + '층' : 'Lv.' + next) + '</small>' : '') + '</div>';
-      if (unlocked) {
-        h += '<div class="meta">' + dgIcons(k) + (def.keys ? keyTag(st.keys) : '') + '</div>';
-      }
-      h += '</div>';
-      if (unlocked) {
-        const can = !def.keys || st.keys > 0;
-        h += '<div class="btns"><button class="btn red' + (can ? '' : ' cant') + '" data-act="dgEnter" data-arg="' + k + '">' + (k === 'tower' ? '도전' : '입장') + '</button>';
-        if (def.keys) h += '<button class="btn gray' + (st.lv > 0 && st.keys > 0 ? '' : ' cant') + '" data-act="dgSweep" data-arg="' + k + '">소탕</button>';
-        if (k === 'tower') h += '<button class="btn gray" data-act="climb">연속 등반</button>';
-        h += '</div>';
-      }
-      h += '</div>' + (unlocked ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
-    });
+    // 들어갈 수 있는 던전을 먼저, 잠긴 던전은 맨 아래로 (저마다의 순서는 그대로)
+    const all = ['raid', 'rush'].concat(D.DUNGEON_ORDER), open = (k) => G.unlocked(D.DUNGEONS[k].unlock);
+    all.filter(open).concat(all.filter((k) => !open(k))).forEach((k) => { h += k === 'raid' || k === 'rush' ? weekCard(k) : dgCard(k); });
     h += charNote('dungeon', '실패하면 입장 횟수가 줄지 않아요. 소탕은 최고 단계 보상을 바로 줘요.');
     return h;
   }
 
   // ============================================================ 패널: 소환
   function renderSummon() {
-    let h = '<div class="tabs"><button class="tab' + (UI.sub.summon !== 'shop' ? ' on' : '') + '" data-act="sub" data-arg="summon:sum">소환</button>' +
+    let h = '<div class="tabs"><button class="tab' + (UI.sub.summon !== 'shop' && UI.sub.summon !== 'col' ? ' on' : '') + '" data-act="sub" data-arg="summon:sum">소환<i class="dot' + (sumDot() ? ' on' : '') + '"></i></button>' +
       '<button class="tab' + (UI.sub.summon === 'shop' ? ' on' : '') + '" data-act="sub" data-arg="summon:shop">상점<i class="dot' + (shopFree() ? ' on' : '') + '"></i></button>' +
       '<button class="tab' + (UI.sub.summon === 'col' ? ' on' : '') + '" data-act="sub" data-arg="summon:col">도감<i class="dot' + (G.colClaimable() ? ' on' : '') + '"></i></button></div>';
     if (UI.sub.summon === 'shop') return h + renderShop();
@@ -945,7 +1026,7 @@
     D.SUMMON_ORDER.forEach((k) => {
       const def = D.SUMMON[k], unlocked = G.unlocked(def.unlock), p = G.summonProgress(k);
       h += '<div class="dcard k-' + k + (unlocked ? '' : ' locked') + '"><div class="dbody">' + sumArt(k) +
-        '<div class="rinfo"><div class="dname">' + def.name + (unlocked ? '<small>소환 Lv.' + p.lv + '</small>' : '') + '</div>' +
+        '<div class="rinfo"><div class="dname">' + def.name + (unlocked ? '<small>Lv.' + p.lv + '</small>' : '') + '</div>' +
         '<p>' + (unlocked ? (G.pityLeft(k) > 0 ? '<span class="pity">' + (G.pityLeft(k) === 1 ? '다음 소환은 ' + gname(D.SUMMON_PITY[k].grade) + ' 등급 확정' : G.pityLeft(k) + '회 안에 ' + gname(D.SUMMON_PITY[k].grade) + ' 등급 확정') + '</span>' : '') : '') + '</p>' +
         (unlocked ? '<div class="sumlv">' + prog(p.cur, p.need, p.max ? '최대' : p.cur + ' / ' + p.need) + '<button class="linkbtn" data-act="rates" data-arg="' + k + '">확률표</button></div>' : '') + '</div></div>';
       if (unlocked) {
@@ -1006,6 +1087,8 @@
 
   // ============================================================ 상점
   const shopFree = () => G.shopBought('free') < 1;
+  /** 소환 점: 오늘 일일 미션 '소환 11회'를 아직 못 채웠고 11회 소환할 다이아가 있을 때 (그 미션이 없으면 다이아만 본다) */
+  function sumDot() { const s = S(), m = D.DAILY.find((x) => x.k === 'summon'); return s.gem >= D.SUMMON_COST[11] && (!m || (s.daily.c.summon || 0) < m.n); }
   function renderShop() {
     const s = S();
     let h = '';
@@ -1028,7 +1111,7 @@
         '<div class="rinfo"><div class="rname">' + it.name + '<span class="lv">' + (it.timed ? (G.monthLeft() ? G.monthLeft() + '일 남음' : it.days + '일') : '한 번 구매') + '</span></div><div class="rsub">' + it.desc + '</div></div>' +
         (own ? '<button class="btn max">보유 중</button>' : '<button class="btn gold" data-act="iapBuy" data-arg="' + k + '"><small>구매</small><b>' + U.comma(it.price) + '원</b></button>') + '</div>';
     });
-    h += '<p class="note">구매 한도는 매일 자정에 초기화돼요.<br>골드 자루, 강화석 교환 가격은 지금 스테이지에 맞춰 달라져요.</p>';
+    h += '<p class="note">구매 한도는 매일 자정에 초기화돼요.<br>골드 자루와 강화석 교환은 지금 스테이지에 맞춰 달라져요.</p>';
     return h;
   }
 
@@ -1061,7 +1144,7 @@
     });
     h += '</table>';
     if (kind === 'gear') h += '<p class="credits">같은 등급 안의 단계 확률: 4등급 ' + def.tier[0] + '%, 3등급 ' + def.tier[1] + '%, 2등급 ' + def.tier[2] + '%, 1등급 ' + def.tier[3] + '%<br>무기, 방어구, 장신구는 같은 확률로 나와요.</p>';
-    { const g = gname(D.SUMMON_PITY[kind].grade); h += '<p class="credits">' + g + ' 등급이 나올 수 있는 소환 레벨부터, ' + D.SUMMON_PITY.n + '회 동안 ' + g + ' 등급 이상이 없으면 다음 한 번은 ' + g + ' 등급 확정이에요. ' + (kind === 'gear' ? '가장 약한 부위로 나와요.' : '아직 없는 것부터 나와요.') + '</p>'; }
+    { const g = gname(D.SUMMON_PITY[kind].grade); h += '<p class="credits">' + g + ' 등급이 나올 수 있는 소환 레벨부터, ' + D.SUMMON_PITY.n + '회 동안 ' + g + ' 등급 이상이 없으면 다음 한 번은 ' + g + ' 등급 확정이에요. ' + (kind === 'gear' ? '가장 약한 부위로 나와요.' : '아직 없는\u00a0것부터 나와요.') + '</p>'; }
     UI.modal({ key: 'rates', title: def.name + ' 확률표', body: h, foot: '<button class="btn gray" data-act="close">확인</button>' });
   }
   function showSummon(kind, res) {
@@ -1141,7 +1224,7 @@
         h += claimAllBtn('ach');
         list.forEach((x) => {
           h += '<div class="row mission' + (x.done ? ' claimed' : '') + '"><div class="rinfo"><div class="rname">' + x.a.name + '<span class="lv">' + Math.min(x.got + 1, x.a.tiers.length) + '단계 / ' + x.a.tiers.length + '</span></div>' +
-            '<div class="rsub">' + (x.a.pre || '') + U.comma(x.goal) + x.a.unit + (x.got < D.NICK_TIER ? ', ' + D.NICK_TIER + '단계에서 별명' : ', 별명 ‘' + D.NICK[x.a.k].name + '’') + '</div>' + prog(Math.min(x.cur, x.goal), x.goal, U.fmt(Math.min(x.cur, x.goal)) + '/' + U.fmt(x.goal)) + '</div>' +
+            '<div class="rsub">' + (x.a.pre || '') + U.comma(x.goal) + x.a.unit + (x.got < D.NICK_TIER ? ', ' + D.NICK_TIER + '단계에서 별명' : ', 별명 <span class="nobr">‘' + D.NICK[x.a.k].name + '’</span>') + '</div>' + prog(Math.min(x.cur, x.goal), x.goal, U.fmt(Math.min(x.cur, x.goal)) + '/' + U.fmt(x.goal)) + '</div>' +
             (x.done ? '<button class="btn max">완료</button>' : '<button class="btn' + (x.ready ? ' gold' : ' gray cant') + '" data-act="achClaim" data-arg="' + x.a.k + '">' + cost('ic_gem', x.reward) + '</button>') + '</div>';
         });
         return h;
@@ -1155,14 +1238,14 @@
         (st.bonus ? '<button class="btn max">완료</button>' : '<button class="btn' + (st.allClaimed ? ' gold' : ' gray cant') + '" data-act="dailyBonus">' + cost('ic_gem', D.DAILY_BONUS) + '</button>') + '</div>';
       return h;
     };
-    UI.modal({ key: 'daily', title: '미션', body: render(), render: () => { $('mbody').innerHTML = render(); } });
+    UI.modal({ key: 'daily', title: '미션', cls: 'tall', body: render(), render: () => { $('mbody').innerHTML = render(); } });
   }
   /** 받은 보상을 카드로 잠깐 보여 준다: 열린 창이 있으면 그 위에, 없으면 게임 화면 위에. 숫자가 차오르고 누르면 닫힘
    *  r: { gem, stone, gold, scroll, relicList: [{k, n}], relic: 개수 }, note: 카드 아래 한 줄 */
   function rewardPop(title, r, note) {
     const card = (icon, n, label, fmt) => '<div class="rw">' + icon + '<b data-n="' + n + '">' + fmt(n) + '</b><span>' + label + '</span></div>';
     let rw = '';
-    if (r.gold) rw += card(ibox('ic_ingot', 40), r.gold, '골드', U.fmt);
+    if (r.gold) rw += card(ibox('ic_coin_s', 32), r.gold, '골드', U.fmt);
     if (r.gem) rw += card(ibox('ic_gem', 32), r.gem, '다이아', U.comma);
     if (r.stone) rw += card(ibox('ic_stone', 32), r.stone, '강화석', U.comma);
     if (r.scroll) rw += card(ibox('ic_sscroll', 32), r.scroll, '두루마리', U.comma);
@@ -1261,12 +1344,12 @@
       const dur = U.time((x.end - x.start) / 1000);
       h += '<div class="runrow' + (x.cur ? ' now' : '') + '"><em>' + x.n + '차</em><div class="rbar"><i style="width:' + Math.max(4, x.best / top * 100) + '%"></i><span' + (x.best / top < 0.2 ? ' style="left:calc(' + Math.max(4, x.best / top * 100) + '% + 5px)"' : '') + '>' + D.stageLabel(x.best) + '</span></div><small>' + (x.cur ? '진행 중' : dur + (x.gain ? ', 증표 +' + x.gain : '')) + '</small></div>';
     });
-    if (!s.runs.length) h += '<p class="note">재소환하면 지난 원정이 여기에 쌓여 비교할 수 있어요.</p>';
+    if (!s.runs.length) h += '<p class="note">' + keepSu('재소환하면 지난 원정이 여기에 쌓여 비교할 수 있어요.') + '</p>';
     UI.modal({ key: 'records', title: '명예의 전당', body: h, foot: '<button class="btn gray" data-act="profile">돌아가기</button><button class="btn gray" data-act="close">닫기</button>' });
   }
-  // ============================================================ 기능 안내, NEW 표시
-  const newTag = (k) => (S().newFeat[k] ? '<em class="newtag">NEW</em>' : '');
-  /** 지금 보고 있는 화면의 NEW 표시를 지운다 (다른 화면으로 넘어갈 때) */
+  // ============================================================ 기능 안내, 신규 표시
+  const newTag = (k) => (S().newFeat[k] ? '<em class="newtag">신규</em>' : '');
+  /** 지금 보고 있는 화면의 신규 표시를 지운다 (다른 화면으로 넘어갈 때) */
   function clearNew() {
     const nf = S().newFeat;
     D.FEATURES.forEach((f) => { if (nf[f.k] && f.tab === UI.tab && (!f.sub || UI.sub[f.tab] === f.sub)) delete nf[f.k]; });
@@ -1382,6 +1465,8 @@
   }
   /** 진행이 통째로 바뀐 뒤: 전투와 화면을 새 진행에 맞춘다 */
   function afterSwap(msg, kind) {
+    UI.rbAfterAway = false;      // 바꾸기 전 진행에서 누른 재소환은 잇지 않는다
+    UI.climb = null;      // 하던 연속 등반도 잇지 않는다 (남아 있으면 탑을 한 번 깰 때 연속 등반처럼 이어 오른다)
     B.init(); UI.closeModal(true); UI.dirty = true; renderNav(); updateDots();
     UI.toast(msg, kind);
   }
@@ -1429,10 +1514,11 @@
     // 한 문장씩 줄을 바꾸면 뚝뚝 끊겨 읽히므로 본문은 한 문단으로 잇고, 맺는 말만 줄을 바꾼다
     return [open, fight, gossip].filter(Boolean).join(' ') + '\n' + close;
   }
+  // 옛 세이브에 든 편지도 '여신님 / 거'로 갈리지 않게 (새 편지는 쓸 때부터 줄 안 바뀌는 빈칸)
   function letterHtml(e) {
     const d = new Date(e.t || Date.now()), pad = (n) => (n < 10 ? '0' : '') + n;
     return '<div class="letter k-' + e.kind + '"><div class="lhead"><b>' + esc(e.title) + '</b><span>#' + e.n + ' ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</span></div>' +
-      '<p>' + esc(e.body) + '</p>' + (e.sign ? '<p class="sign">' + esc(e.sign) + '</p>' : '') + (e.meta ? '<div class="lmeta">' + esc(e.meta) + '</div>' : '') + '</div>';
+      '<p>' + esc(e.body).replace(/여신님 거 맞죠/g, '여신님\u00a0거 맞죠') + '</p>' + (e.sign ? '<p class="sign">' + esc(e.sign) + '</p>' : '') + (e.meta ? '<div class="lmeta">' + esc(e.meta) + '</div>' : '') + '</div>';
   }
   /** 보상 숫자를 0부터 차오르게: 카드가 하나씩 뜨는 순서에 맞춰 조금씩 늦게 시작한다 */
   function countUp(els, quick) {
@@ -1456,7 +1542,17 @@
       // 2배: 광고 제거를 샀으면 바로, 아니면 광고를 본 뒤 (광고가 붙기 전까지는 G.showAd가 바로 넘어간다)
       if (x2 && !G.owns('noAds') && !UI.offlineAdDone) { G.showAd(() => { UI.offlineAdDone = true; if (UI.offlineClaim) UI.offlineClaim(true); }); return; }
       UI.offlineAdDone = false;
-      const done = () => { G.gain(r); sfx('reward'); UI.closeModal(true); UI.dirty = true; B.emote(B.hero, 'heart', 1.6); G.emit('say', 'hero', U.pick(B.LINES.back)); if (onClaim) onClaim(); };
+      const done = () => {
+        // 보상을 넣고 받을 몫을 비우는 것(onClaim)을 한 번에 먼저 한다. 주워 둔 분실물의 다이아도 받을 때 넣는다
+        G.gain(r);
+        if (onClaim) onClaim();
+        delete e.wait; s.awayLost = null;
+        if (found && lostKeep(found)) { bump('cur-gem'); lostCheckDone(1500); }
+        sfx('reward'); UI.closeModal(true); UI.dirty = true; B.emote(B.hero, 'heart', 1.6); G.emit('say', 'hero', U.pick(B.LINES.back));
+        // 재소환을 누른 길로 띄운 일지면 받은 뒤 이어서 재소환한다 (같은 흐름에서 바로: 받은 골드가 그대로 본부 증축으로 간다).
+        // 일지 뒤에서 보스전이 시작됐으면 끝난 뒤에 잇는다 (UI.update)
+        if (UI.rbAfterAway && B.mode === 'stage') { UI.rbAfterAway = false; ACT.rebirthYes(); }
+      };
       UI.offlineClaim = null;
       if (!x2) { done(); return; }
       // 2배: 숫자가 두 배로 차오르는 걸 보여 준 뒤 받는다
@@ -1468,20 +1564,25 @@
       countUp(els, true);
       setTimeout(done, 900); };
     const s = S(), found = lostAway(r.sec);
-    if (found) { const after = onClaim; onClaim = () => { if (after) after(); lostCheckDone(1500); }; bump('cur-gem'); }
+    // 받기 전에 새로 고쳐지거나 창이 닫혀 다시 띄우는 것이면, 그때 써 둔 받지 않은 편지는 빼고 새로 쓴다 (같은 편지가 두 번 쌓이지 않게)
+    const old = s.journal.findIndex((x) => x.wait);
+    if (old >= 0) { if (s.journal[old].n === s.journalN) s.journalN--; s.journal.splice(old, 1); }
     const meta = '골드 +' + U.fmt(r.gold) + ', 경험치 +' + U.fmt(r.exp) + (r.stone ? ', 강화석 +' + r.stone : '') + (r.dust ? ', 별가루 +' + U.comma(r.dust) : '') + (found ? ', 다이아 +' + D.LOST.gem : '');
-    const ps = found ? '\n참, ' + (found.who ? U.josa(found.who, '이/가') : '저희가') + ' ' + U.josa(found.item.name, '을/를') + ' 주워 뒀어요. 여신님 거 맞죠?' : '';
+    // '여신님 거' 사이는 줄이 안 바뀌는 빈칸(\u00a0): '거'만 다음 줄 머리로 떨어지지 않게
+    const ps = found ? '\n참, ' + (found.who ? U.josa(found.who, '이/가') : '저희가') + ' ' + U.josa(found.item.name, '을/를') + ' 주워 뒀어요. 여신님\u00a0거 맞죠?' : '';
     const e = G.addLetter({ kind: 'idle', title: U.time(r.sec) + ' 방치', body: idleLetter(r) + ps, sign: '— ' + s.heroName + ' 올림', meta });
+    e.wait = 1;      // 받기를 누르면 지운다
     const bonus = G.C.pet.idle + G.C.relic.idle;
     s.journalNew = Math.max(0, s.journalNew - 1);      // 지금 바로 읽으므로 새 편지로 세지 않는다
     UI.modal({ key: 'offline', title: '방치 일지 #' + e.n, noClose: true, silent: true,
       body: '<div class="letters">' + letterHtml({ kind: e.kind, title: e.title, body: e.body, sign: e.sign, t: e.t, n: e.n }) + '</div>' +
         (r.sec >= D.OFFLINE_MAX ? '<p class="mtext"><small>방치 보상은 최대 12시간까지 쌓여요</small></p>' : '') +
         (bonus > 0 ? '<p class="offsum">방치 보너스 <b>+' + U.pct(bonus) + '</b></p>' : '') +
-        '<div class="rewards"><div class="rw">' + ibox('ic_ingot', 40) + '<b data-n="' + r.gold + '">' + U.fmt(r.gold) + '</b><span>골드</span></div>' +
+        '<div class="rewards"><div class="rw">' + ibox('ic_coin_s', 42, 3) + '<b data-n="' + r.gold + '">' + U.fmt(r.gold) + '</b><span>골드</span></div>' +
         '<div class="rw">' + ibox('ic_exp', 42, 2) + '<b data-n="' + r.exp + '">' + U.fmt(r.exp) + '</b><span>경험치</span></div>' +
-        (r.stone ? '<div class="rw">' + ibox('ic_stone', 32) + '<b data-n="' + r.stone + '">' + U.fmt(r.stone) + '</b><span>강화석</span></div>' : '') +
-        (r.dust ? '<div class="rw"><span class="ibox">' + starIco('#bfe3ff', 30) + '</span><b data-n="' + r.dust + '">' + U.fmt(r.dust) + '</b><span>별가루</span></div>' : '') + '</div>',
+        // 그림 상자는 모두 42칸으로 (숫자 줄이 골드, 경험치와 같은 높이에 오게). 강화석은 배율 2로 그림 크기를 그대로 둔다
+        (r.stone ? '<div class="rw">' + ibox('ic_stone', 42, 2) + '<b data-n="' + r.stone + '">' + U.fmt(r.stone) + '</b><span>강화석</span></div>' : '') +
+        (r.dust ? '<div class="rw"><span class="ibox" style="width:42px;height:42px">' + starIco('#bfe3ff', 30) + '</span><b data-n="' + r.dust + '">' + U.fmt(r.dust) + '</b><span>별가루</span></div>' : '') + '</div>',
       foot: G.owns('noAds') ? '<button class="btn gold" data-act="offlineX2">2배로 받기</button>'
         : '<button class="btn gray" data-act="offlineClaim">받기</button><button class="btn gold" data-act="offlineX2"><small>무료</small><b>2배로 받기</b></button>' });
     countUp(document.querySelectorAll('#modal-root .rw b[data-n]'));
@@ -1560,9 +1661,13 @@
   /** 의뢰 목록: 지금 의뢰와 다음 의뢰들 */
   function questListHtml() {
     const st = G.questState(), idx = S().quest.idx;
+    // 갈 곳이 없는 의뢰(스테이지, 몬스터 처치)는 '바로 가기' 없이 보상만 보여 준다
+    const go = st.q.act || (st.q.go && G.unlocked(D.NAV.find((n) => n.key === st.q.go).unlock));
     let h = '<p class="attsub">의뢰는 순서대로 하나씩 나와요</p>';
     h += '<div class="row mission qnow"><div class="rinfo"><div class="rname">' + st.q.text + '<span class="lv">진행 중</span></div>' + prog(Math.min(st.cur, st.need), st.need, U.fmt(Math.min(st.cur, st.need)) + '/' + U.fmt(st.need)) + '</div>' +
-      '<button class="btn' + (st.done ? ' gold' : ' gray') + '" data-act="questGo">' + (st.done ? cost('ic_gem', st.q.r) : '<small>바로 가기</small>' + cost('ic_gem', st.q.r)) + '</button></div>';
+      (st.done ? '<button class="btn gold" data-act="questGo">' + cost('ic_gem', st.q.r) + '</button>'
+        : go ? '<button class="btn gray" data-act="questGo"><small>바로 가기</small>' + cost('ic_gem', st.q.r) + '</button>'
+          : '<span class="qrw">' + cost('ic_gem', st.q.r) + '</span>') + '</div>';
     for (let i = 1; i <= 6; i++) {
       const q = D.guideAt(idx + i);
       h += '<div class="row mission qnext"><div class="rinfo"><div class="rname"><span class="qno">' + i + '</span>' + q.text + '</div></div><span class="qrw">' + cost('ic_gem', q.r) + '</span></div>';
@@ -1604,12 +1709,21 @@
     const n = S().dg.tower.lv - c.from, best = n > (S().rec.climb || 0);
     if (best) S().rec.climb = n;
     if (quiet) { UI.toast('연속 등반 끝, ' + n + '층 올랐어요', 'good'); return; }
+    suppressClick = performance.now() + 400;      // 나가기를 거푸 누르던 손가락이 막 뜬 결과 창을 바로 닫지 않게 (아래 던전 결과 창과 같다)
     UI.modal({ key: 'dgres', title: '연속 등반 끝', silent: true, body: '<div class="rays"><b class="raidscore">+' + n + '층</b></div><p class="mtext">지금 <b>' + S().dg.tower.lv + '층</b>까지 올랐어요.' + (best && n ? '<br>한 번에 오른 층수 <b>신기록</b>!' : '') + '</p>' +
       (n ? '<div class="rewards"><div class="rw">' + ibox('ic_gem', 32) + '<b>' + U.comma(c.gem) + '</b><span>다이아</span></div><div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.comma(c.stone) + '</b><span>강화석</span></div>' +
         (c.relic ? '<div class="rw">' + ibox('ic_rl_horn', 32) + '<b>' + U.comma(c.relic) + '</b><span>유물 조각</span></div>' : '') + '</div>' : ''),
       foot: '<button class="btn gray" data-act="close">확인</button>' });
     sfx(n ? 'reward' : 'fail');
   }
+  /** 던전 결과 창 아래 버튼: 입장 횟수가 남았으면 '한 번 더'(토벌, 러시는 이번 주 완료가 아닐 때), 다른 던전은 '다음 단계'.
+   *  켜 둔 채 자정에 횟수가 차거나 월요일에 주간이 비워지면 'day'에서 이 버튼만 다시 그린다 (본문은 끝난 판의 결과 그대로) */
+  function dgResFoot(type) {
+    const def = D.DUNGEONS[type], keys = S().dg[type].keys, wk = type === 'raid' || type === 'rush';
+    const ok = wk ? keys > 0 && !G.weekDone(type) : (!def.keys || keys > 0);
+    return '<button class="btn gray" data-act="close">확인</button>' + (ok ? '<button class="btn red" data-act="dgEnter" data-arg="' + type + '">' + (wk ? '한 번 더' : type === 'tower' ? '다음 층' : '다음 단계') + '</button>' : '');
+  }
+  const dgResRender = (type) => () => { $('mfoot').innerHTML = dgResFoot(type); };
   function showDungeonResult(e) {
     const def = D.DUNGEONS[e.type];
     if (e.type === 'tower' && UI.climb) {
@@ -1618,24 +1732,28 @@
         c.gem += e.reward.gem || 0; c.stone += e.reward.stone || 0; c.relic += (e.relic || []).reduce((a, q) => a + q.n, 0);
         UI.toast(e.lv + '층 돌파, 계속 올라가요', 'good');
         B.hold = true;      // 다음 층에 들어가기 전에 보스전이 끼어들어 등반이 끊기지 않게
-        setTimeout(() => { B.hold = false; if (UI.climb === c && !(B.mode === 'stage' && B.enterDungeon('tower', S().dg.tower.lv + 1))) climbEnd(c, true); UI.dirty = true; }, 900);
+        // 쉼 사이에 다른 싸움이 시작됐거나 재소환, 불러오기로 판이 바뀌었으면(B.hold 가 이미 풀림) 다음 층에 들어가지 않고 알림으로 끝낸다
+        // (전에는 그 싸움이 0.9초 안에 끝나면 그 결과 창 밑에서 탑을 다시 올랐다)
+        setTimeout(() => { const keep = B.hold; B.hold = false; if (UI.climb === c && !(keep && B.mode === 'stage' && B.enterDungeon('tower', S().dg.tower.lv + 1))) climbEnd(c, true); UI.dirty = true; }, 900);
         return;
       }
       climbEnd(c);
       return;
     }
+    // 여기부터는 모두 결과 창을 띄운다. '나가기'를 거푸 누르던 손가락이 막 뜬 창을 바로 닫지 않게 (이긴 뒤 0.7초 사이의 나가기는 받지 않아 한 번 더 누르기 쉽다)
+    suppressClick = performance.now() + 400;
     if (e.type === 'raid') {
       const x = e.raid, rw = (x.gem ? '<div class="rw">' + ibox('ic_gem', 32) + '<b>' + U.comma(x.gem) + '</b><span>다이아</span></div>' : '') +
         mergeRelics(x.relic).map((q) => '<div class="rw">' + ibox('ic_rl_' + q.k, 32) + '<b>+' + q.n + '</b><span>' + D.RELICS[q.k].name + '</span></div>').join('');
       UI.modal({ key: 'dgres', title: '토벌 결과', silent: true, body: '<div class="rays"><b class="raidscore">' + U.comma(x.score) + '점</b></div><p class="mtext">이번 주 누적 <b>' + U.comma(x.total) + '점</b>' + (x.gem ? '<br>새 단계 보상을 받았어요!' : '') + '</p>' + (rw ? '<div class="rewards">' + rw + '</div>' : '') + nextGoal('raid'),
-        foot: '<button class="btn gray" data-act="close">확인</button>' + (S().dg.raid.keys > 0 ? '<button class="btn red" data-act="dgEnter" data-arg="raid">한 번 더</button>' : '') });
+        foot: dgResFoot('raid'), render: dgResRender('raid') });
       sfx(x.gem ? 'jackpot' : 'reward');
       return;
     }
     if (e.type === 'rush') {
       const x = e.rush, rw = x.gem ? '<div class="rewards"><div class="rw">' + ibox('ic_gem', 32) + '<b>' + U.comma(x.gem) + '</b><span>다이아</span></div><div class="rw">' + ibox('ic_stone', 32) + '<b>' + U.comma(x.stone) + '</b><span>강화석</span></div></div>' : '';
       UI.modal({ key: 'dgres', title: '보스 러시 결과', silent: true, body: '<div class="rays"><b class="raidscore">' + x.n + '마리</b></div><p class="mtext">' + (x.isBest ? '이번 주 <b>신기록</b>이에요!' : '이번 주 최고 <b>' + x.best + '마리</b>') + (x.gem ? '<br>새 단계 보상을 받았어요!' : '') + '</p>' + rw + nextGoal('rush'),
-        foot: '<button class="btn gray" data-act="close">확인</button>' + (S().dg.rush.keys > 0 ? '<button class="btn red" data-act="dgEnter" data-arg="rush">한 번 더</button>' : '') });
+        foot: dgResFoot('rush'), render: dgResRender('rush') });
       sfx(x.gem ? 'jackpot' : 'reward');
       return;
     }
@@ -1656,13 +1774,13 @@
     if (e.win) {
       const r = e.reward;
       let rw = '';
-      if (r.gold) rw += '<div class="rw">' + ibox('ic_ingot', 40) + '<b data-n="' + r.gold + '">' + U.fmt(r.gold) + '</b><span>골드</span></div>';
+      if (r.gold) rw += '<div class="rw">' + ibox('ic_coin_s', 32) + '<b data-n="' + r.gold + '">' + U.fmt(r.gold) + '</b><span>골드</span></div>';
       if (r.gem) rw += '<div class="rw">' + ibox('ic_gem', 32) + '<b data-n="' + r.gem + '">' + U.fmt(r.gem) + '</b><span>다이아</span></div>';
       if (r.stone) rw += '<div class="rw">' + ibox('ic_stone', 32) + '<b data-n="' + r.stone + '">' + U.fmt(r.stone) + '</b><span>강화석</span></div>';
       if (r.scroll) rw += '<div class="rw">' + ibox('ic_sscroll', 32) + '<b data-n="' + r.scroll + '">' + U.fmt(r.scroll) + '</b><span>두루마리</span></div>';
       rw += mergeRelics(e.relic).map((q) => '<div class="rw">' + ibox('ic_rl_' + q.k, 32) + '<b>+' + q.n + '</b><span>' + D.RELICS[q.k].name + '</span></div>').join('');
       UI.modal({ key: 'dgres', title: def.name + ' 클리어!', silent: true, body: '<div class="rays"><div class="bigart">' + sumArt(e.type) + '</div></div><p class="mtext">' + (e.type === 'tower' ? '<b>' + e.lv + '층</b>을 돌파했어요.' : '<b>Lv.' + e.lv + '</b> 클리어!') + '</p><div class="rewards">' + rw + '</div>',
-        foot: '<button class="btn gray" data-act="close">확인</button>' + ((!def.keys || S().dg[e.type].keys > 0) ? '<button class="btn red" data-act="dgEnter" data-arg="' + e.type + '">' + (e.type === 'tower' ? '다음 층' : '다음 단계') + '</button>' : '') });
+        foot: dgResFoot(e.type), render: dgResRender(e.type) });
       countUp(document.querySelectorAll('#modal-root .rw b[data-n]'));
     } else {
       UI.modal({ key: 'dgres', title: '도전 실패', silent: true, body: '<div class="dgfail"><div class="bigart">' + sumArt(e.type) + '</div></div><p class="mtext">' + (def.keys ? '입장 횟수는 그대로예요' : '조금 더 강해져서 다시 와요') + '</p>', foot: '<button class="btn gray" data-act="close">확인</button><button class="btn green" data-act="goGrow">강화하러 가기</button>' });
@@ -1720,7 +1838,7 @@
     if (!G.unlocked(D.NAV.find((n) => n.key === key).unlock)) return false;
     if (D.FEATURES.some((f) => f.tab === key && s.newFeat[f.k])) return true;
     switch (key) {
-      case 'grow': return s.tp > 0 || rebirthReady() || G.rankReady();
+      case 'grow': return s.tp > 0 || rebirthReady() || G.rankReady() || (G.starOpen() && starDot());
       case 'gear': return D.GEAR_TYPES.some(gearDot) || relicDot();
       case 'skill': {
         const open = G.skillSlotsOpen(), used = s.skills.slots.filter(Boolean).length;
@@ -1733,8 +1851,9 @@
         const owned = D.ALLY_ORDER.filter((k) => s.allies.lv[k] > 0);
         return (used < open && owned.length > used) || owned.some(A.allyCanLevel);
       }
-      case 'dungeon': return ['raid', 'rush'].concat(D.DUNGEON_ORDER).some((k) => D.DUNGEONS[k].keys && G.unlocked(D.DUNGEONS[k].unlock) && s.dg[k].keys > 0);
-      case 'summon': return s.gem >= D.SUMMON_COST[11] || shopFree() || G.colClaimable();
+      // 이번 주 단계 보상을 다 받은 토벌과 러시는 돌아도 받을 것이 없으므로 빼고 센다
+      case 'dungeon': return ['raid', 'rush'].filter((k) => !G.weekDone(k)).concat(D.DUNGEON_ORDER).some((k) => D.DUNGEONS[k].keys && G.unlocked(D.DUNGEONS[k].unlock) && s.dg[k].keys > 0);
+      case 'summon': return sumDot() || shopFree() || G.colClaimable();
     }
     return false;
   }
@@ -1773,7 +1892,15 @@
   function setText(id, v) { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } }
   function setW(id, p) { const v = (U.clamp(p, 0, 1) * 100).toFixed(1) + '%'; if (cache['w' + id] !== v) { cache['w' + id] = v; $(id).style.width = v; } }
   function setCls(el, cls, on, key) { if (cache[key] !== on) { cache[key] = on; el.classList.toggle(cls, on); } }
-  let tSlow = 0, tAff = 0, pipEls = null;
+  let tSlow = 0, tAff = 0, pipEls = null, evQuiet = 0, evCalm = 0;     // evQuiet: 오늘의 이벤트 창을 띄울 때를 세기 시작한 때. evCalm: 배너, 알림, 보상 카드, 보스전이 마지막으로 끝난 뒤 조용해진 때
+  // 가린 동안은 세지 않는다. 돌아오면 세기 시작한 때를 가린 시간만큼 뒤로 민다 (안 보인 시간이 20초에 들어가 조용한 3초를 건너뛰지 않게).
+  // 보인 동안 센 것은 남긴다 (처음부터 다시 세면 짧게 자주 다른 앱을 오가는 사람에게는 끝내 뜨지 않는다). 조용한 3초는 돌아온 뒤부터 다시 센다
+  let evHid = 0;
+  document.addEventListener('visibilitychange', () => {
+    const t = performance.now();
+    if (document.hidden) { if (!evHid) evHid = t; } else if (evHid) { if (evQuiet) evQuiet += t - evHid; evHid = 0; }      // 가림 알림이 거푸 와도 처음 가린 때부터 센다
+    evCalm = 0;
+  });
 
   // ============================================================ 여신님의 분실물
   const lost = { next: D.LOST.first, left: 0, item: null };
@@ -1800,18 +1927,31 @@
     const s = S(), got = s.lostGot || {}, set = lostSet();
     if (!set || !D.LOST.items.slice(set.from, set.from + set.n).every((x, i) => got[set.from + i])) return;
     s.story[set.story] = 1;
-    setTimeout(() => { G.gain({ gem: set.done }); bump('cur-gem'); UI.toast('분실물을 다 모았어요! 다이아 +' + set.done, 'good'); UI.playStory(set.story, true); }, delay);
+    // 다이아는 표시와 함께 바로 넣고(알림 전에 꺼도 남게), 장면은 세이브의 대기열에 (가려도, 꺼도 다음에 들려준다)
+    G.gain({ gem: set.done });
+    storyOnce(set.story, delay);
+    storySoon(delay, () => { bump('cur-gem'); UI.toast('분실물을 다 모았어요! 다이아 +' + set.done, 'good'); });
   }
-  /** 자리를 비운 동안 대원이 주워 둔 분실물 (없으면 null) */
+  /** 자리를 비운 동안 대원이 주워 둔 분실물을 고르기만 한다 (없으면 null). 받기를 누를 때 lostKeep으로 넣는다.
+      뽑기는 받을 때까지 한 번만 하고 세이브(awayLost)에 둔다: 받기 전에 새로 고쳐 다시 뽑을 수 없게 */
   function lostAway(sec) {
     const s = S(), set = lostSet();
-    if (!set || !s.named || sec < D.LOST.away || Math.random() >= D.LOST.awayP) return null;
-    const got = s.lostGot || (s.lostGot = {}), left = [];
+    if (!set || !s.named || sec < D.LOST.away) return null;
+    const got = s.lostGot || {}, left = [];
     for (let i = set.from; i < set.from + set.n; i++) if (!got[i]) left.push(i);
     if (!left.length) return null;
-    const i = U.pick(left); got[i] = 1; s.cnt.lost = (s.cnt.lost || 0) + 1; G.gain({ gem: D.LOST.gem });
-    const out = s.allies.slots.filter(Boolean);
-    return { item: D.LOST.items[i], who: out.length ? D.ALLIES[U.pick(out)].name : '' };
+    if (s.awayLost == null) { const out = s.allies.slots.filter(Boolean); s.awayLost = Math.random() < D.LOST.awayP ? { i: U.pick(left), who: out.length ? U.pick(out) : '' } : 0; }
+    const f = s.awayLost;
+    if (!f) return null;
+    if (left.indexOf(f.i) < 0) f.i = U.pick(left);      // 뽑아 둔 것을 그사이 찾았으면 남은 것 가운데서
+    return { i: f.i, item: D.LOST.items[f.i], who: D.ALLY_ORDER.indexOf(f.who) >= 0 ? D.ALLIES[f.who].name : '' };      // 동료 목록에 있는 이름만 (손으로 고친 코드의 'toString' 같은 값을 거른다)
+  }
+  /** 고른 분실물을 넣는다. 이미 찾은 것이면 넣지 않는다 */
+  function lostKeep(f) {
+    const s = S(), got = s.lostGot || (s.lostGot = {});
+    if (got[f.i]) return false;
+    got[f.i] = 1; s.cnt.lost = (s.cnt.lost || 0) + 1; G.gain({ gem: D.LOST.gem });
+    return true;
   }
   /** 지금 모으는 묶음 (다 모았으면 null) */
   function lostSet() { return D.LOST.sets.find((x) => !S().story[x.story]) || null; }
@@ -1822,11 +1962,12 @@
     setText('t-lv', 'Lv.' + s.lv);
     setText('t-name', s.heroName);
     {
-      // 기사 머리 위 별명표: 싸우는 동안만, 연출 중에는 숨긴다
+      // 기사 머리 위 별명표: 싸우는 동안만, 연출 중이나 말풍선이 떠 있을 때는 숨긴다
+      // (기사와 동료의 말풍선이 별명표 자리를 덮는다. 기사 말풍선 머리에는 별명이 이미 적혀 있다)
       const tag = $('herotag'), nk = G.nickOwned(s.nick) ? D.NICK[s.nick].name : '';
-      const show = !!nk && B.hero.state !== 'dead' && !B.intro && !$('game').classList.contains('titling') && !$('story').classList.contains('on');
+      const show = !!nk && B.hero.state !== 'dead' && !B.intro && !$('game').classList.contains('titling') && !$('story').classList.contains('on') && !$('bubble-hero').classList.contains('on');
       setText('herotag', nk);
-      setCls(tag, 'on', show, 'herotag');
+      setCls(tag, 'on', show, 'herotagOn');      // 글자와 다른 칸에 둔다 (같은 칸이면 매 프레임 글자를 다시 쓴다)
       if (show) { tag.style.left = G.R.cssX(B.hero.x) + 'px'; tag.style.top = (G.R.cssY(B.hero.y - 30) - 16) + 'px'; }
     }
     setW('t-exp', s.exp / D.expNeed(s.lv));
@@ -1842,7 +1983,7 @@
     const field = $('field');
     const special = B.mode !== 'stage';
     setCls(field, 'bossmode', special, 'bossmode');
-    setCls(field, 'dgmode', B.mode === 'dungeon', 'dgmode');
+    setCls(field, 'dgmode', B.mode === 'dungeon' || !!(B.hold && UI.climb), 'dgmode');      // 연속 등반의 층 사이 쉼에도 '나가기'를 그대로 둔다 (그 자리의 출석부가 눌리지 않게)
     if (B.mode === 'dungeon') {
       const def = D.DUNGEONS[B.dg.type];
       setText('t-stage', B.dg.type === 'tower' ? B.dg.lv + '층' : B.dg.type === 'raid' ? '토벌' : B.dg.type === 'rush' ? (B.dg.killed + 1) + '번째' : 'Lv.' + B.dg.lv);
@@ -1852,6 +1993,8 @@
       setText('t-chapter', D.chapterOf(s.stage).name);
     }
     if (special) {
+      // 보스전과 던전에서는 보스 도전 줄을 내린다 (진 뒤 기다리는 중이면 #stagebox.wait 규칙이 .bossmode 숨김을 이겨, 싸우는 동안에도 '더 강해지면 재도전, 보스 도전!'이 보이고 안내 고리가 그 단추를 짚었다)
+      setCls($('stage-prog'), 'ready', false, 'bossready');
       if (B.mode === 'dungeon') setText('t-bname', D.DUNGEONS[B.dg.type].name);
       if (B.mode === 'dungeon' && B.dg.type === 'raid') {
         const r = S().raid, score = Math.floor(B.dg.dmg / B.dg.unit), next = r.got < D.RAID_TIERS.length ? D.RAID_TIERS[r.got] : r.total + score || 1;
@@ -1873,8 +2016,12 @@
         cache.pips = k;
         for (let i = 0; i < pipEls.length; i++) pipEls[i].classList.toggle('on', i < k);
       }
-      setCls($('stage-prog'), 'ready', B.canChallenge() && !s.autoBoss, 'bossready');
+      // 자동 도전이 꺼졌거나, 진 뒤 더 강해지기를 기다리는 중이면 직접 도전할 수 있게 버튼을 띄운다
+      const wait = G.bossWaiting();
+      setCls($('stage-prog'), 'ready', B.canChallenge() && !B.hold && (!s.autoBoss || wait), 'bossready');      // 연속 등반의 층 사이 쉼에는 띄우지 않는다 (쉼에 시작한 보스전에 '나가기'가 남는다)
       setCls($('btn-autoboss'), 'on', s.autoBoss, 'autoboss');
+      setCls($('stagebox'), 'wait', wait, 'bosswait');
+      setCls($('stagebox'), 'weak', G.bossWeak(), 'bossweak');      // 진 뒤로 아직 약하면 보스 버튼을 조르지 않는다 (안내 고리가 강화를 짚는 동안)
     }
 
     // 스킬 슬롯
@@ -1900,17 +2047,25 @@
     const qt = q.q.text + '|' + q.cur + '|' + q.done;
     if (cache.quest !== qt) {
       cache.quest = qt;
-      $('t-quest').innerHTML = q.done ? q.q.text + ' <small>완료! 눌러서 보상 받기 ▶</small>' : q.q.text + ' <small>(' + U.comma(q.cur) + '/' + U.comma(q.need) + ')</small>';
+      // 완료하면 '받기 ▶'. 이름이 길면 이름 쪽이 줄어들고 '받기 ▶'는 늘 다 보인다 (#questbar.done .qtext)
+      $('t-quest').innerHTML = '<span class="qname">' + q.q.text + '</span> <small>' + (q.done ? '받기 ▶' : '(' + U.comma(q.cur) + '/' + U.comma(q.need) + ')') + '</small>';
       $('questbar').classList.toggle('done', q.done);
       $('t-qreward').textContent = q.q.r;
     }
 
     tSlow += dt; tAff += dt;
     updateGuide(dt);
-    // 오늘 처음 들어오면 (편지, 이름 짓기가 끝난 뒤) 출석부를 한 번 펼친다
-    if (!UI.attendShown && G.attendCan() && !UI.modalKey && !UI.sleeping && !lateStory() && s.introSeen && s.named && B.mode === 'stage') {
+    storyTick();
+    // 오늘 처음 들어오면 (편지, 이름 짓기가 끝난 뒤) 출석부를 한 번 펼친다.
+    // 켜 둔 채 날이 바뀌어 다시 펼칠 때는 손을 뗀 지 1.5초가 지난 뒤에 (두드리는 손가락에 바로 닫히지 않게).
+    // 보상 카드와 배너(재소환 축하의 본부 증축 줄 같은 것)가 사라진 뒤에
+    if (!UI.attendShown && G.attendCan() && !UI.modalKey && !UI.sleeping && !lateStory() && !story && s.introSeen && s.named && B.mode === 'stage' &&
+        !document.querySelector('.claimpop') && !(UI.attendDay && performance.now() - UI.lastInput < 1500)) {
       UI.attendT = (UI.attendT || 0) + dt;
-      if (UI.attendT > 1.5) { UI.attendShown = true; openAttend(); }
+      // 배너는 펼치는 순간에만 본다 (배속으로 빠르게 오를 때는 클리어 배너와 다음 보스 경고 사이가 3초보다 짧다)
+      // 펼치는 순간에는 손을 뗀 지 1.5초가 지나야 한다 (첫 접속에 전투 화면을 두드리던 손가락에 바로 닫히지 않게).
+      // 화면을 누르고 있는 동안에도 펼치지 않는다 (누르는 동안은 손댄 때가 새로 적히지 않아, 손가락 밑에 뜬 창이 뗄 때 닫힐 수 있다)
+      if (UI.attendT > 1.5 && performance.now() - (UI.bannerT || -1e9) > 1600 && performance.now() - UI.lastInput > 1500 && !fingers && !hold) { UI.attendShown = true; UI.attendDay = false; openAttend(); }
     } else UI.attendT = 0;
     checkAfk();
     // 오래 만지지 않으면 절전으로 넘어간다 (보스전, 던전, 이야기는 끝난 뒤에)
@@ -1937,14 +2092,32 @@
       const sky = UI.sleeping ? '#000000' : G.R.skyTop();
       if (cache.sky !== sky) { cache.sky = sky; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', sky); }
       if (G.mailTick()) { const mb = $('btn-mail'); mb.classList.remove('ring'); void mb.offsetWidth; mb.classList.add('ring'); sfx('page'); }
-      if (s.auto.rb && G.unlocked(D.AUTO_UNLOCK.rb) && rebirthReady() && B.mode === 'stage' && !UI.modalKey && B.hero.state !== 'dead' && !$('story').classList.contains('on')) { UI.toast('자동 재소환', 'good'); ACT.rebirthYes(); }
-      else if (!UI.stuckTold && !UI.sleeping && G.rebirthHint().k === 'ok' && stuck()) { UI.stuckTold = true; UI.toast('지금 재소환하면 증표 +' + U.comma(G.rebirthGain()) + ' (성장 › 재소환)', 'good'); UI.dirty = true; }
+      // 자동 재소환이 켜져 있으면 막힘 알림은 띄우지 않는다 (막는 것이 풀리면 저절로 재소환하고 배너가 알려 준다)
+      const autoRb = s.auto.rb && G.unlocked(D.AUTO_UNLOCK.rb);
+      // 일지를 받은 뒤 보스전이 이어져 미뤄 둔 재소환은 보스전이 끝나고 창과 이야기가 없을 때 잇는다
+      if (UI.rbAfterAway && !(+s.awayPend >= 60) && B.mode === 'stage' && !B.hold && !UI.modalKey && B.hero.state !== 'dead' && !UI.storyBusy()) { UI.rbAfterAway = false; ACT.rebirthYes(); }
+      // 연속 등반의 층 사이 쉼(B.hold)에는 하지 않는다 (등반이 끝난 뒤에 한다)
+      if (autoRb && rebirthReady() && B.mode === 'stage' && !B.hold && !UI.modalKey && B.hero.state !== 'dead' && !UI.storyBusy()) {
+        // 받지 않은 방치 보상이 있으면 받은 뒤에 한다 (재소환 축하와 방치 일지가 겹치지 않게)
+        // 따로 토스트를 띄우지 않는다 (토스트 자리가 재소환 배너의 증표, 본부 증축 줄을 가린다. 제목을 '자동 재소환'으로 늘리면 좁은 화면에서 콤보 숫자에 닿는다)
+        if (!(+s.awayPend >= 60)) ACT.rebirthYes();
+      } else if (!autoRb && !UI.stuckTold && !UI.sleeping && G.rebirthHint().k === 'ok' && stuck()) { UI.stuckTold = true; UI.toast('지금 재소환하면 증표 +' + U.comma(G.rebirthGain()) + ' (성장\u00a0›\u00a0재소환)', 'good'); UI.dirty = true; }
       const ev = G.event();
       { const nx = nextUnlock(), key = nx ? nx.join() : '';
         if (cache.nx !== key) { cache.nx = key; $('nextchip').style.display = nx ? '' : 'none'; if (nx) { $('t-next').textContent = nx[1]; $('t-nextat').textContent = D.stageLabel(nx[0]); } } }
       if (cache.ev !== ev.name) { cache.ev = ev.name; $('t-event').textContent = ev.name + ': ' + ev.desc.split(', ')[0]; $('evchip').classList.toggle('weekend', !!ev.weekend); $('evchip').classList.add('mini'); $('btn-event').style.display = ''; G.calc(); }
-      // 오늘의 이벤트: 하루 한 번, 처음 들어왔을 때 창으로 알려 준다
-      if (S().evSeen !== U.today() && S().named && S().maxStage > 5 && !UI.modalKey && !UI.sleeping && !lateStory() && B.mode === 'stage' && !$('story').classList.contains('on') && (UI.evWait = (UI.evWait || 0) + 1) > 4) { S().evSeen = U.today(); openEvent(true); }
+      // 오늘의 이벤트: 하루 한 번 창으로 알려 준다. 창과 이야기 없이 3초가 지난 뒤, 배너, 알림, 보상 카드가 모두 사라진 때에.
+      // 처음 시작한 날은 던전이 열린 뒤에 (그 전에는 전투 화면의 이벤트 버튼만)
+      // 손을 뗀 지 4초가 지나야 띄운다 (안내 고리는 2.5초에 뜬다. 고리를 따라 누른 곳 위로 창이 바로 덮이지 않게)
+      { const now = performance.now(), quiet = now - (UI.bannerT || -1e9) > 1600 && !$('toast-root').children.length && !document.querySelector('.claimpop');
+        const open = G.unlocked(U.today(S().created) === U.today() ? D.NAV.find((n) => n.key === 'dungeon').unlock : 5);
+        // 배너, 알림, 보상 카드, 보스전이 끝나고 3초 조용하면 띄운다. 빨리 오르는 중에는 2~3초마다 배너와 보스전이 와서 조용한 3초가 몇 분씩 오지 않으므로,
+        // 세기 시작한 지 20초가 넘으면 그것들은 펼치는 순간만 막는다
+        if (S().evSeen !== U.today() && S().named && open && !UI.modalKey && !UI.sleeping && !lateStory() && !$('story').classList.contains('on')) {
+          if (!evQuiet) evQuiet = now;
+          if (!quiet || B.mode !== 'stage') evCalm = 0; else if (!evCalm) evCalm = now;
+          if (now - evQuiet >= 3000 && evCalm && (now - evCalm >= 3000 || now - evQuiet >= 20000) && now - UI.lastInput > 4000 && !fingers && !hold) { evQuiet = 0; evCalm = 0; S().evSeen = U.today(); openEvent(true); }
+        } else { evQuiet = 0; evCalm = 0; } }
       if (navSig !== navSignature()) renderNav(); else updateDots();
       // MAX 단위 강화는 골드가 쌓일수록 살 수 있는 수가 달라지므로 주기적으로 다시 그린다
       if (UI.tab === 'grow' && UI.sub.grow === 'up' && s.opt.mult === 'max' && !hold) UI.dirty = true;
@@ -1960,7 +2133,8 @@
       if (UI.tab !== arg) { clearNew(); UI.tab = arg; $('panel').scrollTop = 0; const pb = $('panel-body'); pb.classList.remove('swap'); void pb.offsetWidth; pb.classList.add('swap'); }
       UI.dirty = true; renderNav(); sfx('tab');
     },
-    sub(arg) { const p = arg.split(':'); clearNew(); UI.sub[p[0]] = p[1]; UI.dirty = true; sfx('tab'); },
+    // 다른 하위 탭으로 바꾸면 목록을 맨 위부터 보여 준다 (탭을 바꿀 때와 같게)
+    sub(arg) { const p = arg.split(':'); clearNew(); if (UI.sub[p[0]] !== p[1]) $('panel').scrollTop = 0; UI.sub[p[0]] = p[1]; UI.dirty = true; sfx('tab'); },
     skillFill() {
       const ks = fillPick('skill').filter((k) => A.skillEquip(k));
       if (!ks.length) return nope();
@@ -1997,6 +2171,7 @@
       if ((S().hq[k] || 0) < D.HQ_MAX) fail('골드가 부족해요');
       return false;
     },
+    hqAuto() { const n = A.hqAuto(); if (!n) return fail('골드가 부족해요'); sfx('build'); UI.toast('본부 증축 ' + n + '회', 'good'); UI.dirty = true; B.react('upgrade'); },
     trait(arg) { const p = arg.split(':'); if (A.trait(p[0], +p[1])) { sfx('upgrade'); UI.flashKey = p[0]; UI.dirty = true; return true; } fail(S().tp > 0 ? '더 올릴 수 없어요' : '특성 포인트가 없어요'); return false; },
     noteShow() { S().noteOff = {}; sfx('click'); UI.dirty = true; refreshModal(); },
     noteHide(k) { const s = S(); (s.noteOff || (s.noteOff = {}))[k] = 1; sfx('click'); UI.dirty = true; },
@@ -2038,7 +2213,9 @@
     passAll() { const r = A.passAll(); if (!r) return nope(); sfx('jackpot'); bump('cur-gem'); refreshModal(); updateDots(); UI.dirty = true; rewardPop('패스 보상', r); },
     iapBuy(k) { sfx('click'); UI.toast('결제는 아직 준비 중이에요', 'bad'); },
     starAuto() { const n = A.starAuto(); if (!n) return nope(); sfx('up'); UI.toast('별 강화 ' + n + '회', 'good'); UI.dirty = true; },
-    starUp(k) { if (!A.starUp(k)) return fail('별가루가 부족해요'); sfx('up'); UI.dirty = true; },
+    // 모자라면 false 를 돌려 길게 누르던 것을 멈춘다 (다른 강화 버튼과 같게. 안 그러면 누르는 동안 알림이 끝없이 뜬다)
+    // 최대 레벨에 닿아 멈출 때는 알리지 않는다 (버튼이 '최대'로 바뀐다. 성장 강화, 본부 증축과 같게. 별가루가 남았는데 '부족해요'가 뜨지 않게)
+    starUp(k) { if (!A.starUp(k)) { if ((G.starS().lv[k] || 0) < D.STAR.max) fail('별가루가 부족해요'); return false; } sfx('up'); UI.dirty = true; return true; },
     allyTalk(key) { allyTalkLine(key, true); sfx('click'); refreshModal(); },
     skillEquip(key) { if (A.skillEquip(key)) { sfx('equip'); UI.dirty = true; refreshModal(); B.react('skill'); } else fail(G.skillSlotsOpen() ? '빈 칸이 없어요. 먼저 스킬을 해제하세요' : '스킬 칸이 아직 안 열렸어요'); },
     skillUnequip(key) { if (A.skillUnequip(key)) { sfx('cloth'); UI.dirty = true; refreshModal(); } },
@@ -2047,7 +2224,7 @@
     allySkin(key) { if (!A.allySkinToggle(key)) return fail('Lv.' + D.ALLY_SKIN_LV + '부터 갈아입을 수 있어요'); sfx('cloth'); UI.dirty = true; refreshModal(); },
     wlook(i) { if (A.weaponLook(+i)) { sfx('equip'); refreshModal(); } },
     climb() {
-      if (B.mode !== 'stage') return fail(busyMsg('입장'));
+      if (B.mode !== 'stage' || B.hold) return fail(busyMsg('입장'));      // 층 사이 쉼(B.hold)에도 이미 오르는 중이다 (새 등반으로 시작하면 앞에서 오른 층이 빠진다)
       const lv = S().dg.tower.lv;
       if (!B.enterDungeon('tower', lv + 1)) return fail(busyMsg('입장'));
       UI.climb = { from: lv, gem: 0, stone: 0, relic: 0 }; UI.closeModal(true); UI.dirty = true;
@@ -2055,7 +2232,7 @@
     skillScroll(key) {
       const sk = S().skills;
       if (sk.n[key] >= D.skillNeed(sk.lv[key])) { fail('재료가 다 찼어요. 먼저 레벨업!'); return false; }
-      if (!A.skillScroll(key)) { fail('두루마리가 부족해요 (던전 › 마법 서고)'); return false; }
+      if (!A.skillScroll(key)) { fail('두루마리가 부족해요 (던전\u00a0›\u00a0마법\u00a0서고)'); return false; }
       sfx('scroll'); UI.dirty = true; refreshModal(); return true;
     },
     weeklyClaim(k) {
@@ -2159,7 +2336,10 @@
     quest() {
       const st = G.questState();
       if (st.done) { const r = A.claimQuest(); sfx('reward'); bump('cur-gem'); UI.dirty = true; B.react('quest'); rewardPop('의뢰 완료!', { gem: r }); } else if (st.q.act === 'weekly') openDaily('week'); else if (st.q.act === 'looks') openLooks();
-      else if (st.q.go && G.unlocked(D.NAV.find((n) => n.key === st.q.go).unlock)) { if (st.q.sub) UI.sub[st.q.go] = st.q.sub; ACT.nav(st.q.go); }
+      else if (st.q.go && G.unlocked(D.NAV.find((n) => n.key === st.q.go).unlock)) {
+        if (st.q.sub && UI.sub[st.q.go] !== st.q.sub) { UI.sub[st.q.go] = st.q.sub; $('panel').scrollTop = 0; }
+        ACT.nav(st.q.go);
+      }
       else if (!st.q.go && !UI.modalKey) openDaily('quest');
     },
     daily() { openDaily(); },
@@ -2200,7 +2380,7 @@
     sleepOpt(n) { S().opt.sleepMin = +n; sfx('click'); refreshModal(); },
     reloadNew() { sfx('click'); G.reloadNew(); },
     sleepOn() { sfx('click'); UI.closeModal(true); UI.sleep(true, true); },
-    wake() { if (nap && Date.now() - nap.t0 > 500) UI.sleep(false); },
+    wake() { if (nap && performance.now() - nap.t0 > 500) UI.sleep(false); },
     opt(k) { const o = S().opt; o[k] = !o[k]; sfx('click'); if (k === 'bgm') G.Audio.refresh(); if (k === 'awake') G.applyWake(); refreshModal(); },
     export() {
       const t = $('save-text'); t.value = saveDraft = G.exportSave(); t.select();
@@ -2212,9 +2392,10 @@
       if (!S2) return fail('올바른 세이브 코드가 아니에요');
       swapAsk('세이브 불러오기', S2, '불러올 세이브', 'importYes', '불러오기');
     },
-    importYes() { if (G.importSave(saveDraft)) { saveDraft = ''; afterSwap('불러왔어요', 'good'); } else fail('올바른 세이브 코드가 아니에요'); },
+    // 다른 창이 그사이 진행을 써서 멈췄으면 알림 없이 끝낸다 (멈춤 창이 이미 알려 준다)
+    importYes() { if (G.importSave(saveDraft)) { saveDraft = ''; afterSwap('불러왔어요', 'good'); } else if (!G.held()) fail('올바른 세이브 코드가 아니에요'); },
     prevBack() { const p = G.prevSave(); if (!p) return refreshModal(); swapAsk('이전 세이브로 되돌리기', p.s, '이전 세이브', 'prevYes', '되돌리기'); },
-    prevYes() { if (G.restorePrev()) afterSwap('되돌렸어요', 'good'); else fail('되돌리지 못했어요'); },
+    prevYes() { if (G.restorePrev()) afterSwap('되돌렸어요', 'good'); else if (!G.held()) fail('되돌리지 못했어요'); },
     badCopy() {
       const code = G.badCode();
       if (!code) return refreshModal();
@@ -2223,9 +2404,9 @@
     reset() {
       UI.modal({ key: 'confirm', title: '데이터 초기화', body: '<p class="mtext" style="padding:8px 0">지금 진행을 지우고<br>처음부터 다시 시작할까요?' + (G.canUndo() ? '<br><small>7일 동안은 설정에서 되돌릴 수 있어요.</small>' : '') + '</p>', foot: '<button class="btn gray" data-act="settings" data-arg="save">취소</button><button class="btn red" data-act="resetYes">초기화</button>' });
     },
-    resetYes() { G.resetSave(); UI.tab = 'grow'; afterSwap('처음부터 다시 시작해요'); },
-    boss() { if (B.challengeBoss()) sfx('click'); },
-    autoboss() { const s = S(); s.autoBoss = !s.autoBoss; sfx('click'); UI.toast(s.autoBoss ? '보스 자동 도전 켜짐' : '보스 자동 도전 꺼짐'); },
+    resetYes() { if (!G.resetSave()) return; UI.tab = 'grow'; afterSwap('처음부터 다시 시작해요'); },
+    boss() { if (B.hold) return; if (B.challengeBoss()) sfx('click'); },      // 연속 등반의 층 사이 쉼에는 받지 않는다 (자동 도전도 쉼에는 기다린다, battle.js)
+    autoboss() { const s = S(); s.autoBoss = !s.autoBoss; if (s.autoBoss) s.bossWait = 0; sfx('click'); UI.toast(s.autoBoss ? '보스 자동 도전 켜짐' : '보스 자동 도전 꺼짐'); },
     autoskill() { if (!G.autoSkillOpen()) return fail('자동 스킬은 ' + lockText(D.AUTO_UNLOCK.skill)); const s = S(); s.skills.auto = !s.skills.auto; sfx('click'); },
     speed() { const s = S(), list = G.speeds(); if (list.length < 2) { if (G.unlocked(5) && offer('speed3')) return; return fail('배속은 ' + lockText(D.SPEED_UNLOCK[1.5])); } const i = list.indexOf(G.speedNow()); s.opt.speed = list[(i + 1) % list.length]; sfx('click'); if (s.opt.speed === 1.5 && !G.unlocked(D.SPEED_UNLOCK[2])) UI.toast('2배속은 ' + lockText(D.SPEED_UNLOCK[2])); },
     cheerInfo() {
@@ -2240,7 +2421,8 @@
       if (!key) { if (G.unlocked(5)) ACT.nav('skill'); return; }
       if (!B.cast(key, false)) { if (B.cd[key] > 0) sfx('error'); } else s.cnt.skillTap = (s.cnt.skillTap || 0) + 1;
     },
-    leave() { B.leaveDungeon(); },
+    // 연속 등반의 층 사이 쉼(0.9초)에 누르면 등반을 끝낸다 (다음 층에 들어가지 않는다)
+    leave() { if (B.mode !== 'dungeon' && B.hold && UI.climb) { B.hold = false; climbEnd(UI.climb); UI.dirty = true; return; } B.leaveDungeon(); },
     offlineClaim() { if (UI.offlineClaim) UI.offlineClaim(); },
     introOk() {
       const s = S();
@@ -2260,7 +2442,8 @@
       UI.closeModal(true); sfx('confirm'); UI.dirty = true;
       B.emote(B.hero, 'hearts', 1.8);
       G.emit('say', 'hero', first ? name + '! 마음에 들어요, 여신님!' : '오늘부터 저는 ' + name + '! 잘 부탁해요!');
-      if (first && !s.story[0]) setTimeout(() => UI.playStory(0), 2600);
+      // 첫 이야기는 이름을 부르는 말풍선이 지나간 뒤에. 대기열에 넣어 두어 출석부가 먼저 뜨지 않게 한다 (lateStory)
+      if (first && !s.story[0]) { if (!s.storyDue.includes(0)) s.storyDue.push(0); storyAt = performance.now() + 2600; }
       G.save();
     },
     journal() { openJournal(); },
@@ -2303,7 +2486,8 @@
       s.auto[k] = !s.auto[k]; sfx('click'); UI.dirty = true;
       UI.toast((k === 'up' ? '자동 강화' : k === 'rb' ? '자동 재소환' : '자동 합성과 장착') + (s.auto[k] ? ' 켜짐' : ' 꺼짐'));
     },
-    event() { openEvent(); },
+    // 이벤트 버튼으로 먼저 본 날은 같은 창을 저절로 또 띄우지 않는다 (그날 처음 볼 때는 저절로 뜰 때처럼 당번 한마디도 함께)
+    event() { const first = S().evSeen !== U.today(); S().evSeen = U.today(); openEvent(first); },
     lost() {
       if (!(lost.left > 0) || !lost.item) return;
       const it = lost.item; lost.left = 0; lost.next = U.rand(D.LOST.gap[0], D.LOST.gap[1]); $('lost').classList.remove('on');
@@ -2330,7 +2514,7 @@
       setTimeout(() => G.emit('say', 'hero', U.pick(['귀여워! 같이 가자, ' + p.name + '!', p.name + ', 잘 부탁해!'])), 300);
     },
     petEquip(k) { if (A.petEquip(k)) { sfx('equip'); UI.dirty = true; UI.toast(D.PETS[k].name + ': ' + D.PETS[k].talk, 'good'); } },
-    petUp(k) { const bt = G.petTier(k); if (A.petLevelUp(k)) { sfx('upgrade'); UI.dirty = true; const t = G.petTier(k); if (t > bt) { const it = D.PET_LOOK[k][t - 1]; stopHold(); lookScene({ title: D.PETS[k].name + ' Lv.' + S().pets.lv[k], from: G.petSprite(k, t - 1), to: G.petSprite(k, t), au: '150,230,255', sc: 4, ok: '귀여워요!', text: U.josa(D.PETS[k].name, '이/가') + ' <b>' + it + '</b>' + U.josa(it, '을/를').slice(it.length) + ' 얻었어요.' }); } return true; } fail(S().pets.lv[k] >= D.PET_MAX_LV ? '최대 레벨이에요' : '골드가 부족해요'); return false; },
+    petUp(k) { const bt = G.petTier(k); if (A.petLevelUp(k)) { sfx('upgrade'); UI.dirty = true; const t = G.petTier(k); if (t > bt) { const it = D.PET_LOOK[k][t - 1]; if (stopHold()) holdDead = true; lookScene({ title: D.PETS[k].name + ' Lv.' + S().pets.lv[k], from: G.petSprite(k, t - 1), to: G.petSprite(k, t), au: '150,230,255', sc: 4, ok: '귀여워요!', text: U.josa(D.PETS[k].name, '이/가') + ' <b>' + it + '</b>' + U.josa(it, '을/를').slice(it.length) + ' 얻었어요.' }); } return true; } fail(S().pets.lv[k] >= D.PET_MAX_LV ? '최대 레벨이에요' : '골드가 부족해요'); return false; },
     colClaim(k) {
       const c = D.COL.find((x) => x.k === k), r = A.claimCol(k);
       if (!r) return nope();
@@ -2393,21 +2577,38 @@
       if (B.mode !== 'stage') return fail('전투가 끝난 뒤에 재소환할 수 있어요');
       UI.modal({ key: 'rebirth', title: '재소환', body: '<div class="rays">' + spr(G.heroSkin() + '_idle_f0', 3) + '</div>' +
         '<p class="mtext">스테이지, 골드, 능력치 강화가 처음으로 돌아가요.<br>대신 <b>' + tki() + '여신의 증표 +' + U.comma(gain) + '</b>' + U.josa(String(gain), '을/를').slice(String(gain).length) + ' 받아요.</p>' +
-        '<p class="mtext"><small>레벨, 특성, 장비, 스킬, 동료, 다이아는 그대로예요.</small></p>',
-        foot: '<button class="btn gray" data-act="close">조금 더 갈래요</button><button class="btn gold" data-act="rebirthYes">재소환!</button>' });
+        '<p class="mtext"><small>레벨, 특성, 장비, 스킬, 동료, 다이아, 본부는 그대로예요.' + (G.hqCan() ? '<br>남은 골드는 본부 증축에 써요.' : '') + '</small></p>',
+        foot: '<button class="btn gray" data-act="close">조금 더 갈래요</button><button class="btn gold" data-act="rebirthYes">재소환!</button>',
+        onClose: () => { UI.rbAfterAway = false; } });      // 일지를 기다리는 사이 이 창을 다시 열어 닫으면 마음을 바꾼 것으로 본다
     },
     rebirthYes() {
-      const s = S(), best = s.rb.best, gain = A.rebirth();
-      if (!gain) return fail('지금은 재소환할 수 없어요');
-      B.init(); UI.closeModal(true); UI.dirty = true; renderNav(); UI.advT = Date.now(); UI.stuckTold = false;
+      // 받지 않은 방치 보상이 있으면 그것부터 띄우고, 받으면 이어서 재소환한다 (재소환 축하와 방치 일지가 겹치지 않게. 받은 골드는 그 재소환의 본부 증축에 쓴다).
+      // 이야기 때문에 지금 띄울 수 없으면 이야기 뒤에 일지를 띄우고 받은 뒤 이어서 한다. 보스전이나 던전 중이면 끝난 뒤에 다시 누른다
+      if (+S().awayPend >= 60 && G.offerAway) {
+        UI.closeModal(true);
+        if (G.offerAway() && UI.modalKey === 'offline') { UI.rbAfterAway = true; return; }
+        if (+S().awayPend >= 60) {
+          if (B.mode === 'stage' && UI.storyBusy()) { UI.rbAfterAway = true; UI.toast('방치 보상부터 받고 재소환해요'); return; }
+          return fail(busyMsg('재소환'));
+        }
+      }
+      UI.rbAfterAway = false;
+      if (B.mode !== 'stage') return fail(busyMsg('재소환'));      // 창을 연 사이 보스전이 시작됐으면 끝난 뒤에 (보스전 한가운데서 재소환하지 않게)
+      const s = S(), best = s.rb.best;
+      if (!G.rebirthOpen() || G.rebirthGain() <= 0) return fail('지금은 재소환할 수 없어요');
+      const hq = A.hqAuto(), gain = A.rebirth();      // 사라질 골드는 먼저 본부 증축에 쓴다 (자동 재소환도 여기를 지난다)
+      if (!gain) { UI.dirty = true; return fail('지금은 재소환할 수 없어요'); }      // 증축한 본부는 재소환과 상관없이 남는다
+      B.init(); UI.closeModal(true); UI.dirty = true; renderNav(); UI.advT = performance.now(); UI.stuckTold = false;
       sfx('rebirth'); B.levelFx(); B.confetti(70);
-      UI.banner('재소환', 'gold', tki() + '여신의 증표 +' + U.comma(gain));
+      UI.banner('재소환', 'gold', tki() + '여신의 증표 +' + U.comma(gain) + (hq ? '<br>본부 증축 ' + hq + '회' : ''));
       G.addLetter({ kind: 'chapter', title: s.rb.n + '번째 재소환', body: '여신님, 또 불러 주셨네요!\n지난번엔 ' + D.stageLabel(best) + '까지 갔었죠.\n이번엔 증표가 ' + U.comma(s.rb.pts) + '개나 있으니까, 훨씬 빨리 갈게요.', sign: '— ' + s.heroName + ' 올림', meta: '여신의 증표 +' + U.comma(gain) });
       setTimeout(() => G.emit('say', 'hero', U.pick(['다시 처음부터! 근데 몸이 가벼워요!', '증표 받았다! 이번엔 더 멀리!', '여신님이 또 불러 주셨어!'])), 700);
       G.save();
     },
     close() { UI.closeModal(); },
-    backdrop(arg, el, ev) { if (ev.target === el && !/^(offline|intro|naming|summon)$/.test(UI.modalKey)) UI.closeModal(); },
+    here() { G.takeOver(); },
+    // 도장을 찍기 전의 출석부는 바깥을 눌러도 닫지 않는다 (두드리던 손가락에 도장 없이 닫히지 않게. × 로는 닫힌다)
+    backdrop(arg, el, ev) { if (ev.target === el && !/^(offline|intro|naming|summon)$/.test(UI.modalKey) && !(UI.modalKey === 'attend' && G.attendCan())) UI.closeModal(); },
   };
   function bump(id) { const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 
@@ -2421,10 +2622,11 @@
   }
   function guideTarget() {
     const st = G.questState(), q = st.q;
-    if (st.done) return UI.modalKey ? null : { el: $('questbar'), tip: '의뢰 완료! 눌러서 다이아 받기' };
-    // 자동 스킬이 열리기 전: 스킬을 직접 눌러 쓰는 법을 세 번까지 짚어 준다
+    // 끝낸 의뢰는 의뢰 띠만 짚는다. 띠에 '받기 ▶'가 적혀 있어 풍선은 띄우지 않는다 (상단 바와 스킬 칸도 가리지 않게)
+    if (st.done) return UI.modalKey ? null : { el: $('questbar'), tip: '' };
+    // 자동 스킬이 열리기 전: 스킬을 직접 눌러 쓰는 법을 세 번까지 짚어 준다 (시트가 스킬 칸을 덮고 있으면 성장 탭으로 돌아왔을 때)
     { const s = S(), k = s.skills.slots[0];
-      if (!UI.modalKey && k && !G.autoSkillOpen() && (s.cnt.skillTap || 0) < 3 && B.mode === 'stage' && !(B.cd[k] > 0) && $('ss-0')) return { el: $('ss-0'), tip: '눌러서 스킬 사용' }; }
+      if (!UI.modalKey && k && !G.autoSkillOpen() && (s.cnt.skillTap || 0) < 3 && B.mode === 'stage' && !(B.cd[k] > 0) && $('ss-0') && !$('game').classList.contains('sheetup')) return { el: $('ss-0'), tip: '눌러서 스킬 사용' }; }
     let step, sel, tip = '눌러 보세요';
     const ok = (el) => (el && !el.classList.contains('cant') ? el : null);
     switch (q.t) {
@@ -2434,20 +2636,57 @@
       case 'summon': case 'summonAll':
         step = navStep('summon', ['summon', 'sum'], 'summon:sum'); if (step !== false) return step;
         return { el: ok(q$('[data-act="summon"][data-arg="' + (q.k || 'gear') + ':11"]')), tip: '다이아로 소환!' };
-      case 'stage':
+      case 'stage': {
         if (UI.modalKey) return null;
-        return { el: q$('#stage-prog.ready #btn-boss'), tip: '보스에게 도전!' };
+        // 보스에게 진 뒤로 아직 충분히 강해지지 않았으면 보스 대신 강화를 짚는다 (자동 도전을 꺼 두었어도. 켜져 있으면 강해진 뒤 알아서 다시 도전한다)
+        if (G.bossWeak()) {
+          // 자동 강화가 켜져 있으면 골드는 알아서 쓰이므로 짚지 않는다
+          if (S().auto.up && G.unlocked(D.AUTO_UNLOCK.up)) return null;
+          step = navStep('grow', ['grow', 'up'], 'grow:up'); if (step !== false) return step;
+          // 전투력에 들어가는 공격력, 체력만 짚는다 (골드 획득, 치명타 같은 싼 줄로 고리가 옮겨 다니지 않게)
+          const up = ok(q$('[data-act="up"][data-arg="atk"]')) || ok(q$('[data-act="up"][data-arg="hp"]'));
+          return up ? { el: up, tip: '눌러서 강화, 길게 누르면 연속 강화' } : null;
+        }
+        // 시트가 전투 화면을 덮고 있으면 보스 버튼이 가려 있으므로 성장 탭부터
+        const bb = q$('#stage-prog.ready #btn-boss');
+        if (bb && $('game').classList.contains('sheetup')) return navStep('grow');
+        return { el: bb, tip: '보스에게 도전!' };
+      }
       case 'cnt':
         switch (q.k) {
-          case 'equip': step = navStep('gear'); if (step !== false) return step; sel = '[data-act="equipBest"]'; tip = '가장 좋은 장비를 한 번에 장착'; break;
-          case 'merge': step = navStep('gear'); if (step !== false) return step; sel = '[data-act="mergeAll"].gold'; tip = '같은 장비 5개로 합성'; break;
-          case 'enhance':
+          case 'equip': {
+            // 더 좋은 장비가 있는 부위의 최고 장착을 짚는다 (보던 부위에 있으면 그대로). 무기에 새것이 없으면 방어구나 장신구로
+            const cur = UI.sub.gear, t = D.GEAR_TYPES.includes(cur) && betterGear(cur) ? cur : D.GEAR_TYPES.find(betterGear);
+            if (!t) return null;
+            step = navStep('gear', ['gear', t], 'gear:' + t); if (step !== false) return step; sel = '[data-act="equipBest"]'; tip = '가장 좋은 장비를 한 번에 장착'; break;
+          }
+          case 'merge': {
+            // 합성할 수 있는 부위가 있으면 그 화면의 일괄 합성을 (보던 부위가 되면 그대로), 하나도 없으면 장비를 더 소환하게 한다
+            const cur = UI.sub.gear, t = D.GEAR_TYPES.includes(cur) && A.anyMerge(cur) ? cur : D.GEAR_TYPES.find((x) => A.anyMerge(x));
+            if (!t) {
+              // 다이아가 11회 소환 값에 모자라면 소환 탭으로 데려가도 할 일이 없으므로 짚지 않는다 (다이아가 모이면 다시 짚는다)
+              if (UI.modalKey || S().gem < D.SUMMON_COST[11]) return null;
+              tip = '같은 장비 ' + D.MERGE_NEED + '개를 모아 보세요';
+              if (UI.tab !== 'summon') return { el: q$('[data-act="nav"][data-arg="summon"]'), tip };
+              step = navStep('summon', ['summon', 'sum'], 'summon:sum'); if (step !== false) return step;
+              return { el: ok(q$('[data-act="summon"][data-arg="gear:11"]')), tip };
+            }
+            step = navStep('gear', ['gear', t], 'gear:' + t); if (step !== false) return step; sel = '[data-act="mergeAll"].gold'; tip = '같은 장비 5개로 합성'; break;
+          }
+          case 'enhance': {
             if (UI.modalKey === 'gear') return { el: ok(q$('[data-act="enhance"]')), tip: '강화석으로 강화' };
-            step = navStep('gear'); if (step !== false) return step; sel = '.grid .cell.eq'; tip = '장착한 장비를 눌러 강화'; break;
-          case 'skillEquip': step = navStep('skill'); if (step !== false) return step; sel = '[data-act="skillEquip"]'; tip = '스킬을 장착하면 자동으로 써요'; break;
-          case 'allyDeploy': step = navStep('ally'); if (step !== false) return step; sel = '[data-act="allyDeploy"]'; tip = '동료를 출전시켜 함께 싸워요'; break;
+            // 보던 부위에 장착한 장비가 없으면 (합성하다 장신구 화면에 남은 경우 등) 장착한 장비가 있는 부위로
+            const cur = UI.sub.gear, has = (x) => S().gear[x].eq >= 0;
+            const t = D.GEAR_TYPES.includes(cur) && has(cur) ? cur : D.GEAR_TYPES.find(has) || cur;
+            step = navStep('gear', ['gear', t], 'gear:' + t); if (step !== false) return step; sel = '.grid .cell.eq'; tip = '장착한 장비를 눌러 강화'; break;
+          }
+          // 자동 스킬(2-5)이 열리기 전에는 자동으로 쓴다고 말하지 않는다 (그때는 스킬 칸을 눌러 쓴다)
+          case 'skillEquip': step = navStep('skill'); if (step !== false) return step; sel = '[data-act="skillEquip"]'; tip = G.autoSkillOpen() ? '스킬을 장착하면 자동으로 써요' : '스킬을 장착해 보세요'; break;
+          case 'allyDeploy': step = navStep('ally', ['ally', 'ally'], 'ally:ally'); if (step !== false) return step; sel = '[data-act="allyDeploy"]'; tip = '동료를 출전시켜 함께 싸워요'; break;
           case 'trait': step = navStep('grow', ['grow', 'trait'], 'grow:trait'); if (step !== false) return step; sel = '[data-act="trait"]:not(.cant)'; tip = '특성 포인트를 써 보세요'; break;
           case 'dg_gold': case 'dg_stone': case 'tower':
+            // 보스전이나 던전 중에는 들어갈 수 없으므로 짚지 않는다 (끝나면 다시 짚는다)
+            if (B.mode !== 'stage') return null;
             step = navStep('dungeon'); if (step !== false) return step;
             sel = '[data-act="dgEnter"][data-arg="' + (q.k === 'dg_gold' ? 'gold' : q.k === 'dg_stone' ? 'stone' : 'tower') + '"]'; tip = '던전에 들어가 보세요'; break;
           default: return null;
@@ -2457,12 +2696,28 @@
     }
     return null;
   }
+  // 목록 아래에 가려진 대상은 손을 뗀 지 2.5초가 지나고 패널 스크롤도 2.5초 멈췄을 때, 대상이 보일 만큼 한 번만 내려 준다.
+  // 화면에 손가락이 닿아 있거나 길게 누르는 중에는 내리지 않는다 (fingers, hold).
+  // 사람이 다시 올리면 그 화면에서는 더 내리지 않는다 (다른 화면에 다녀오면 다시 한 번). paneT: 패널이 마지막으로 움직인 때
+  // 부드럽게 굴리지 않고 바로 옮긴다 (굴러가는 중에 탭을 바꾸면 새 화면이 엉뚱한 자리에 멈춘다)
+  let guideScroll = '', guideView = '', paneT = 0;
   function visibleRect(el) {
     if (!el) return null;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return null;
     const pane = el.closest('#panel');
-    if (pane) { const p = pane.getBoundingClientRect(); if (r.top < p.top + 30 || r.bottom > p.bottom) return null; }
+    if (pane) {
+      const p = pane.getBoundingClientRect();
+      // 하위 탭 줄은 패널 맨 위에 붙어 있어 그대로 짚는다. 목록은 그 탭 줄 밑에 가려 있으면 짚지 않는다
+      // (탭 줄이 없는 던전, 스킬 화면은 패널 위끝이 기준. 맨 위 카드의 버튼도 짚을 수 있게)
+      const bar = pane.querySelector('.tabs'), topY = bar ? bar.getBoundingClientRect().bottom - 6 : p.top;
+      if (!el.closest('.tabs') && r.top < topY) return null;
+      if (r.bottom > p.bottom) {
+        const k = S().quest.idx + '|' + (el.dataset.act || '') + '|' + (el.dataset.arg || '');
+        if (guideScroll !== k && !fingers && !hold && performance.now() - paneT > 2500) { guideScroll = k; pane.scrollTop += r.bottom - p.bottom + 12; }
+        return null;
+      }
+    }
     if (r.bottom < 0 || r.top > window.innerHeight) return null;
     return r;
   }
@@ -2472,19 +2727,26 @@
     if (guideT < 0.2) return;
     guideT = 0;
     const s = S(), g = $('guide');
+    const view = UI.tab + ':' + UI.sub[UI.tab];
+    if (view !== guideView) { guideView = view; guideScroll = ''; }
     const early = s.quest.idx < D.GUIDE.length && G.cleared() < 60;
     const idle = (performance.now() - UI.lastInput) / 1000;
-    const want = s.opt.guide !== false && early && s.introSeen && s.named && !$('game').classList.contains('titling');
+    // 이야기가 나오는 동안(배너도)과 곧 들려줄 미뤄 둔 첫 이야기가 있는 동안은 고리를 숨긴다 (이야기 상자와 함께 뜨지 않게)
+    const want = s.opt.guide !== false && early && s.introSeen && s.named && !$('game').classList.contains('titling') && !story && !(s.storyDue.length > 0 && storyFree(false));
     const t = want ? guideTarget() : null;
     const r = t && idle >= (G.questState().done ? 1 : 2.5) && visibleRect(t.el);
     if (!r) { g.classList.remove('on'); guideKey = ''; return; }
     const app = $('app').getBoundingClientRect(), pad = 4;
     const ring = g.firstChild, tip = g.lastChild;
-    ring.style.left = (r.left - app.left - pad) + 'px'; ring.style.top = (r.top - app.top - pad) + 'px';
-    ring.style.width = (r.width + pad * 2) + 'px'; ring.style.height = (r.height + pad * 2) + 'px';
+    // 화면 끝에 붙은 대상(끝낸 의뢰 띠, 아래 탭)은 고리를 화면 안으로 들이고, 그때는 크기 맥박 없이 빛만 맥박친다 (옆선이 밖으로 밀려 안 보이지 않게)
+    const x0 = r.left - app.left - pad, x1 = r.right - app.left + pad, L = Math.max(2, x0), R = Math.min(app.width - 2, x1);
+    ring.classList.toggle('edge', L !== x0 || R !== x1);
+    ring.style.left = L + 'px'; ring.style.top = (r.top - app.top - pad) + 'px';
+    ring.style.width = (R - L) + 'px'; ring.style.height = (r.height + pad * 2) + 'px';
     tip.firstChild.textContent = t.tip;
-    // 말풍선은 대상 위쪽에, 위가 좁으면 아래쪽에
-    const above = r.top - app.top > 60;
+    tip.style.display = t.tip ? '' : 'none';      // 안내 글이 없는 대상(끝낸 의뢰 띠)은 고리만
+    // 말풍선은 대상 위쪽에, 위가 좁으면 아래쪽에. 하위 탭은 늘 아래쪽에 (바로 위의 상단 바나 의뢰 띠를 가리지 않게)
+    const above = !t.el.closest('.tabs') && r.top - app.top > 60;
     tip.classList.toggle('below', !above);
     // 글자 수가 많은 안내도 화면 밖으로 나가지 않게, 풍선 너비의 절반만큼 안쪽에 둔다
     const hw = (tip.offsetWidth || t.tip.length * 11.5 + 26) / 2 + 6;
@@ -2510,9 +2772,9 @@
   // ------------------------------------------------------------ 절전 모드
   // 화면을 어둡게 덮고 그리기와 소리를 멈춘다. 전투와 보상은 그대로 이어진다.
   // 화면을 누르거나 다른 앱에서 돌아오면 깬다. 계산 주기는 main.js의 G.nap이 맡는다.
-  let nap = null, storyLater = null;
-  /** 절전 중에 미뤄 둔 이야기가 아직 남았거나 나오는 중인지 */
-  const lateStory = () => !!storyLater || !!(story && story.late);
+  let nap = null;
+  /** 미뤄 둔 이야기(절전, 창, 시트 때문에)가 아직 남았거나 나오는 중인지 */
+  const lateStory = () => !!storyLater || S().storyDue.length > 0 || !!(story && story.late);
   // 같은 자리에 오래 비치지 않게 1분마다 글 자리를 옮긴다. 남는 공간에 대한 비율 [가로, 세로]
   const SLEEP_AT = [[0, 0], [-0.5, -0.8], [0.6, 0.6], [0.3, -0.4], [-0.7, 0.9], [0.8, -0.6], [-0.3, 0.3]];
   UI.sleeping = false;
@@ -2523,7 +2785,7 @@
     const app = $('app');
     if (on) {
       const s = S();
-      nap = { t0: Date.now(), kills: 0, gold: 0, k: s.cnt.kills, g: s.rec.gold, sig: '' };
+      nap = { t0: performance.now(), kills: 0, gold: 0, k: s.cnt.kills, g: s.rec.gold, sig: '' };      // 화면 안의 짧은 간격은 기기 시계와 상관없이 잰다
       UI.sleeping = true; UI.sleepKeep = !!manual;
       B.fxOn = false;
       G.Audio.pause();
@@ -2534,7 +2796,7 @@
       app.classList.add('sleeping');
       G.nap(true);
     } else {
-      const sec = (Date.now() - nap.t0) / 1000;
+      const sec = (performance.now() - nap.t0) / 1000;
       nap = null;
       UI.sleeping = false; UI.sleepKeep = false;
       app.classList.remove('sleeping');
@@ -2545,8 +2807,8 @@
       UI.dirty = true;
       UI.lastInput = performance.now(); UI.afkStep = 0;
       if (sec >= 60) B.react('back');
-      // 미뤄 둔 이야기를 먼저 들려준다. 출석부 같은 창은 이야기가 끝난 뒤에 뜬다 (lateStory)
-      if (storyLater) setTimeout(() => { if (UI.sleeping || !storyLater) return; const a = storyLater; storyLater = null; playStory(a[0], a[1]); if (story) story.late = true; }, 900);
+      // 미뤄 둔 이야기는 0.9초 뒤에 먼저 들려준다 (storyTick). 출석부 같은 창은 이야기가 끝난 뒤에 뜬다 (lateStory)
+      storyAt = Math.max(storyAt, performance.now() + 900);
     }
   };
   /** 절전 화면의 숫자. 재소환으로 누적 수치가 되돌아가도 줄지 않게, 늘어난 만큼만 더한다 */
@@ -2556,7 +2818,7 @@
     if (s.cnt.kills > nap.k) nap.kills += s.cnt.kills - nap.k;
     if (s.rec.gold > nap.g) nap.gold += s.rec.gold - nap.g;
     nap.k = s.cnt.kills; nap.g = s.rec.gold;
-    const min = Math.floor((Date.now() - nap.t0) / 60000);
+    const min = Math.max(0, Math.floor((performance.now() - nap.t0) / 60000));
     const where = B.mode === 'dungeon' ? D.DUNGEONS[B.dg.type].name : D.stageLabel(s.stage) + ' ' + D.chapterOf(s.stage).name;
     const box = $('sleep-box'), app = $('app');
     const sig = where + '|' + nap.kills + '|' + U.fmt(nap.gold) + '|' + min + '|' + app.clientWidth + 'x' + app.clientHeight;
@@ -2565,7 +2827,7 @@
     $('sl-stage').textContent = where;
     $('sl-kills').textContent = U.comma(nap.kills);
     $('sl-gold').textContent = U.fmt(nap.gold);
-    $('sl-time').textContent = min < 1 ? '방금 시작했어요' : (min >= 60 ? Math.floor(min / 60) + '시간 ' + (min % 60) + '분째' : min + '분째');
+    $('sl-time').textContent = min < 1 ? '방금 시작했어요' : U.time(min * 60) + '째';      // 5분째, 1시간째, 1시간 5분째
     const at = SLEEP_AT[min % SLEEP_AT.length];
     const rx = Math.max(0, Math.min(app.clientWidth * 0.12, (app.clientWidth - box.offsetWidth) / 2 - 8)), ry = Math.max(0, Math.min(app.clientHeight * 0.24, (app.clientHeight - box.offsetHeight) / 2 - 12));
     box.style.transform = 'translate(' + Math.round(at[0] * rx) + 'px,' + Math.round(at[1] * ry) + 'px)';
@@ -2597,7 +2859,7 @@
 
   UI.act = (name, arg) => ACT[name](arg);
   // ------------------------------------------------------------ 입력 (탭 + 길게 누르기)
-  let hold = null;
+  let hold = null, fingers = 0;      // fingers: 화면에 닿아 있는 손가락 수
   function reapplyPressed() {
     if (!hold || !hold.active) return;
     const el = document.querySelector('[data-act="' + hold.act + '"][data-arg="' + hold.arg + '"]');
@@ -2611,13 +2873,15 @@
     hold = null;
     return wasActive;
   }
-  let suppressClick = 0;
+  // holdDead: 길게 누르기가 스스로 멈췄는데(모자람, 최대, 펫 모습 바뀜 창) 아직 손을 떼지 않았다. 뗄 때 오는 click 도 받지 않는다
+  // (그 사이 패널이 다시 그려져 줄이 밀리거나 창이 뜨면 손가락 밑에 다른 단추가 온다. 별자리가 최대에 닿아 자동 단추가 사라질 때, 결과 창이 뜰 때)
+  let suppressClick = 0, holdDead = false;
   function bindInput() {
     const app = $('app');
     app.addEventListener('click', (ev) => {
       const el = ev.target.closest('[data-act]');
       if (!el) return;
-      if (Date.now() < suppressClick) return;
+      if (performance.now() < suppressClick && el.getAttribute('data-act') !== 'wake') return;      // 절전 화면 깨우기는 막지 않는다 (밑에 막 뜬 창은 깬 뒤 남은 시간 동안 그대로 막는다)
       const fn = ACT[el.getAttribute('data-act')];
       if (fn) fn(el.getAttribute('data-arg'), el, ev);
     });
@@ -2634,6 +2898,7 @@
     app.addEventListener('pointerdown', (ev) => {
       G.Audio.unlock();
       UI.markInput();
+      holdDead = false;
       const el = ev.target.closest('[data-hold]');
       if (!el) return;
       stopHold();
@@ -2644,27 +2909,55 @@
         h.active = true; h.n++;
         const ok = ACT[h.act](h.arg);
         reapplyPressed();
-        if (ok === false) { suppressClick = Date.now() + 400; stopHold(); return; }
+        if (ok === false) { suppressClick = performance.now() + 400; stopHold(); holdDead = true; return; }
         h.timer = setTimeout(tick, Math.max(32, 120 - h.n * 6));
       };
       h.timer = setTimeout(tick, 320);
     });
-    const end = () => { if (stopHold()) suppressClick = Date.now() + 350; };
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
+    const end = () => { if (stopHold() || holdDead) suppressClick = performance.now() + 350; holdDead = false; };
+    // 손을 뗀 때도 손댄 때로 친다 (안내 고리는 손을 뗀 뒤부터 센다)
+    const up = () => { end(); UI.lastInput = performance.now(); };
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
     window.addEventListener('blur', end);
+    // 손가락 수는 처음 닿은 요소에서 센다. 길게 누르는 동안 패널을 다시 그려 그 요소가 빠지면 touchend가 위로 올라오지 않는다
+    // (같은 함수라 여러 번 달아도 하나만 남는다)
+    const fin = (ev) => { fingers = ev.touches.length; if (!fingers) UI.lastInput = performance.now(); };
+    app.addEventListener('touchstart', (ev) => {
+      fingers = ev.touches.length;
+      ev.target.addEventListener('touchend', fin, { passive: true });
+      ev.target.addEventListener('touchcancel', fin, { passive: true });
+    }, { passive: true });
+    // 가려진 동안 손을 떼면 touchend 가 오지 않을 수 있다. 손가락 수가 남으면 출석부와 이벤트 창이 다음 터치까지 뜨지 않으니 0 으로 돌린다.
+    // 길게 누르기도 끝낸다 (뒤로 가기로 떠났다 돌아오면 blur 도 pointerup 도 오지 않아, 손을 뗐는데도 강화가 계속된다). pagehide 만 오는 브라우저도 있어 거기서도 정리한다
+    const away = () => { fingers = 0; end(); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
+    window.addEventListener('pagehide', away);
     app.addEventListener('pointermove', (ev) => {
       if (hold && !hold.active && Math.hypot(ev.clientX - hold.x, ev.clientY - hold.y) > 10) stopHold();
     });
     app.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    // 패널을 스크롤한 때 (안내 고리가 목록을 내려 줄지 정할 때 쓴다, visibleRect)
+    $('panel').addEventListener('scroll', () => { paneT = performance.now(); }, { passive: true });
   }
 
   // ------------------------------------------------------------ 게임 이벤트
   function bindEvents() {
     let lastCleared = G.cleared();
+    // 켜 둔 채 날짜가 바뀌면: 하루 단위로 바뀌는 창(미션, 출석부, 우편함, 던전)이 열려 있으면 새 날짜로 다시 그린다.
+    // 화면을 그리는 도중에 바뀔 수도 있어서 그 박자가 끝난 뒤에 그린다
+    G.on('day', () => {
+      UI.dirty = true;
+      // 새 날에도 출석부를 한 번 펼친다 (열려 있으면 그 창이 새 날로 바뀐다)
+      // 열려 있으면 그 창이 새 날로 바뀌므로 펼친 것으로 친다 (도장 없이 닫았을 때 같은 창이 또 뜨지 않게)
+      if (UI.modalKey !== 'attend') { UI.attendShown = false; UI.attendDay = true; } else UI.attendShown = true;
+      // 오늘의 이벤트 창이 열려 있으면 새 날 이벤트로 바뀌므로 본 것으로 친다 (닫은 뒤 같은 창이 또 뜨지 않게)
+      if (UI.modalKey === 'event') S().evSeen = U.today();
+      setTimeout(() => { if (/^(daily|attend|mail|dg|week|dgres|event)$/.test(UI.modalKey || '')) refreshModal(); }, 0);
+    });
     G.on('iap', (k) => {
       UI.closeModal(true); UI.dirty = true; sfx('jackpot'); UI.toast(D.IAP[k].name + ' 구매 완료!', 'good');
-      setTimeout(() => { if (!S().story.thanks) { S().story.thanks = 1; playStory('thanks', true); } }, 1200);
+      if (!S().story.thanks) storyOnce('thanks', 1200);
     });
     G.on('starSet', (n) => {
       sfx('jackpot'); UI.banner('별자리 완성 ' + n + '단계', 'gold', '최종 피해 +' + U.pct(D.STAR_SET[n - 1].final));
@@ -2672,11 +2965,11 @@
     });
     G.on('starOpen', () => {
       bigNote('별자리 열림', '성장 › 별자리'); UI.dirty = true;
-      setTimeout(() => { if (!S().story.star) { S().story.star = 1; playStory('star', true); } }, 2500);
+      if (!S().story.star) storyOnce('star', 2500);
     });
     G.on('stage', () => {
       const ch = D.chapterOf(S().stage);
-      if (ch.loop === 0 && ch.sub === 1 && !S().story[ch.index]) setTimeout(() => playStory(ch.index), 1600);
+      if (ch.loop === 0 && ch.sub === 1 && !S().story[ch.index]) storySoon(1600, () => playStory(ch.index));
       else if (ch.sub === 1 && G.chatLevel() > 0 && D.ARRIVE[ch.index % D.CHAPTERS.length]) {
         // 이미 아는 지역에 다시 들어설 때: 출전한 대원이 그곳 이야기를 한마디
         const ok = D.ARRIVE[ch.index % D.CHAPTERS.length].filter((l) => B.allies.some((x) => x.key === l[0]));
@@ -2684,26 +2977,27 @@
       }
     });
     G.on('stageclear', (e) => {
-      if (e.first) { UI.advT = Date.now(); UI.stuckTold = false; }
+      // 이번 원정 최고를 넘으면 막힘 시계를 다시 잰다 (재소환 뒤 다시 오르는 중에는 막힌 것이 아니다)
+      if (e.best) { UI.advT = performance.now(); UI.stuckTold = false; }
       if (e.chapterBoss) UI.banner('챕터 정복!', 'gold', D.chapterOf(e.stage).name + ' 클리어');
       if (e.reward.loop) UI.toast('다음 바퀴 정복 보상: 다이아 +' + D.LOOP_BONUS.gem + ', 두루마리 +' + D.LOOP_BONUS.scroll, 'good');
       if (e.chapterBoss && e.first && D.chapterOf(e.stage).index === 7 && !S().story.end) {
         // 엔딩: 여신님이 나타난다
-        setTimeout(() => {
+        storySoon(2200, () => {
           B.flash = 0.6; B.levelFx(); B.confetti(90); sfx('rebirth');
           G.gain(D.ENDING_GIFT); bump('cur-gem');
           G.addLetter({ kind: 'intro', title: '여신님의 편지', body: '나의 용사들에게.\n\n소환해 놓고 오래 비워 둬서 미안해.\n너희가 걸어온 길은 하나도 빠짐없이 보고 있었어.\n\n이제부터 함께 가자.', sign: '— 여신 올림', meta: '다이아 +' + U.comma(D.ENDING_GIFT.gem) + ', 강화석 +' + D.ENDING_GIFT.stone });
           playStory('end');
-        }, 2200);
+        });
       }
       if (e.chapterBoss && e.first && D.chapterOf(e.stage).index === D.ENDING2_CHAPTER && !S().story.end2) {
         // 두 번째 엔딩: 하늘 끝 마을에서 여신님과 다시 만난다
-        setTimeout(() => {
+        storySoon(2200, () => {
           B.flash = 0.6; B.levelFx(); B.confetti(120); sfx('rebirth');
           G.gain(D.ENDING2_GIFT); bump('cur-gem');
           G.addLetter({ kind: 'intro', title: '여신님의 두 번째 편지', body: '나의 용사들에게.\n\n이번엔 처음부터 끝까지, 한 번도 눈을 떼지 않았어.\n너희가 걸어온 길이 내 자랑이야.\n\n밥은 식기 전에 먹고, 내일 또 떠나자.', sign: '— 여신 올림', meta: '다이아 +' + U.comma(D.ENDING2_GIFT.gem) + ', 강화석 +' + D.ENDING2_GIFT.stone });
           playStory('end2');
-        }, 2200);
+        });
       }
       if (e.chapterBoss && e.first) {
         const ch = D.chapterOf(e.stage), next = D.chapterOf(e.stage + 1), boss = D.MOBS[ch.boss].name;
@@ -2778,7 +3072,9 @@
     };
     G.on('bossfail', (why) => { UI.banner('도전 실패', 'red', why === 'time' ? '시간이 모자랐어요' : '쓰러졌어요'); UI.dirty = true; });
     G.on('cheer', (n) => { if (B.hero) B.text(B.hero.x, B.hero.y - 44, '여신의 응원 ' + n + '단계', 'rare'); sfx('buff'); B.emote(B.hero, 'heart', 1.6); if (n === 1) G.emit('say', 'hero', '어, 힘이 나요. 여신님이 보고 계신가?'); UI.dirty = true; });
-    G.on('retreat', () => { UI.banner('후퇴', 'blue', '체력을 강화한 뒤 다시 도전하세요'); UI.dirty = true; });
+    // 자동 도전이 기다리는 중이면 알아서 다시 도전하므로 그 말로 (기다림은 battle.js가 후퇴 알림보다 먼저 적는다).
+    // 꺼 두었으면 강화를 권한다 (안내 고리가 공격력이나 체력 강화를 짚으므로 '체력'만 꼭 집어 말하지 않는다)
+    G.on('retreat', () => { UI.banner('후퇴', 'blue', G.bossWaiting() ? '더 강해지면 다시 도전해요' : '강화한 뒤 다시 도전하세요'); UI.dirty = true; });
     G.on('levelup', () => { B.text(B.hero.x + 4, B.hero.y - 34, '레벨업!', 'level'); B.levelFx(); sfx('levelup');
       { const pf = document.querySelector('#top .profile'); if (pf) { pf.classList.remove('lvup'); void pf.offsetWidth; pf.classList.add('lvup'); } }      /* 왼쪽 위 프로필도 금빛으로 반짝 */ if (B.hero.state !== 'dead') B.hero.hp = G.C.hp; if (UI.tab === 'grow') UI.dirty = true; });
     G.on('dungeon', (type, lv) => { stopStory(); UI.banner(D.DUNGEONS[type].name, 'red', type === 'tower' ? lv + '층' : type === 'raid' ? '45초 동안 최대한 많은 피해를!' : type === 'rush' ? '시간 안에 최대한 많은 보스를!' : 'Lv.' + lv); G.Audio.music('bgm_dungeon'); });

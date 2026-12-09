@@ -5,15 +5,34 @@ const path = require('path');
 globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 // SEED=숫자: 난수를 고정해 같은 판을 다시 돌려 볼 수 있다 (운에 따른 편차를 가려낼 때)
 if (process.env.SEED) { let s = (+process.env.SEED) >>> 0; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let x = s; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
+// 가짜 시계: 게임 안의 시각이 sim 시간만큼 흐른다 (요일 이벤트, 날짜와 주간 초기화가 sim 시간을 따른다).
+// 기본은 월요일 0시(2026-12-07)에서 시작해 언제 돌려도 같은 결과가 나온다. CLOCK=2026-12-09T09:00 처럼 시작 시각을 바꿀 수 있고,
+// CLOCK=real 이면 예전처럼 실제 시계를 쓴다 (돌린 날의 요일 이벤트가 sim 내내 켜지고, 날짜는 24시간마다 억지로 넘긴다)
+const RealDate = Date, FAKE = process.env.CLOCK !== 'real';
+let t = 0;
+if (FAKE) {
+  const BASE = process.env.CLOCK ? RealDate.parse(process.env.CLOCK) : new RealDate(2026, 11, 7).getTime();
+  if (!isFinite(BASE)) throw new Error('CLOCK을 읽지 못했어요: ' + process.env.CLOCK);
+  globalThis.Date = class SimDate extends RealDate {
+    constructor(...a) { if (a.length) super(...a); else super(BASE + t * 1000); }
+    static now() { return BASE + t * 1000; }
+  };
+}
 for (const f of ['util', 'data', 'state', 'battle']) require(path.join(__dirname, '..', 'js', f + '.js'));
 const G = globalThis.G, D = G.D, B = G.B, A = G.A;
 
 const HOURS = parseFloat(process.argv[2] || '8');
 // 밸런스 값 덮어쓰기: SIM='{"BAL":{"hpG":1.19},"UP":{"atk":{"q":1.06}}}' node tools/sim.js
+// 목록은 통째로 주거나 번호로 고친다: SIM='{"REBIRTH_HINT_LATE":{"0":{"ok":0.04}}}'. 게임에 없는 이름은 오타일 수 있어 멈춘다
 if (process.env.SIM) {
   const ov = JSON.parse(process.env.SIM);
-  const apply = (dst, src) => { for (const k in src) { if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k])) apply(dst[k], src[k]); else dst[k] = src[k]; } };
-  apply(D, ov);
+  const apply = (dst, src, at) => {
+    for (const k in src) {
+      if (!dst || typeof dst !== 'object' || !(k in dst)) throw new Error('SIM: ' + at + k + '은(는) 게임 값에 없어요');
+      if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k])) apply(dst[k], src[k], at + k + '.'); else dst[k] = src[k];
+    }
+  };
+  apply(D, ov, '');
 }
 // PATCH='자바스크립트': 함수로 된 밸런스 값까지 바꿔 보는 실험용 (예: PATCH='D.rebirthGain = (b) => ...')
 if (process.env.PATCH) eval(process.env.PATCH);
@@ -25,14 +44,14 @@ G.load();
 B.fxOn = false;
 B.init();
 const S = G.S;
-let lastFailPower = 0, sumRR = 0, t = 0;
+let sumRR = 0;
 let botBest = 0, botAdv = 0;
 const marks = [60, 300, 600, 1800, 3600, 7200, 14400, 28800, 43200, 86400, 172800, 259200].filter((m) => m <= HOURS * 3600);
 const econ = {};
 const stat = { failTime: 0, failDead: 0, retreat: 0 };
-G.on('bossfail', (why) => { lastFailPower = G.C.power; if (why === 'time') stat.failTime++; else stat.failDead++; });
+G.on('bossfail', (why) => { if (why === 'time') stat.failTime++; else stat.failDead++; });
 G.on('dungeonEnd', (e) => { if (e.type !== 'trial') return; if (e.win) console.log(`  승급 → ${G.D.RANKS[e.lv].name} @${(t / 60).toFixed(0)}분 Lv.${S.lv} 최고 ${S.maxStage}`); else { S._rankFail = G.C.power; stat.rankFail = (stat.rankFail || 0) + 1; } });
-G.on('retreat', () => { lastFailPower = G.C.power; stat.retreat++; });
+G.on('retreat', () => { stat.retreat++; });
 
 function bot() {
   // 퀘스트 / 일일
@@ -112,8 +131,7 @@ function bot() {
     const r0 = S.rank;
     if (B.enterDungeon('trial', S.rank + 1)) { S._rankTry = r0; return; }
   }
-  // 보스 재도전
-  if (!S.autoBoss && G.C.power > lastFailPower * 1.25) S.autoBoss = true;
+  // 보스 재도전은 게임이 스스로 한다 (진 뒤 전투력이 D.BOSS_RETRY배가 되면 다시 도전). 봇이 따로 켜지 않는다
   // 던전
   if (B.mode === 'stage' && B.hero.state !== 'dead') {
     for (const k of D.DUNGEON_ORDER) {
@@ -131,18 +149,18 @@ function bot() {
 
 const dt = 0.05;
 let nextBot = 0, mi = 0, day = 0;
-const wall = Date.now();
+const wall = RealDate.now();
 while (t < HOURS * 3600) {
   B.update(dt * SPEED);
   t += dt;
-  if (t >= nextBot) { bot(); nextBot = t + 1; }
+  if (t >= nextBot) { if (FAKE) G.dailyTick(); bot(); nextBot = t + 1; }      // 게임처럼 1초마다 날짜가 바뀌었는지 본다
   const dec = Math.floor(S.maxStage / 10) * 10;
   if (dec > 0 && reach[dec] === undefined) {
     reach[dec] = t; reachLv[dec] = S.lv;
     // DIAG=1: 170 이후 10스테이지마다 무엇이 얼마나 쌓였는지 한 줄로 남긴다
     if (process.env.DIAG && dec >= 170) console.log(`  [${dec}] ${(t / 3600).toFixed(1)}h Lv.${S.lv} 칭호 ${S.rank} 재소환 ${S.rb.n}회 증표 ${S.rb.pts} | 장비 ${S.gear.weapon.eq}/${S.gear.armor.eq}/${S.gear.acc.eq} | 소환 ${S.summon.gear}/${S.summon.skill}/${S.summon.ally} | 동료 ${S.allies.slots.filter(Boolean).map((k) => k + '★' + ((S.allies.star || {})[k] || 0)).join(',')} | 스킬 ${S.skills.slots.filter(Boolean).join(',')} | 실패 ${stat.failTime}/${stat.failDead} 후퇴 ${stat.retreat} | 다이아 ${S.gem}`);
   }
-  if (Math.floor(t / 86400) > day) { day++; S.daily.date = 'x'; G.dailyTick(); }
+  if (!FAKE && Math.floor(t / 86400) > day) { day++; S.daily.date = 'x'; G.dailyTick(); }
   if (mi < marks.length && t >= marks[mi]) {
     const m = marks[mi++];
     const g = S.gear;
@@ -168,4 +186,4 @@ if (process.env.RUSH) {
   }
 }
 console.log('본부 Lv.' + G.hqLevel() + ' ' + JSON.stringify(S.hq));
-console.log('sim wall time', ((Date.now() - wall) / 1000).toFixed(1) + 's');
+console.log('sim wall time', ((RealDate.now() - wall) / 1000).toFixed(1) + 's');

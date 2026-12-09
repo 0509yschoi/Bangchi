@@ -1,3 +1,4 @@
+(globalThis.PV = globalThis.PV || {}).state = '5e80a8ec';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
 /* 세이브 데이터, 능력치 계산, 성장/소환 등 모든 "행동" */
 (function (G) {
   'use strict';
@@ -14,7 +15,7 @@
       gold: 0, gem: 500, stone: 0,
       lv: 1, exp: 0, tp: 0, traits: { str: 0, vit: 0, agi: 0, luk: 0 },
       up: { atk: 0, hp: 0, regen: 0, critC: 0, critD: 0, gold: 0 },
-      stage: 1, maxStage: 1, autoBoss: true,
+      stage: 1, maxStage: 1, autoBoss: true, bossWait: 0,     // bossWait: 보스에 졌을 때의 전투력 (더 강해지면 다시 도전, 0이면 기다리지 않음. 자동 도전을 꺼도 적어 두어 안내 고리가 강화를 짚는다)
       rb: { n: 0, pts: 0, best: 1 },
       hq: {},
       scroll: 0,
@@ -32,6 +33,7 @@
       rune: { weapon: [], armor: [], acc: [] },
       dex: {}, dexGot: {}, dexTier: {},                                       // 몬스터 도감: 종류별 처치 수
       story: {},                                     // 본 챕터 스토리      // 각인: 칸마다 [{k, g}, {k, g}]                    // 유물 레벨, 모은 조각
+      storyDue: [],                                  // 미뤄 둔 채 아직 못 본 첫 이야기와 한 번만 나오는 장면 (보일 때, 또는 다음에 켰을 때 들려준다)
       rec: { power: 0, combo: 0, hit: 0, gold: 0, climb: 0 },  // 최고 기록, 누적 골드
       runs: [], runStart: Date.now(),                // 지난 원정(재소환 회차) 기록  // 기사 외형            // 자동 강화, 자동 합성/장착       // 우편함, 받은 우편 id, 읽은 공지 번호                   // 펫: 레벨(0 = 아직 없음), 데리고 다니는 펫                                      // 도감: 받은 단계 수                                      // 업적: 받은 단계 수                      // 출석: 누적 일수, 마지막으로 찍은 날                // 재소환 횟수, 여신의 증표, 이번 원정 최고 스테이지
       gear: { weapon: gearSlot(0), armor: gearSlot(-1), acc: gearSlot(-1) },
@@ -46,6 +48,8 @@
       daily: { date: U.today(), c: {}, claimed: {}, bonus: false },
       cnt: { kills: 0, boss: 0, equip: 0, skillEquip: 0, allyDeploy: 0, trait: 0, merge: 0, enhance: 0, dg_gold: 0, dg_stone: 0, tower: 0, upgrade: 0, skill: 0, bless: 0 },
       idle: { total: 0, longest: 0, times: 0 },     // 방치 기록 (초)
+      awayPend: 0,                                  // 아직 받지 않은 방치 시간 (초). 방치 일지에서 받기를 눌러야 비운다
+      awayLost: null,                               // 그 방치 일지의 분실물 뽑기 결과 ({ i, who } 또는 0). 받으면 비운다
       introSeen: false,
       heroName: '깡통', named: false,
       journal: [], journalN: 0, journalNew: 0,      // 방치 일지 (최근 40통)
@@ -81,7 +85,8 @@
   //   SAVE_KEY + '_bak'   자동 백업. 켜고 1분 뒤부터 5분마다, 숫자가 멀쩡하고 최근에 오류가 없을 때만 쓴다. 지금 진행을 못 읽으면 이걸로 시작한다
   //   SAVE_KEY + '_prev'  불러오기나 초기화로 바꾸기 전의 진행 { t, s }. 설정에서 되돌릴 수 있고 7일 지나면 지운다
   //   SAVE_KEY + '_bad'   읽지 못했거나 계속 멈추던 세이브 원본 { t, raw }. 지우지 않고 30일 둔다
-  const K_BAK = D.SAVE_KEY + '_bak', K_PREV = D.SAVE_KEY + '_prev', K_BAD = D.SAVE_KEY + '_bad';
+  //   SAVE_KEY + '_new'   v146부터의 창이 마지막에 쓴 진행(지금 진행과 같은 글). 옛 버전(v145까지) 창은 이 칸을 모르므로 덮지 못한다
+  const K_BAK = D.SAVE_KEY + '_bak', K_PREV = D.SAVE_KEY + '_prev', K_BAD = D.SAVE_KEY + '_bad', K_NEW = D.SAVE_KEY + '_new';
   const BAK_EVERY = 5 * 60000, BAK_FIRST = 60000, BAK_QUIET = 10 * 60000, PREV_KEEP = 7 * 86400000, BAD_KEEP = 30 * 86400000;
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -93,17 +98,51 @@
   const GD = G.guard || {};      // 안전망 (js/guard.js). 없어도 저장은 된다
 
   let storageOk = true, bakT = 0;
+  // 같은 게임을 두 창(탭, 설치한 앱)에서 열면 저장 공간을 같이 쓴다. 이 창이 마지막으로 읽거나 쓴 세이브 글을 들고 있다가,
+  // 저장 공간의 것이 그와 다르면 다른 창이 그사이 진행을 썼다는 뜻이므로 이 창은 멈춘다 (뒤에 있던 창의 옛 진행이 새 진행을 덮지 않게)
+  let lastRaw = null, held = false;
   G.storageOk = () => storageOk;
+  /** 다른 창이 세이브를 고쳐 썼는지 */
+  G.otherWrote = function () { const cur = get(D.SAVE_KEY); return cur !== null && cur !== lastRaw; };
+  /** 다른 창이 쓴 세이브가 옛 버전(v145까지) 것인지. v146부터 세이브에는 늘 awayPend 칸이 있다 */
+  G.otherOld = function () { const cur = get(D.SAVE_KEY); if (cur === null || cur === lastRaw) return false; try { return !('awayPend' in JSON.parse(cur)); } catch (e) { return false; } };
+  /** 같은 게임의 두 진행 중 a가 b보다 더 나아갔는지. 재소환 횟수, 가장 멀리 간 스테이지, 누적 골드 차례로 본다
+   *  (옛 창은 다시 보일 때 방치 보상을 또 받아 골드만 부풀 수 있어서 골드는 마지막에 본다) */
+  const ahead = (a, b) => {
+    const k = (s) => [+(s.rb && s.rb.n) || 0, +s.maxStage || 0, +(s.rec && s.rec.gold) || 0];
+    const x = k(a), y = k(b), i = x.findIndex((v, j) => v !== y[j]);
+    return i >= 0 && x[i] > y[i];
+  };
+  /** 옛 버전 창이 이 창보다 더 나아가지 않은 진행을 썼는지. 옛 버전에는 멈추는 장치가 없어서, 업데이트 전에 열어 둔 탭이
+   *  가려지거나 닫힐 때 들고 있던 옛 진행을 쓴다. 그때는 멈추지 않고 이 창의 진행으로 다시 쓴다 (v145까지처럼 마지막에 쓴 창이 이긴다) */
+  G.oldWrote = function () {
+    if (!G.S || !G.otherOld()) return false;
+    // 같은 게임(created가 같음)일 때만 다시 쓴다. 옛 창에서 초기화하거나 다른 게임을 불러왔으면 사람이 고른 것이라 멈춘다
+    try { const o = JSON.parse(get(D.SAVE_KEY)); return o.created === G.S.created && !ahead(o, G.S); } catch (e) { return false; }
+  };
+  G.held = () => held;
+  /** 다른 창에 진행을 넘기고 이 창은 더 저장하지 않는다. 박자와 화면은 G.onHold가 멈춘다 */
+  G.hold = function () {
+    if (held) return;
+    held = true;
+    if (G.onHold) G.onHold();
+  };
   G.save = function () {
     if (!G.S) return false;
     // 멈춘 뒤와, 오류가 난 뒤로 아직 한 박자도 못 돈 동안에는 쓰지 않는다 (어긋난 진행이 멀쩡한 세이브를 덮지 않게)
-    if (GD.fatal || GD.errT > GD.beatT) return storageOk;
+    if (GD.fatal || GD.errT > GD.beatT || held) return storageOk;
+    if (G.otherWrote()) {
+      if (!G.oldWrote()) { G.hold(); return storageOk; }
+      bakT = 0;      // 옛 창은 백업도 옛 진행으로 덮었을 수 있으니 백업도 바로 다시 쓴다
+    }
     G.S.lastSeen = Date.now();
     let json = '';
     try {
       json = JSON.stringify(G.S);
       localStorage.setItem(D.SAVE_KEY, json);
       storageOk = true;
+      lastRaw = get(D.SAVE_KEY);
+      put(K_NEW, json);
     } catch (e) { storageOk = false; }
     if (storageOk && Date.now() - bakT >= BAK_EVERY && sane(G.S) && !(GD.errT && performance.now() - GD.errT < BAK_QUIET)) { bakT = Date.now(); put(K_BAK, json); }
     return storageOk;
@@ -115,6 +154,12 @@
     G._setSeen = undefined;      // 불러온 직후에는 '세트 완성' 알림을 띄우지 않는다
     if (G.S.rb.best < G.S.stage) G.S.rb.best = G.S.stage;
     G.S.heroName = G.cleanName(G.S.heroName) || '깡통';      // 남이 준 세이브 코드에 이상한 글자가 섞여 있어도 화면에 그대로 내보내지 않는다
+    // 손으로 고친 코드의 새 칸이 어긋나 있으면 조용히 바로잡는다 (켤 때마다 멈추거나 방치 일지가 1초마다 실패하지 않게)
+    { const s = G.S, due = Array.isArray(s.storyDue) ? s.storyDue : [], L = s.awayLost;
+      s.storyDue = due.filter((k, i) => due.indexOf(k) === i && ((Number.isInteger(k) && !!D.STORY[k]) || ['end', 'end2', 'star', 'thanks', 'lost', 'lost2'].includes(k)));
+      s.awayPend = Math.min(30 * 86400, Math.max(0, +s.awayPend || 0));
+      if (!(L === 0 || (L && typeof L === 'object' && !Array.isArray(L)))) s.awayLost = null;
+      s.journal = Array.isArray(s.journal) ? s.journal.filter((e) => e && typeof e === 'object') : []; }
     G.dailyTick();
     G.calc();
     G.mailTick();
@@ -122,7 +167,17 @@
   function keepBad(raw) { if (raw) put(K_BAD, JSON.stringify({ t: Date.now(), raw: raw })); }
   /** 지금 진행을 읽고, 못 쓰면 자동 백업으로 시작한다. 둘 다 못 쓰는데 세이브가 있었다면 덮어쓰지 않도록 오류를 그대로 낸다 */
   G.load = function () {
-    const raw = get(D.SAVE_KEY), main = parse(raw), bak = parse(get(K_BAK));
+    const raw = get(D.SAVE_KEY), bak = parse(get(K_BAK)), mineRaw = get(K_NEW), mine = parse(mineRaw);
+    let main = parse(raw);
+    // 배포 전에 열어 둔 옛 버전 창이 이 판이 마지막에 쓴 진행을 같은 게임의 다른 진행으로 덮었으면(본편에 awayPend가 없음.
+    // 새 창을 먼저 닫고 옛 창을 나중에 닫거나 다시 볼 때) 더 나아간 쪽으로 시작하고, 고르지 않은 쪽은 설정에서 되돌릴 수 있게 _prev에 둔다.
+    // 다른 게임이면(옛 창에서 초기화하거나 불러옴) 사람이 고른 것이라 그대로 둔다
+    if (main && mine && mineRaw !== raw && !('awayPend' in main) && mine.created === main.created) {
+      const win = ahead(mine, main);
+      put(K_PREV, '{"t":' + Date.now() + ',"s":' + (win ? raw : mineRaw) + '}');
+      if (win) main = mine;
+    }
+    lastRaw = raw;
     let from = '', err = null;
     if (main) { try { adopt(main); from = 'main'; } catch (e) { err = e; } }
     if (!from && bak) { try { adopt(bak); from = 'bak'; } catch (e) { err = err || e; } }
@@ -158,6 +213,10 @@
   /** 지금 진행을 통째로 바꾼다. 바꾸기 전 진행은 되돌릴 수 있게 따로 둔다.
       갓 시작한 진행은 따로 두지 않는다: 그 전에 보관해 둔 것이 있으면 그대로 두고, 방금 그 보관분으로 되돌린 것이면(fromPrev) 비운다 */
   function swap(S, fromPrev) {
+    // 다른 창이 그사이 진행을 썼으면 아무것도 바꾸지 않고 멈춘다 (불러온 것이 저장되지 않고 사라지거나 _prev를 덮지 않게).
+    // 옛 버전 창이 쓴 덜 나아간 진행이면 먼저 이 창의 진행으로 다시 쓰고 바꾼다
+    if (!held && G.otherWrote() && G.oldWrote()) G.save();
+    if (held || G.otherWrote()) { G.hold(); return false; }
     const old = G.S, json = JSON.stringify(old);
     try { adopt(S); } catch (e) { G.S = old; G._setSeen = undefined; G.calc(); return false; }
     if (!trivial(old)) put(K_PREV, '{"t":' + Date.now() + ',"s":' + json + '}'); else if (fromPrev) del(K_PREV);
@@ -174,8 +233,9 @@
     return !!p && swap(p.s, true);
   };
   G.resetSave = function () {
-    swap(null);
-    del(K_BAK);
+    if (!swap(null)) return false;
+    del(K_BAK);      // 자동 백업은 바꾸기가 됐을 때만 지운다
+    return true;
   };
   /** 브라우저가 저장 공간을 함부로 비우지 않게 부탁해 둔다 (들어줄지는 브라우저가 정한다). 파이어폭스는 물어보는 창을 띄우므로 뺀다 */
   G.keepStorage = function () {
@@ -240,6 +300,10 @@
   G.shopPrice = (it) => (!it.cost ? null : it.cost.gem ? { cur: 'gem', n: it.cost.gem } : { cur: 'gold', n: G.goldMinutes(it.cost.goldMin) });
   G.rebirthOpen = () => G.cleared() >= D.REBIRTH.unlock;
   G.unlocked = (n) => G.cleared() >= n;
+  /** 보스에 진 뒤로 아직 충분히 강해지지 않았는가 (가호를 뺀 전투력으로 잰다). 자동 도전을 꺼도 맞으므로 안내 고리는 이것을 본다 */
+  G.bossWeak = () => { const S = G.S; return !!S.bossWait && G.C.powerBase < S.bossWait * D.BOSS_RETRY; };
+  /** 보스에 진 뒤 더 강해지기를 기다리는 중인가 (자동 도전이 켜져 있을 때만. 강해지면 스스로 다시 도전한다) */
+  G.bossWaiting = () => !!G.S.autoBoss && G.bossWeak();
   /** 보상형 광고 자리: 실제 광고가 붙으면 여기서 광고를 띄우고, 끝까지 본 뒤에 done을 부른다. 지금은 바로 넘어간다 */
   G.showAd = (done) => { done(); };
   G.owns = (k) => { const v = G.S.iap && G.S.iap[k]; return !!v && (!D.IAP[k] || !D.IAP[k].timed || v > Date.now()); };
@@ -367,6 +431,8 @@
     C.expMul = (1 + tr.luk * D.TRAITS.luk.per) * (1 + pet.exp) * (1 + hq.exp + nickExp) * (G.event().exp || 1);
     C.eq = eq; C.own = own; C.skillOwn = skillOwn; C.allyOwn = ao;
     C.power = C.atk * C.final * (1 + C.critC * (C.critD - 1)) * C.aspd + C.hp * 0.25;
+    // 15분짜리 가호(공격 2배)를 뺀 전투력: 보스 재도전 기준은 가호가 켜졌는지와 상관없이 이것으로 잰다
+    C.powerBase = G.buffOn('atk') ? C.atk / 2 * C.final * (1 + C.critC * (C.critD - 1)) * C.aspd + C.hp * 0.25 : C.power;
     if (S.rec && C.power > S.rec.power) S.rec.power = C.power;
     G.C = C;
     return C;
@@ -397,6 +463,9 @@
   G.weeklyClaimable = function () { const st = G.weeklyState(); return st.list.some((x) => x.done && !x.claimed) || (st.allClaimed && !st.bonus); };
   G.addExp = function (amount) {
     const S = G.S;
+    // 넘친 값(무한대, NaN)으로 한 번에 수백 레벨씩 오르지 않게
+    if (!isFinite(S.exp)) S.exp = 0;
+    if (!(amount > 0) || !isFinite(amount)) return 0;
     S.exp += amount;
     let ups = 0;
     while (S.exp >= D.expNeed(S.lv) && ups < 200) {
@@ -428,6 +497,7 @@
       const def = D.DUNGEONS[k];
       if (def.keys) S.dg[k].keys = Math.max(S.dg[k].keys, def.keys);
     });
+    G.emit('day');      // 켜 둔 채 날짜가 바뀌면 열린 창도 새 날짜로 (ui.js)
     return true;
   };
 
@@ -489,6 +559,8 @@
   G.weekOf = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   G.raidWeek = function () { const r = G.S.raid, w = G.weekOf(); if (r.wk !== w) { r.wk = w; r.total = 0; r.best = 0; r.got = 0; } };
   G.rushWeek = function () { const r = G.S.rush, w = G.weekOf(); if (r.wk !== w) { r.wk = w; r.best = 0; r.got = 0; } };
+  /** 토벌이나 러시의 이번 주 단계 보상을 모두 받았는가 (지난주 기록이면 아니다) */
+  G.weekDone = (k) => { const r = G.S[k], T = k === 'raid' ? D.RAID_TIERS : D.RUSH_TIERS; return r.wk === G.weekOf() && r.got >= T.length; };
   G.raidBoss = () => D.RAID_BOSSES[Math.abs(G.weekOf().split('-').reduce((a, b) => a + +b, 0)) % D.RAID_BOSSES.length];
   G.colClaimable = () => D.COL.some((c) => G.colState(c).ready);
   /** 조건을 새로 만족한 우편을 우편함에 넣는다. 넣은 수를 돌려준다 */
@@ -661,6 +733,10 @@
   };
   G.hqOpen = () => G.unlocked(D.HQ_UNLOCK);
   G.hqLevel = () => D.HQ_ORDER.reduce((a, k) => a + (G.S.hq[k] || 0), 0);
+  /** 가장 싼 다음 증축 값 (모두 최대면 Infinity) */
+  G.hqNext = () => Math.min(...D.HQ_ORDER.filter((k) => (G.S.hq[k] || 0) < D.HQ_MAX).map((k) => D.hqCost(k, G.S.hq[k] || 0)));
+  /** 지금 골드로 증축할 수 있는 시설이 있는가 */
+  G.hqCan = () => G.hqOpen() && G.S.gold >= G.hqNext();
   A.hqUp = function (k) {
     const S = G.S, lv = S.hq[k] || 0;
     if (!D.HQ[k] || !G.hqOpen() || lv >= D.HQ_MAX) return false;
@@ -670,6 +746,17 @@
     G.calc();
     return true;
   };
+  /** 골드가 모자랄 때까지 가장 싼 시설부터 고르게 증축한다. 올린 횟수 */
+  A.hqAuto = function () {
+    const S = G.S;
+    let n = 0;
+    for (;;) {
+      const k = D.HQ_ORDER.filter((x) => (S.hq[x] || 0) < D.HQ_MAX).sort((a, b) => D.hqCost(a, S.hq[a] || 0) - D.hqCost(b, S.hq[b] || 0))[0];
+      if (!k || !A.hqUp(k)) break;
+      n++;
+    }
+    return n;
+  };
   A.rebirth = function () {
     const S = G.S, gain = G.rebirthGain();
     if (!G.rebirthOpen() || gain <= 0) return 0;
@@ -678,7 +765,7 @@
     S.runStart = Date.now();
     S.rb.pts += gain; S.rb.n++; S.rb.best = 1; S.cheerT = 0;
     S.stage = 1; S.gold = 0;
-    S.autoBoss = true;      // 막혀서 꺼져 있던 보스 자동 도전을 다시 켠다 (새 원정은 처음부터 달려야 한다)
+    S.autoBoss = true; S.bossWait = 0;      // 꺼 둔 보스 자동 도전도 다시 켜고 기다리던 것도 푼다 (새 원정은 처음부터 달려야 한다)
     Object.keys(S.up).forEach((k) => { S.up[k] = 0; });
     G.calc();
     G.emit('rebirth', gain);
@@ -1056,7 +1143,9 @@
   G.dexClaimable = () => D.CHAPTERS.some((c, i) => G.dexChapter(i).ready) || G.dexSpecial().ready || G.dexKillReady().length > 0;
   /** 재소환 안내: good(추천), ok(괜찮음), wait(더 가기), none */
   G.rebirthHint = function () {
-    const S = G.S, gain = G.rebirthGain(), pts = S.rb.pts, H = pts >= D.REBIRTH_HINT_LATE.pts ? D.REBIRTH_HINT_LATE : D.REBIRTH_HINT;
+    const S = G.S, gain = G.rebirthGain(), pts = S.rb.pts;
+    let H = D.REBIRTH_HINT;
+    D.REBIRTH_HINT_LATE.forEach((x) => { if (pts >= x.pts) H = x; });
     if (!G.rebirthOpen()) return { k: 'none', gain: 0 };
     const need = Math.max(5, pts * H.good), target = D.rebirthTarget(pts, H.ok);
     const k = gain >= need ? 'good' : gain > 0 && gain >= Math.max(5, pts * H.ok) ? 'ok' : 'wait';
@@ -1112,13 +1201,20 @@
     const S = G.S, C = G.C;
     sec = Math.min(sec, D.OFFLINE_MAX);
     const kills = (sec / 60) * D.OFFLINE_KILLS_PER_MIN;
-    return {
+    const at = (st) => ({
       sec: sec,
-      gold: Math.floor(D.monGold(S.stage) * C.goldMulBase * kills * (1 + C.pet.idle + C.relic.idle)),
-      exp: Math.floor(D.monExp(S.stage) * C.expMul * kills * (1 + C.pet.idle + C.relic.idle)),
+      gold: Math.floor(D.monGold(st) * C.goldMulBase * kills * (1 + C.pet.idle + C.relic.idle)),
+      exp: Math.floor(D.monExp(st) * C.expMul * kills * (1 + C.pet.idle + C.relic.idle)),
       stone: Math.floor(sec / 600) * (G.event().stone || 1),
       // 별가루: 자리를 비운 동안 깬 스테이지 수의 절반만큼
-      dust: S.star ? Math.floor((kills / D.KILLS_PER_STAGE) * D.STAR.dust(S.stage) * 0.5) : 0,
-    };
+      dust: S.star ? Math.floor((kills / D.KILLS_PER_STAGE) * D.STAR.dust(st) * 0.5) : 0,
+    });
+    // 2배로 받아도 넘치지 않는 값인가 (손으로 고친 코드의 터무니없는 스테이지로 무한대가 되면 골드가 0이 된다)
+    const ok = (r) => isFinite(r.gold * 2) && isFinite(r.exp * 2) && isFinite(r.dust * 2);
+    // 가장 멀리 간 스테이지로 셈한다: 접속 중에 재소환해 낮은 스테이지에서 끝내도 방치 보상이 줄지 않게
+    let r = at(Math.max(S.stage, S.maxStage));
+    if (!ok(r)) r = at(S.stage);
+    if (!ok(r)) { r.gold = 0; r.exp = 0; r.dust = 0; }
+    return r;
   };
 })(globalThis.G = globalThis.G || {});
