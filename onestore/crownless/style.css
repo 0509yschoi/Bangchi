@@ -26,8 +26,8 @@
   --parch-ink: #3a2a18;
   --water: #9fb5ab;
   --overlay: rgba(8, 5, 3, .72);
-  --font-display: 'Hahmlet', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif;
-  --font-text: 'Gowun Batang', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif;
+  --font-display: 'Hahmlet', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif, 'Apple Color Emoji', 'Game Icons';
+  --font-text: 'Gowun Batang', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif, 'Apple Color Emoji', 'Game Icons';
   --r: 4px;
   color-scheme: dark;
 }

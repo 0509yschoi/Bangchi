@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """원스토어 웹게임 묶음을 만든다. onestore/<게임>/ 이 결과물이며 직접 고치지 않는다.
 
-  python3 onestore/tools/build.py --abyss <abyss-slayer>/docs/index.html --crownless <폴더> --frontier <폴더>
+  python3 onestore/tools/build.py --abyss <abyss-slayer>/docs/index.html --crownless crownless-src --frontier <폴더>
 준 것만 새로 만든다. 여신 원정대는 이 저장소의 파일로 항상 만든다.
 """
 import argparse, pathlib, shutil
@@ -119,7 +119,10 @@ def page(folder, glue_js, edits):
 
 
 def crownless(folder):
-    write('crownless', page(folder, """
+    import crownless_icons
+    if crownless_icons.missing():   # 기기 글꼴에 없으면 빈 네모로 나온다
+        raise SystemExit('icons.css 에 없는 그림 문자: ' + ' '.join(crownless_icons.missing()) + ' → crownless_icons.py 를 다시 돌리세요')
+    files = page(folder, """
 window.OSGame = {
   save() { saveGame(); },
   pause() { if (G && G.speed > 0) { UI.osSpeed = G.speed; G.speed = 0; markDirty(); } },
@@ -129,7 +132,9 @@ window.OSGame = {
 document.addEventListener('click', (e) => {   // 사건을 처리한 직후가 쉬는 순간
   if (e.target.closest('[data-act="choice"]')) setTimeout(() => { if (!UI.modal && window.OSAds) window.OSAds.break(); }, 400);
 });
-""", [('js/ui.js', '<li>스페이스바로 시간을 멈추고, 속도 버튼으로 빠르게 할 수 있습니다.', '<li>정지 버튼으로 시간을 멈추고, 속도 버튼으로 빠르게 할 수 있습니다.')]))
+""", [('js/ui.js', '<li>스페이스바로 시간을 멈추고, 속도 버튼으로 빠르게 할 수 있습니다.', '<li>정지 버튼으로 시간을 멈추고, 속도 버튼으로 빠르게 할 수 있습니다.')])
+    files['icons.css'] = (pathlib.Path(folder) / 'icons.css').read_text(encoding='utf-8')
+    write('crownless', files)
 
 
 def frontier(folder):
