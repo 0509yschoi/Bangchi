@@ -25,6 +25,31 @@ window.OSAds = {
     catch (e) { return false; }
     finally { showing = false; last = performance.now(); call('resume'); }
   },
+  // 보상형 광고: config.js의 rewarded에 광고 ID가 있고, 지급 확인까지 되는 앱에서만 true
+  get canReward() {
+    const id = window.OS_CONFIG && window.OS_CONFIG.rewarded;
+    try { return !!(id && ready && !showing && sdk.ads.isSupported('rewarded') && sdk.ads.isSupported('getRewardStatus')); } catch (e) { return false; }
+  },
+  // 결과: 'granted' | 'dismissed' | 'no_fill' | 'failed' | 'unconfirmed'. 'granted'일 때만 보상을 준다.
+  // onWatched는 광고가 끝나고 지급 확인을 기다리기 시작할 때 부른다 (최대 30초쯤)
+  async reward(onWatched) {
+    if (!this.canReward) return 'failed';
+    showing = true;
+    call('save'); call('pause');
+    const requestId = 'os-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+    let r;
+    try { r = await sdk.ads.showRewardedAsync({ placementId: window.OS_CONFIG.rewarded, requestId }); }
+    catch (e) { r = { status: 'failed' }; }
+    finally { showing = false; last = performance.now(); call('resume'); }   // 바로 뒤에 전면 광고가 겹치지 않게 한다
+    if (r.status === 'dismissed') return 'dismissed';
+    if (r.status !== 'rewarded') return r.reason === 'no_fill' ? 'no_fill' : 'failed';
+    if (onWatched) onWatched();
+    for (let k = 0; k < 16; k++) {
+      try { if ((await sdk.ads.getRewardStatusAsync(requestId)).status === 'received') return 'granted'; } catch (e) { /* 다시 묻는다 */ }
+      await new Promise((s) => setTimeout(s, 2000));
+    }
+    return 'unconfirmed';
+  },
 };
 
 const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise((r) => addEventListener('load', r, { once: true }));
