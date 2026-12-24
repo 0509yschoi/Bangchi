@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>변방의 영지</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600;700&family=Gowun+Batang:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/icons.css">
+<link rel="stylesheet" href="css/core.css">
+<link rel="stylesheet" href="css/quests.css">
+<link rel="stylesheet" href="css/people.css">
+<link rel="stylesheet" href="css/explore.css">
+<link rel="stylesheet" href="css/juice.css">
+<div id="app">
+  <header class="top framed">
+    <div class="topline"><div id="title" class="title"></div><div id="folk" class="folk"></div></div>
+    <div id="res" class="resbar"></div>
+    <div id="sync" class="sync"></div>
+  </header>
+  <main class="layout">
+    <section class="main framed">
+      <div class="scene-box"><svg id="scene" viewBox="0 0 960 560" role="img" aria-label="영지 전경"><g id="scene-bg"></g><g id="scene-dyn"></g><g id="scene-walk"></g><g id="scene-fx"></g><g id="scene-work"></g><g id="scene-tap"></g></svg></div>
+      <div id="e-quest"></div>
+      <div id="e-act" class="e-act"></div>
+      <div class="e-build">
+        <div id="e-rank"></div>
+        <div id="e-queue" class="queue"></div>
+        <div id="bgrid" class="bgrid"></div>
+      </div>
+    </section>
+    <aside class="side framed"><div id="panel" class="panel"></div></aside>
+  </main>
+  <nav class="tabs framed" aria-label="화면">
+    <button class="tab" data-act="tab" data-tab="estate"><i>🏰</i><span>영지</span><b class="badge" hidden></b></button>
+    <button class="tab" data-act="tab" data-tab="explore"><i>🧭</i><span>탐험</span><b class="badge" hidden></b></button>
+    <button class="tab" data-act="tab" data-tab="people"><i>🎖️</i><span>가신</span><b class="badge" hidden></b></button>
+    <button class="tab" data-act="tab" data-tab="trade"><i>⚖️</i><span>상단</span><b class="badge" hidden></b></button>
+    <button class="tab" data-act="tab" data-tab="more"><i>📜</i><span>더보기</span><b class="badge" hidden></b></button>
+  </nav>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modal-card"></div></div>
+<script src="js/time.js"></script>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/juice.js"></script>
+<script src="js/game.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/art.js"></script>
+<script src="js/petitions.js"></script>
+<script src="js/ads.js"></script>
+<script src="js/perks.js"></script>
+<script src="js/people.js"></script>
+<script src="js/explore.js"></script>
+<script src="js/quests.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/ui.js"></script>
+
+</body></html>

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """원스토어 웹게임 묶음을 만든다. onestore/<게임>/ 이 결과물이며 직접 고치지 않는다.
 
-  python3 onestore/tools/build.py --abyss <abyss-slayer>/docs/index.html --crownless crownless-src --frontier <폴더>
+  python3 onestore/tools/build.py --abyss <abyss-slayer>/docs/index.html --crownless crownless-src --frontier frontier-src
 준 것만 새로 만든다. 여신 원정대는 이 저장소의 파일로 항상 만든다.
 """
 import argparse, pathlib, shutil
@@ -138,17 +138,31 @@ document.addEventListener('click', (e) => {   // 사건을 처리한 직후가 �
 
 
 def frontier(folder):
-    write('frontier', page(folder, """
+    import frontier_icons
+    if frontier_icons.missing():   # 기기 글꼴에 없으면 빈 네모로 나온다
+        raise SystemExit('css/icons.css 에 없는 그림 문자: ' + ' '.join(frontier_icons.missing()) + ' → frontier_icons.py 를 다시 돌리세요')
+    files = page(folder, """
 window.OSGame = {
   save() { saveGame(); },
-  back() { if (!UI.modal || UI.modal === 'start') return false; closeModal(); return true; },
+  pause() { if (window.Sfx) Sfx.pause(); },
+  resume() { if (window.Sfx) Sfx.resume(); },
+  back() {
+    if (ADS.busy) return true;
+    if (UI.modal && !/^(must-|start)/.test(UI.modal)) { closeModal(); return true; }
+    if (!UI.modal && G && UI.tab !== 'estate') { gotoTab('estate'); return true; }
+    return false;
+  },
 };
-document.addEventListener('click', (e) => {   // 자리를 비운 동안의 보고를 닫은 직후
-  if (UI.modal === 'report' && e.target.closest('[data-act="no"]')) setTimeout(() => { if (window.OSAds) window.OSAds.break(); }, 400);
+document.addEventListener('click', (e) => {   // 쉬는 순간: 자리를 비운 동안의 보고를 닫은 직후, 탐험 결과를 정리한 직후
+  const report = UI.modal === 'report' && e.target.closest('[data-act="no"]'), trip = e.target.closest('[data-act="explore:done"]');
+  if (report || trip) setTimeout(() => { if (window.OSAds && !UI.modal && !ADS.busy) window.OSAds.break(); }, 400);
 }, true);
 """, [('js/cloud.js', '이 브라우저에만 저장됩니다. claude.ai의 플레이 링크에서 로그인하고 열면 여러 기기에서 이어 할 수 있습니다.', '진행 상황은 이 기기에 자동으로 저장됩니다.'),
-      ('js/ui.js', '브라우저를 닫아도 영지는', '게임을 닫아도 영지는'),
-      ('js/art.js', "  for (const name of ART_NAMES)", "  for (const name of [])")]))
+      ('js/art.js', "  for (const name of ART_NAMES)", "  for (const name of [])"),
+      ('js/ads.js', "const demoAds = () => window.FRONTIER_DEMO_ADS === true || /[?&]ads=demo\\b/.test(location.search);", "const demoAds = () => false;")])
+    for p in sorted((pathlib.Path(folder) / 'css').glob('*.css')):
+        files['css/' + p.name] = p.read_text(encoding='utf-8')
+    write('frontier', files)
 
 
 a = argparse.ArgumentParser()

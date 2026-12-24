@@ -10,48 +10,74 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600;700&family=Gowun+Batang:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/icons.css">
+<link rel="stylesheet" href="css/core.css">
+<link rel="stylesheet" href="css/quests.css">
+<link rel="stylesheet" href="css/people.css">
+<link rel="stylesheet" href="css/explore.css">
+<link rel="stylesheet" href="css/juice.css">
 </head>
 <body>
 <div id="app">
   <header class="top framed">
-    <div class="brand"><svg class="emblem" viewBox="0 0 40 47" aria-hidden="true"><path d="M3,3 H37 V20 C37,32 28,40 20,44 C12,40 3,32 3,20 Z" fill="#7c2219" stroke="#c9a24a" stroke-width="2"/><path d="M12,32 V17 H15 V20 H18 V17 H22 V20 H25 V17 H28 V32 Z M18.5,32 V27 A1.5,1.5 0 0 1 21.5,27 V32 Z" fill="#e6c674" fill-rule="evenodd"/></svg><div id="title" class="title"></div></div>
-    <div class="topr"><div id="clock" class="clock"></div><div id="sync" class="sync"></div></div>
+    <div class="topline"><div id="title" class="title"></div><div id="folk" class="folk"></div></div>
     <div id="res" class="resbar"></div>
+    <div id="sync" class="sync"></div>
   </header>
   <main class="layout">
-    <section class="framed main">
-      <div class="scene-box"><svg id="scene" viewBox="0 0 960 560" role="img" aria-label="영지 전경"><g id="scene-bg"></g><g id="scene-dyn"></g><g id="scene-walk"></g><g id="scene-fx"></g></svg></div>
-      <div id="estate" class="estate"></div>
+    <section class="main framed">
+      <div class="scene-box"><svg id="scene" viewBox="0 0 960 560" role="img" aria-label="영지 전경"><g id="scene-bg"></g><g id="scene-dyn"></g><g id="scene-walk"></g><g id="scene-fx"></g><g id="scene-work"></g><g id="scene-tap"></g></svg></div>
+      <div id="e-quest"></div>
+      <div id="e-act" class="e-act"></div>
+      <div class="e-build">
+        <div id="e-rank"></div>
+        <div id="e-queue" class="queue"></div>
+        <div id="bgrid" class="bgrid"></div>
+      </div>
     </section>
-    <aside class="side framed">
-      <nav class="tabs">
-        <button class="tab" data-act="tab" data-tab="petition">청원</button>
-        <button class="tab" data-act="tab" data-tab="trade">상단</button>
-        <button class="tab" data-act="tab" data-tab="rank">작위</button>
-        <button class="tab" data-act="tab" data-tab="log">일지</button>
-        <button class="tab" data-act="tab" data-tab="settings">설정</button>
-      </nav>
-      <div id="panel" class="panel"></div>
-    </aside>
+    <aside class="side framed"><div id="panel" class="panel"></div></aside>
   </main>
+  <nav class="tabs framed" aria-label="화면">
+    <button class="tab" data-act="tab" data-tab="estate"><i>🏰</i><span>영지</span><b class="badge" hidden></b></button>
+    <button class="tab" data-act="tab" data-tab="explore"><i>🧭</i><span>탐험</span><b class="badge" hidden></b></button>
+    <button class="tab" data-act="tab" data-tab="people"><i>🎖️</i><span>가신</span><b class="badge" hidden></b></button>
+    <button class="tab" data-act="tab" data-tab="trade"><i>⚖️</i><span>상단</span><b class="badge" hidden></b></button>
+    <button class="tab" data-act="tab" data-tab="more"><i>📜</i><span>더보기</span><b class="badge" hidden></b></button>
+  </nav>
 </div>
 <div id="toasts" aria-live="polite"></div>
 <div id="modal" class="modal" hidden><div class="modal-card" id="modal-card"></div></div>
 <script src="js/time.js"></script>
 <script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/juice.js"></script>
 <script src="js/game.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/art.js"></script>
+<script src="js/petitions.js"></script>
+<script src="js/ads.js"></script>
+<script src="js/perks.js"></script>
+<script src="js/people.js"></script>
+<script src="js/explore.js"></script>
+<script src="js/quests.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/ui.js"></script>
 <script src="config.js"></script>
 <script>
 window.OSGame = {
   save() { saveGame(); },
-  back() { if (!UI.modal || UI.modal === 'start') return false; closeModal(); return true; },
+  pause() { if (window.Sfx) Sfx.pause(); },
+  resume() { if (window.Sfx) Sfx.resume(); },
+  back() {
+    if (ADS.busy) return true;
+    if (UI.modal && !/^(must-|start)/.test(UI.modal)) { closeModal(); return true; }
+    if (!UI.modal && G && UI.tab !== 'estate') { gotoTab('estate'); return true; }
+    return false;
+  },
 };
-document.addEventListener('click', (e) => {   // 자리를 비운 동안의 보고를 닫은 직후
-  if (UI.modal === 'report' && e.target.closest('[data-act="no"]')) setTimeout(() => { if (window.OSAds) window.OSAds.break(); }, 400);
+document.addEventListener('click', (e) => {   // 쉬는 순간: 자리를 비운 동안의 보고를 닫은 직후, 탐험 결과를 정리한 직후
+  const report = UI.modal === 'report' && e.target.closest('[data-act="no"]'), trip = e.target.closest('[data-act="explore:done"]');
+  if (report || trip) setTimeout(() => { if (window.OSAds && !UI.modal && !ADS.busy) window.OSAds.break(); }, 400);
 }, true);
 </script>
 <script type="module" src="../sdk.js"></script>
