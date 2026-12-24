@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>*{-webkit-tap-highlight-color:transparent}body{margin:0}[hidden]{display:none!important}</style>
+<title>왕관 없는 땅</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600;700&family=Gowun+Batang:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="top framed">
+    <div class="brand"><span class="brand-mark">♛&#xFE0E;</span><span>왕관 없는 땅</span></div>
+    <div id="res" class="resbar"></div>
+    <div class="topright">
+      <div id="date" class="date"></div>
+      <div class="speed" id="speed" role="group" aria-label="게임 속도">
+        <button data-act="speed" data-s="0" title="멈춤 (스페이스바)">정지</button>
+        <button data-act="speed" data-s="1" title="보통 속도">1×</button>
+        <button data-act="speed" data-s="2" title="2배 속도">2×</button>
+        <button data-act="speed" data-s="4" title="4배 속도">4×</button>
+      </div>
+      <button class="btn sm" data-act="menu">메뉴</button>
+    </div>
+  </header>
+  <main class="layout">
+    <section class="mapwrap framed">
+      <div class="mapscroll"><svg id="map" viewBox="0 0 1100 760" role="img" aria-label="영지 지도"></svg></div>
+      <div id="toasts" aria-live="polite"></div>
+    </section>
+    <aside class="side framed">
+      <nav class="tabs">
+        <button class="tab" data-act="tab" data-tab="village">영지</button>
+        <button class="tab" data-act="tab" data-tab="diplo">외교</button>
+        <button class="tab" data-act="tab" data-tab="alliance">동맹</button>
+        <button class="tab" data-act="tab" data-tab="chron">연대기</button>
+      </nav>
+      <div id="panel" class="panel"></div>
+    </aside>
+  </main>
+</div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modal-card"></div></div>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="config.js"></script>
+<script>
+window.OSGame = {
+  save() { saveGame(); },
+  pause() { if (G && G.speed > 0) { UI.osSpeed = G.speed; G.speed = 0; markDirty(); } },
+  resume() { if (G && UI.osSpeed) { G.speed = UI.osSpeed; UI.osSpeed = 0; markDirty(); } },
+  back() { if (!UI.modal || /^(start|event|over|end)$/.test(UI.modal)) return false; closeModal(); return true; },
+};
+document.addEventListener('click', (e) => {   // 사건을 처리한 직후가 쉬는 순간
+  if (e.target.closest('[data-act="choice"]')) setTimeout(() => { if (!UI.modal && window.OSAds) window.OSAds.break(); }, 400);
+});
+</script>
+<script type="module" src="../sdk.js"></script>
+</body>
+</html>

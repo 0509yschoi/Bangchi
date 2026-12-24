@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>여신 원정대</title>
+<meta name="description" content="여신 원정대: 여신님이 깜빡한 용사들. 켜 두기만 해도 자라는 픽셀 방치형 RPG">
+<meta name="theme-color" content="#17161a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<!-- 주소 뒤 ?v= 표시는 파일 내용에서 뽑은 것으로, tools/bump_version.py가 다시 쓴다. 내용이 바뀐 파일만 주소가 달라져서 옛 파일이 브라우저에 남아 섞이지 않는다 -->
+<link rel="stylesheet" href="css/style.css?v=754019c5">
+<link rel="stylesheet" href="css/expedition.css?v=34fe79f8">
+<link rel="stylesheet" href="css/theme.css?v=03170a7c">
+</head>
+<body>
+<div id="app">
+  <div id="game" class="titling">
+    <!-- 장면: 화면 맨 위까지 올라가고, HUD는 그 위에 떠 있다 -->
+    <section id="field">
+      <canvas id="cv" data-act="bless"></canvas>
+      <div id="herotag"></div>
+      <div class="bubble" id="bubble-hero"></div>
+      <div class="bubble boss" id="bubble-boss"></div>
+
+      <header id="top">
+        <button class="profile glass" data-act="profile" aria-label="원정대 정보">
+          <span class="avatar"><i id="avatar-spr"></i></span>
+          <span class="pinfo">
+            <span class="pname"><span id="t-name">깡통</span><b id="t-lv">Lv.1</b></span>
+            <span class="power"><em>전투력</em><b id="t-power">0</b></span>
+          </span>
+          <span class="topexp"><i id="t-exp"></i><span id="t-exppct">0%</span></span>
+        </button>
+        <span class="grow"></span>
+        <div class="cur glass" id="cur-gold"><span class="cico" data-ico="ic_coin_s" data-size="20"></span><b id="t-gold">0</b></div>
+        <div class="cur glass" id="cur-gem"><span class="cico" data-ico="ic_gem_s" data-size="24"></span><b id="t-gem">0</b></div>
+        <button class="menubtn glass" data-act="settings" aria-label="설정"><i></i></button>
+      </header>
+
+      <div id="stagebox" class="glass">
+        <div class="stage-head">
+          <b id="t-stage">1-1</b>
+          <span id="t-chapter">햇살 마을</span>
+          <span id="t-bname">보스</span>
+          <button class="autobtn" id="btn-autoboss" data-act="autoboss"><i></i>자동</button>
+          <b id="t-btime">30초</b>
+        </div>
+        <div class="stage-prog" id="stage-prog">
+          <div class="pips" id="pips"></div>
+          <!-- hidden: 옛 css로 켜질 때 숨긴다 (이 판 css의 .bwait 규칙이 hidden보다 이긴다) -->
+          <div class="bwait" hidden>더 강해지면 재도전</div>
+          <button class="bossbtn" id="btn-boss" data-act="boss">보스 도전!</button>
+        </div>
+        <div class="bosshud" id="bosshud">
+          <div class="bhp"><i id="t-bhp"></i><span id="t-bhptxt"></span></div>
+          <div class="btimer"><i id="t-btimer"></i></div>
+        </div>
+      </div>
+
+      <button id="evchip" data-act="event"><i></i><span id="t-event"></span></button>
+      <button id="nextchip" data-act="features"><span class="nlock"></span><b id="t-next"></b><small id="t-nextat"></small></button>
+      <div id="sidel">
+        <button class="sqbtn glass" id="btn-mail" data-act="mail"><span data-ico="ic_mail" data-size="32"></span><em>우편</em><i class="dot"></i></button>
+        <button class="sqbtn glass buff" id="buff-atk" data-act="buff" data-arg="atk" aria-label="공격력 2배 가호"><span data-ico="ic_st_fire" data-size="30"></span><em>공격×2</em><i class="dot"></i></button>
+        <button class="sqbtn glass buff" id="buff-gold" data-act="buff" data-arg="gold" aria-label="골드 2배 가호"><span data-ico="ic_coin_s" data-size="28"></span><em>골드×2</em><i class="dot"></i></button>
+        <button class="sqbtn glass" id="btn-cheer" data-act="cheerInfo" aria-label="여신의 응원" style="display:none"><span data-ico="ui_heart_full" data-size="26"></span><em>+0%</em></button>
+      </div>
+      <div id="sider">
+        <button class="sqbtn glass" id="btn-attend" data-act="attend"><span data-ico="ic_ticket_gold" data-size="28"></span><em>출석</em><i class="dot"></i></button>
+        <button class="sqbtn glass" id="btn-daily" data-act="daily"><span data-ico="ic_scroll" data-size="28"></span><em>미션</em><i class="dot"></i></button>
+        <button class="sqbtn glass" id="btn-journal" data-act="journal"><span data-ico="ic_journal" data-size="28"></span><em>일지</em><i class="dot"></i></button>
+        <button class="sqbtn glass" id="btn-event" data-act="event" aria-label="오늘의 이벤트" style="display:none"><span data-ico="ic_rl_lamp" data-size="28"></span><em>이벤트</em></button>
+        <button class="sqbtn glass" id="btn-leave" data-act="leave"><em>나가기</em></button>
+      </div>
+      <button id="lost" data-act="lost"></button>
+      <div id="banner"></div>
+      <div id="cutin"></div>
+      <div id="story" data-act="storyNext"><div class="sface"></div><div class="stext"><b></b><p></p></div><i class="snext">▼</i></div>
+      <div id="combo"><b id="t-combo">0</b><span>콤보</span></div>
+
+      <section id="skillbar">
+        <div id="skillslots"></div>
+        <span class="grow"></span>
+        <button class="togglebtn glass" id="btn-auto" data-act="autoskill"><b>자동</b><span>스킬</span></button>
+        <button class="togglebtn glass" id="btn-speed" data-act="speed"><b id="t-speed">×1</b><span>배속</span></button>
+      </section>
+    </section>
+
+    <!-- 의뢰, 성장, 장비 패널 -->
+    <div id="sheet">
+      <section id="questbar" data-act="quest">
+        <span class="qtag">의뢰</span>
+        <span class="qtext" id="t-quest"></span>
+        <span class="qreward"><span data-ico="ic_gem_s" data-size="12"></span><b id="t-qreward">0</b></span>
+      </section>
+      <main id="panel"><div id="panel-body"></div></main>
+    </div>
+    <nav id="nav"></nav>
+
+    <!-- 타이틀: 걷는 장면이 화면 전체에 보이고, 누르면 편지를 보여 주며 불러온다 -->
+    <div id="title">
+      <svg id="title-stars" aria-hidden="true"></svg>
+      <i id="title-moon"></i>
+      <i id="title-goddess"></i>
+      <div id="title-glim"></div>
+      <div class="title-top">
+        <h1>여신 원정대</h1>
+        <p class="title-sub"><span>여신님이 깜빡한 용사들</span></p>
+      </div>
+      <div class="title-sheet">
+        <div class="title-summon" aria-hidden="true">
+          <i class="tsbeam"></i>
+          <svg class="tsring" viewBox="0 0 120 36"><ellipse class="r1" cx="60" cy="18" rx="56" ry="15"/><ellipse class="r2" cx="60" cy="18" rx="40" ry="10"/></svg>
+          <span class="tshero" id="title-hero"></span>
+          <span class="tsally l" id="title-al"></span>
+          <span class="tsally r" id="title-ar"></span>
+          <span class="tsmotes"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <div class="letter k-intro title-letter">
+          <p id="title-letter">여신님께.
+용사로 소환해 놓고 깜빡하셨죠?
+기다리다 지쳐서, 저희끼리 먼저 걷고 있어요.</p>
+          <p class="sign" id="title-sign">— 방치된 용사 일동</p>
+        </div>
+        <div class="title-info" id="title-info"></div>
+        <div class="title-load"><i id="title-bar"></i></div>
+        <p class="title-lab"><b id="title-lab">기사 소환 중</b><i>.</i><i>.</i><i>.</i></p>
+        <p class="title-skip">한 번 더 누르면 바로 시작</p>
+      </div>
+      <p class="title-start" id="title-start">불러오는 중…</p>
+      <p class="title-ev" id="title-ev"></p>
+      <p class="title-foot">그림 0x72, Kenney, Dungeon Crawl Stone Soup<br>소리 Kenney, 글꼴 Pretendard, Galmuri</p>
+    </div>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+  <div id="guide"><i class="gring"></i><div class="gtip"><span></span></div></div>
+</div>
+
+<script>window.ASSET_V={"atlas":"f4f7d8a3","atlas_white":"03315057"};</script>
+<script src="js/guard.js?v=582fe332"></script>
+<script src="js/atlas.js?v=d82aa4ef"></script>
+<script src="js/sfxdata.js?v=a7cdb9f1"></script>
+<script src="js/util.js?v=186a45b8"></script>
+<script src="js/data.js?v=f4c73e5d"></script>
+<script src="js/state.js?v=5e80a8ec"></script>
+<script src="js/battle.js?v=2b387e5a"></script>
+<script src="js/render.js?v=187bac09"></script>
+<script src="js/audio.js?v=22ddd579"></script>
+<script src="js/ui.js?v=18a772cf"></script>
+<script src="js/main.js?v=e188c88d"></script>
+<script src="config.js"></script>
+<script>
+window.OSGame = {
+  save() { if (G.debug.isRunning()) G.save(); },
+  pause() { G.Audio.pause(); },
+  resume() { G.Audio.resume(); },
+  back() {
+    if (!G.UI.modalKey || /^(offline|intro|naming|summon|held)$/.test(G.UI.modalKey)) return false;
+    G.UI.closeModal();
+    return true;
+  },
+};
+document.addEventListener('click', (e) => {   // 방치 보상을 받은 직후가 쉬는 순간
+  if (e.target.closest('[data-act^="offline"]')) setTimeout(() => { if (!G.UI.modalKey && window.OSAds) window.OSAds.break(); }, 900);
+});
+</script>
+<script type="module" src="../sdk.js"></script>
+</body>
+</html>
