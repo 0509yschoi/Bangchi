@@ -633,7 +633,7 @@ function tapVis(ds, el) {
   if (window.Juice) {
     Juice.float(el, t, v.id === 'stag' ? 'gold big' : 'gain');
     for (const k of RES_KEYS) if (r.res[k]) Juice.fly(el, k, v.id === 'stag' ? 4 : 5);
-    if (!Object.keys(r.res).length) Juice.burst(el, r.mood ? '♪' : '✨', 7);
+    if (!Object.keys(r.res).length) Juice.burst(el, r.mood ? '🎵' : '✨', 7);
     if (first) Juice.banner(v.name, '손님 화첩에 새로 그려 넣었습니다', `<svg viewBox="-32 -60 64 66">${v.id === 'stag' ? GOLD_DEF : ''}${ART_V[v.id]}</svg>`);
   }
   sfx(v.id === 'stag' ? 'rank' : 'find');

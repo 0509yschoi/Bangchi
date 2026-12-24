@@ -133,6 +133,9 @@ document.addEventListener('click', (e) => {   // 사건을 처리한 직후가 �
 
 
 def frontier(folder):
+    import frontier_icons
+    if frontier_icons.missing():   # 기기 글꼴에 없으면 빈 네모로 나온다
+        raise SystemExit('css/icons.css 에 없는 그림 문자: ' + ' '.join(frontier_icons.missing()) + ' → frontier_icons.py 를 다시 돌리세요')
     files = page(folder, """
 window.OSGame = {
   save() { saveGame(); },

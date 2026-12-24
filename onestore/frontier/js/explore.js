@@ -756,7 +756,7 @@ function wayDots(run, best) {
   let h = '';
   for (let i = 1; i <= DEPTH; i++) {
     const cls = [i <= d ? 'done' : '', run && i === d ? 'cur' : '', i === MID ? 'mid' : i === DEPTH ? 'end' : '', !run && i <= best ? 'best' : ''].filter(Boolean).join(' ');
-    h += `<i class="${cls}">${i === MID ? '⌂' : i === DEPTH ? '★' : i}</i>`;
+    h += `<i class="${cls}">${i === MID ? '⛺' : i === DEPTH ? '★' : i}</i>`;
   }
   return `<div class="x-way-dots" style="--p:${(Math.max(0, (run ? d : best) - 1) / (DEPTH - 1)).toFixed(3)}" role="img" aria-label="${run ? `${d}걸음째, 모두 ${DEPTH}걸음` : `최고 ${best}걸음`}">${h}</div>`;
 }

@@ -28,8 +28,6 @@
 
 /* 직책 다섯 자리 */
 .ppl-papers { display: flex; align-items: center; gap: 4px; }
-.ppl-papers i { width: 11px; height: 14px; border: 1px solid var(--line); background: #120e0a; border-radius: 1px; }
-.ppl-papers i.on { background: linear-gradient(#efe0b8, #cbb07a); border-color: #efe0b8; }
 .ppl-papers .small { margin-left: 4px; }
 .ppl-row5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
 .ppl-seat { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; min-width: 0; }

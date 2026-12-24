@@ -76,7 +76,7 @@ function actionRow() {
   let h = '';
   if (!awakeNow()) {
     const nc = nextChange(Date.now(), G.settings.wake, G.settings.sleep);
-    h += `<div class="sleep-banner"><div class="moon">☾</div><div class="small"><b>영지가 쉬는 시간입니다.</b> ${kstWhen(nc, Date.now())}에 깨어납니다. 쉬지 않게 하려면 더보기의 설정에서 끄십시오.</div></div>`;
+    h += `<div class="sleep-banner"><div class="moon">🌙</div><div class="small"><b>영지가 쉬는 시간입니다.</b> ${kstWhen(nc, Date.now())}에 깨어납니다. 쉬지 않게 하려면 더보기의 설정에서 끄십시오.</div></div>`;
   }
   const n = G.petitions.length, first = n && petDef(G.petitions[0]);
   const L = [];   // 답을 기다리는 일들

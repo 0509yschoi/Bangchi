@@ -20,8 +20,9 @@
   --parch: #e4d2aa;
   --parch-ink: #3a2a18;
   --overlay: rgba(8, 5, 3, .72);
-  --font-display: 'Hahmlet', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif;
-  --font-text: 'Gowun Batang', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif;
+  --icons: 'Game Icons', 'Game Icons Old', 'Game Marks';
+  --font-display: var(--icons), 'Hahmlet', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif;
+  --font-text: var(--icons), 'Gowun Batang', 'Nanum Myeongjo', 'AppleMyungjo', 'Batang', serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }

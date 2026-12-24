@@ -943,7 +943,7 @@ function queueCard() {
 function seatsCard() {
   const p = P(), s = p.seats, used = seated().length, cap = seatCap();
   const nx = SEATS_BY_RANK.findIndex((n, i) => i > G.rank && n > cap);
-  let h = `<div class="card ppl-seats"><div class="ppl-h"><h3>직책</h3><span class="ppl-papers" aria-label="임명장 ${cap}장 중 ${used}장 사용">${'<i class="on"></i>'.repeat(Math.min(used, cap))}${'<i></i>'.repeat(Math.max(0, cap - used))}<span class="muted small">임명장 ${used}/${cap}</span></span></div><div class="ppl-row5">`;
+  let h = `<div class="card ppl-seats"><div class="ppl-h"><h3>직책</h3><span class="ppl-papers" aria-label="임명장 ${cap}장 중 ${used}장 사용"><span class="muted small">임명장 ${used}/${cap}</span></span></div><div class="ppl-row5">`;
   for (const k of POST_ORDER) {
     const id = s[k], o = POSTS[k];
     h += `<button class="ppl-seat${id ? ' on' : used < cap && used < p.list.length ? ' free' : ''}" data-act="people:seat" data-post="${k}" aria-label="${o.name}${id ? ', ' + RET[id].name : ', 빈자리'}"><span class="ppl-frame">${id ? portrait(id, 60) : CHAIR}${id ? `<i class="ppl-lv">${lvOf(id)}</i>${RET[id].fit === k ? '<i class="ppl-star">★</i>' : ''}` : used < cap && used < p.list.length ? '<i class="ppl-plus">+</i>' : ''}</span><span class="ppl-pn">${o.name}</span></button>`;
