@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>변방의 영지</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600;700&family=Gowun+Batang:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<div id="app">
+  <header class="top framed">
+    <div class="brand"><svg class="emblem" viewBox="0 0 40 47" aria-hidden="true"><path d="M3,3 H37 V20 C37,32 28,40 20,44 C12,40 3,32 3,20 Z" fill="#7c2219" stroke="#c9a24a" stroke-width="2"/><path d="M12,32 V17 H15 V20 H18 V17 H22 V20 H25 V17 H28 V32 Z M18.5,32 V27 A1.5,1.5 0 0 1 21.5,27 V32 Z" fill="#e6c674" fill-rule="evenodd"/></svg><div id="title" class="title"></div></div>
+    <div class="topr"><div id="clock" class="clock"></div><div id="sync" class="sync"></div></div>
+    <div id="res" class="resbar"></div>
+  </header>
+  <main class="layout">
+    <section class="framed main">
+      <div class="scene-box"><svg id="scene" viewBox="0 0 960 560" role="img" aria-label="영지 전경"><g id="scene-bg"></g><g id="scene-dyn"></g><g id="scene-walk"></g><g id="scene-fx"></g></svg></div>
+      <div id="estate" class="estate"></div>
+    </section>
+    <aside class="side framed">
+      <nav class="tabs">
+        <button class="tab" data-act="tab" data-tab="petition">청원</button>
+        <button class="tab" data-act="tab" data-tab="trade">상단</button>
+        <button class="tab" data-act="tab" data-tab="rank">작위</button>
+        <button class="tab" data-act="tab" data-tab="log">일지</button>
+        <button class="tab" data-act="tab" data-tab="settings">설정</button>
+      </nav>
+      <div id="panel" class="panel"></div>
+    </aside>
+  </main>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modal-card"></div></div>
+<script src="js/time.js"></script>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/art.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/ui.js"></script>
+
+</body></html>
