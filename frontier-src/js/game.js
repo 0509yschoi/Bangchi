@@ -26,39 +26,62 @@ function j(word, type) {
 const resStr = r => RES_KEYS.filter(k => r[k] >= 1).map(k => RES_INFO[k].icon + Math.floor(r[k])).join(' ');
 
 // ---------- 새 영지 ----------
-function newGame(estate, lord) {
-  const now = Date.now();
-  G = {
-    v: SAVE_VERSION, created: now, lastReal: now, gt: 0,
-    settings: { wake: DEFAULT_WAKE, sleep: DEFAULT_SLEEP },
-    estate, lord, rank: 0,
-    res: { food: 120, wood: 90, stone: 50, iron: 0, gold: 20 },
-    pop: 6, growAcc: 0, starveAcc: 0,
+const START_RES = { food: 160, wood: 120, stone: 70, iron: 0, gold: 40 };
+function freshLand() {   // 새 땅: 새 게임과 대물림이 함께 씁니다
+  return {
+    gt: 0, rank: 0, res: { ...START_RES }, pop: 6, growAcc: 0, starveAcc: 0, mood: 60, moodAcc: 0,
     b: {
-      farm: { lvl: 1, w: 3 }, lumber: { lvl: 1, w: 2 }, quarry: { lvl: 1, w: 1 }, mine: { lvl: 0, w: 0 },
+      farm: { lvl: 1, w: 2 }, lumber: { lvl: 1, w: 2 }, quarry: { lvl: 1, w: 1 }, mine: { lvl: 0, w: 0 },
       house: { lvl: 1 }, storage: { lvl: 1 }, market: { lvl: 0 }, smithy: { lvl: 0 }, chapel: { lvl: 0 },
     },
     queue: [], caravans: [],
     towns: TOWNS.map(t => ({ id: t.id, f: { food: 1, wood: 1, stone: 1, iron: 1 }, sat: { food: 0, wood: 0, stone: 0, iron: 0 } })),
-    nextDrift: 600, petitions: [], nextPetition: 360, log: [], nid: 1,
-    stats: { built: 0, goldEarned: 0, caravans: 0 },
+    nextDrift: 300, hot: null, petitions: [], nextPetition: 75, follow: [], petRecent: [], petSeen: {}, flags: {}, buffs: [], auto: false,
   };
+}
+function newGame(estate, lord) {
+  const now = Date.now();
+  G = {
+    v: SAVE_VERSION, econ: 2, created: now, lastReal: now,
+    settings: { wake: DEFAULT_WAKE, sleep: DEFAULT_SLEEP },
+    estate, lord, log: [], nid: 1,
+    stats: { built: 0, goldEarned: 0, caravans: 0 },
+    ...freshLand(),
+  };
+  initMods();
   log('📜', `${G.lord} 기사가 변방의 ${G.estate} 영지를 하사받았다. 영지민 여섯이 그를 맞았다.`, 'story');
+}
+// 옛 판의 저장을 지금 규칙에 맞춥니다. 쌓아 온 것은 그대로 둡니다
+function migrate() {
+  const old = G.econ !== 2, f = freshLand();
+  for (const k of ['mood', 'moodAcc', 'hot', 'follow', 'petRecent', 'petSeen', 'flags', 'buffs', 'auto']) if (G[k] === undefined) G[k] = f[k];
+  if (old) {
+    // 밤에 멈추는 규칙은 이제 고르는 사람만 씁니다 (옛 기본값 그대로였다면 끕니다)
+    if (G.settings.wake === 10 && G.settings.sleep === 22) { G.settings.wake = DEFAULT_WAKE; G.settings.sleep = DEFAULT_SLEEP; }
+    for (const q of G.queue) { const d = Math.min(q.end - G.gt, 60); q.end = G.gt + d; q.start = Math.min(q.start, G.gt); }
+    G.nextDrift = G.gt + 300; G.nextPetition = G.gt + 60;
+    G.econ = 2;
+    G.news = 1;   // 켜자마자 달라진 점을 알립니다
+  }
+  G.petitions = G.petitions.filter(p => PETITION_DEFS[p.type]);
 }
 
 // ---------- 계산 ----------
 const lvl = k => G.b[k].lvl;
 const popCap = () => 6 + 4 * lvl('house');
-const storageCap = () => Math.round(150 * Math.pow(1.5, lvl('storage')) / 10) * 10;
+const storageCap = () => Math.round(250 * Math.pow(1.5, lvl('storage')) * bonus('store') / 10) * 10;
 const slots = k => (BUILDINGS[k].job && lvl(k) > 0 ? 2 + lvl(k) : 0);
 const workersUsed = () => BUILD_ORDER.reduce((s, k) => s + (G.b[k].w || 0), 0);
 const idlePop = () => G.pop - workersUsed();
 const maxLevel = () => RANKS[G.rank].maxLvl;
-const queueSlots = () => 1 + (G.rank >= 2 ? 1 : 0) + (G.rank >= 4 ? 1 : 0);
+const queueSlots = () => 1 + (G.rank >= 2 ? 1 : 0) + (G.rank >= 4 ? 1 : 0) + perkSum('slot');
 const totalLevels = () => BUILD_ORDER.reduce((s, k) => s + lvl(k), 0);
 const prodMult = k => (1 + 0.1 * (lvl(k) - 1)) * (1 + 0.06 * lvl('smithy'));
-function goodRate(k) { const b = BUILDINGS[k]; return b.job && lvl(k) > 0 ? (G.b[k].w || 0) * b.rate * prodMult(k) : 0; }
-const taxMult = () => 1 + 0.15 * lvl('market') + 0.1 * lvl('chapel');
+function goodRate(k) { const b = BUILDINGS[k]; return b.job && lvl(k) > 0 ? (G.b[k].w || 0) * b.rate * prodMult(k) * goodBonus(b.good) : 0; }
+const goodBonus = good => Math.max(0.3, bonus('prod') + bonus(good) - 1);
+// 민심 60이면 1, 100이면 1.25, 0이면 0.62. 세금과 인구가 느는 속도에 곱합니다
+const moodMult = () => 0.625 + G.mood * 0.00625;
+const taxMult = () => (1 + 0.15 * lvl('market') + 0.1 * lvl('chapel')) * bonus('tax') * moodMult();
 function rates() {
   const r = { food: 0, wood: 0, stone: 0, iron: 0, gold: 0 };
   for (const k of BUILD_ORDER) { const b = BUILDINGS[k]; if (b.good) r[b.good] += goodRate(k); }
@@ -66,12 +89,37 @@ function rates() {
   r.gold = G.pop * TAX_PER_PERSON * taxMult();
   return r;
 }
+// 지금 속도로 min분 동안 버는 양. 보상 크기의 기준이고, 초반에도 볼품없지 않게 바닥을 둡니다
+const INCOME_FLOOR = { food: 12, wood: 12, stone: 8, iron: 3, gold: 4 };
+function income(min) {
+  const r = rates(), out = {}, gross = goodRate('farm');
+  r.food = Math.max(r.food, gross * 0.35);
+  for (const k of RES_KEYS) {
+    if (k === 'iron' && lvl('mine') < 1) { out[k] = 0; continue; }
+    out[k] = Math.max(0, r[k], INCOME_FLOOR[k] * (1 + G.rank * 0.8)) * min;
+  }
+  return out;
+}
+// 자원을 받습니다. over면 창고 한도의 두 배까지 마당에 쌓아 둡니다. 실제로 받은 양을 돌려줍니다
+function gain(res, opt) {
+  const got = {}, cap = storageCap() * (opt && opt.over ? 2 : 1);
+  for (const k of RES_KEYS) {
+    const n = Math.round(+res[k] || 0);
+    if (n <= 0) continue;
+    const add = k === 'gold' ? n : clamp(cap - G.res[k], 0, n);
+    G.res[k] += add; got[k] = Math.floor(add);
+  }
+  markDirty();
+  return got;
+}
+function addMood(n) { G.mood = clamp(G.mood + n, 0, 100); markDirty(); }
+const moodBase = () => clamp(MOOD_BASE + perkSum('mood') + lvl('chapel'), 20, 90);
 function buildCost(k, l) {
-  const b = BUILDINGS[k].base, m = Math.pow(COST_GROWTH, l), c = {};
+  const b = BUILDINGS[k].base, m = Math.pow(COST_GROWTH, l) * Math.max(0.5, 2 - bonus('cost')), c = {};
   for (const r of RES_KEYS) if (b[r]) c[r] = Math.round(b[r] * m);
   return c;
 }
-const buildTime = (k, l) => Math.min(MAX_BUILD_SECONDS, Math.round(BUILDINGS[k].time * Math.pow(TIME_GROWTH, l)));
+const buildTime = (k, l) => Math.min(MAX_BUILD_SECONDS, Math.max(3, Math.round(BUILDINGS[k].time * Math.pow(TIME_GROWTH, l) / bonus('build'))));
 const canAfford = c => RES_KEYS.every(r => (G.res[r] || 0) >= (c[r] || 0));
 function pay(c) { for (const r of RES_KEYS) if (c[r]) G.res[r] -= c[r]; }
 
@@ -91,6 +139,7 @@ function startBuild(k) {
   const l = lvl(k), d = buildTime(k, l);
   pay(buildCost(k, l));
   G.queue.push({ id: G.nid++, k, to: l + 1, start: G.gt, end: G.gt + d });
+  emit('buildstart', { k });
   markDirty();
   return true;
 }
@@ -99,7 +148,30 @@ function setWorkers(k, delta) {
   let n = clamp(cur + delta, 0, slots(k));
   if (n > cur) n = Math.min(n, cur + idlePop());
   b.w = n;
+  if (n !== cur) emit('worker', { k });
   markDirty();
+}
+// 놀고 있는 사람을 알맞은 자리에. all이면 처음부터 다시 나눕니다
+function autoAssign(all) {
+  const jobs = ['farm', 'lumber', 'quarry', 'mine'].filter(k => slots(k) > 0);
+  if (all) for (const k of jobs) G.b[k].w = 0;
+  let moved = 0;
+  const cap = storageCap(), need = all ? G.pop * 0.15 : 0;
+  while (idlePop() > 0) {
+    const open = jobs.filter(k => G.b[k].w < slots(k));
+    if (!open.length) break;
+    let k;
+    if (open.includes('farm') && rates().food < need) k = 'farm';
+    else {
+      // 곳간이 찬 물건은 뒤로 미루고, 자리가 가장 많이 빈 곳부터 채웁니다
+      const score = x => G.b[x].w / slots(x) + (G.res[BUILDINGS[x].good] >= cap * 0.98 ? 1 : 0) + (x === 'farm' ? 0.35 : 0);
+      k = open.reduce((a, b) => (score(b) < score(a) ? b : a));
+    }
+    G.b[k].w++; moved++;
+  }
+  if (moved) emit('worker', { k: 'all' });
+  markDirty();
+  return moved;
 }
 // 영지민이 줄면 놀고 있는 사람부터, 그다음 일꾼이 빠집니다 (농부는 마지막)
 function removeOnePerson() {
@@ -110,14 +182,17 @@ function removeOnePerson() {
 }
 
 // ---------- 상단 ----------
-const caravanSlots = () => (lvl('market') > 0 ? 1 + Math.floor(lvl('market') / 3) : 0);
-const caravanCap = () => 30 + 30 * lvl('market');
+const AUTO_TRADE_LVL = 5;   // 이 단계부터 상단이 알아서 다시 떠날 수 있습니다
+const caravanSlots = () => (lvl('market') > 0 ? 1 + Math.floor(lvl('market') / 4) + perkSum('wagon') : 0);
+const caravanCap = () => Math.round(90 * Math.max(1, lvl('market')) * Math.pow(1.18, Math.max(0, lvl('market') - 1)) / 10) * 10;
 const townDef = id => TOWNS.find(t => t.id === id);
 const townState = id => G.towns.find(t => t.id === id);
 function price(id, good) {
   const d = townDef(id), s = townState(id);
-  return BASE_PRICE[good] * d.mult[good] * s.f[good] * (1 - s.sat[good]);
+  return BASE_PRICE[good] * d.mult[good] * s.f[good] * (1 - s.sat[good]) * (isHot(id, good) ? HOT_MULT : 1) * bonus('trade');
 }
+const isHot = (id, good) => !!G.hot && G.hot.town === id && G.hot.good === good && G.hot.until > G.gt;
+const tripSec = id => Math.max(20, Math.round(townDef(id).dist * 60 / bonus('haste')));   // 편도
 function caravanBlock(id, good, amt) {
   const d = townDef(id);
   if (lvl('market') < 1) return '시장을 먼저 지어야 합니다';
@@ -128,14 +203,15 @@ function caravanBlock(id, good, amt) {
   if (G.res[good] < amt) return '물건이 부족합니다';
   return null;
 }
-function sendCaravan(id, good, amt) {
+function sendCaravan(id, good, amt, auto) {
   amt = Math.floor(amt);
   const why = caravanBlock(id, good, amt);
   if (why) return why;
-  const d = townDef(id);
   G.res[good] -= amt;
-  G.caravans.push({ id: G.nid++, town: id, good, amt, depart: G.gt, arrive: G.gt + d.dist * 60, back: G.gt + d.dist * 120, sold: false, gold: 0, lost: false });
+  const t = tripSec(id);
+  G.caravans.push({ id: G.nid++, town: id, good, amt, depart: G.gt, arrive: G.gt + t, back: G.gt + t * 2, sold: false, gold: 0, lost: false, auto: !!auto });
   G.stats.caravans++;
+  emit('caravan-sent', { town: id });
   markDirty();
   return true;
 }
@@ -155,93 +231,82 @@ function rankUp() {
   G.res.gold -= n.gold;
   G.rank++;
   log('👑', `왕도에서 사절이 와 ${G.lord}에게 ${n.title} 작위를 내렸다. 이제 ${j(G.estate, '은')} ${n.name}이다.`, 'rank');
+  emit('rank', { rank: G.rank });
   markDirty();
   return true;
 }
 
-// ---------- 청원 ----------
-const PETITIONS = {
-  refugees(d) {
-    const room = popCap() - G.pop, cost = d.n * 10;
-    return { icon: '🧺', title: '떠돌이 가족',
-      text: `전쟁을 피해 떠나온 ${d.n}명이 영지에 정착하기를 청합니다. 식량 🌾${cost}만큼을 나눠 주면 받아들일 수 있습니다.${room <= 0 ? '\n민가에 빈자리가 없습니다. 민가를 더 지어야 받아들일 수 있습니다.' : room < d.n ? `\n민가에 빈자리가 ${room}개뿐이라 ${room}명만 받을 수 있습니다.` : ''}`,
-      choices: [
-        { label: `받아들인다 (🌾${cost})`, disabled: room <= 0 || G.res.food < cost, fn() {
-          const n = Math.min(d.n, room); G.res.food -= cost; G.pop += n;
-          log('🧺', `떠돌이 ${n}명이 ${G.estate}에 정착하였다.`, 'pop');
-        } },
-        { label: '돌려보낸다', fn() {} }] };
-  },
-  merchant(d) {
-    return { icon: '🐴', title: '떠돌이 상인',
-      text: `짐말을 끄는 상인이 물물교환을 제안합니다. ${RES_INFO[d.give].name} ${d.g}만큼을 주면 ${RES_INFO[d.get].name} ${d.r}만큼을 주겠다고 합니다.`,
-      choices: [
-        { label: `교환한다 (${RES_INFO[d.give].icon}${d.g} → ${RES_INFO[d.get].icon}${d.r})`, disabled: G.res[d.give] < d.g, fn() {
-          G.res[d.give] -= d.g; G.res[d.get] = Math.min(G.res[d.get] + d.r, d.get === 'gold' ? Infinity : storageCap());
-        } },
-        { label: '거절한다', fn() {} }] };
-  },
-  bandits(d) {
-    return { icon: '🗡️', title: '도적떼의 통행료',
-      text: `숲에 숨어 지내는 도적떼가 금화 🪙${d.gold}을 내지 않으면 창고를 털겠다고 위협합니다.\n답하지 않고 두면 거절한 것으로 여깁니다.`,
-      choices: [
-        { label: `금화를 내준다 (🪙${d.gold})`, disabled: G.res.gold < d.gold, fn() { G.res.gold -= d.gold; log('🗡️', `도적떼에게 통행료 🪙${d.gold}을 내주었다.`, 'loss'); } },
-        { label: '거절한다', fn() { banditRaid(); } }] };
-  },
-  cart(d) {
-    return { icon: '🛒', title: '버려진 수레',
-      text: `길가에서 주인 잃은 수레를 발견했습니다. 수레에는 ${j(RES_INFO[d.good].name, '이')} ${d.n}만큼 실려 있습니다.`,
-      choices: [
-        { label: `영지로 가져온다 (${RES_INFO[d.good].icon}+${d.n})`, fn() { G.res[d.good] = Math.min(G.res[d.good] + d.n, storageCap()); log('🛒', `버려진 수레에서 ${RES_INFO[d.good].name} ${d.n}만큼을 거두었다.`, 'gain'); } },
-        { label: `주인을 찾아 돌려준다 (🪙+${Math.round(d.n * 0.4)})`, fn() { G.res.gold += Math.round(d.n * 0.4); log('🛒', '수레를 주인에게 돌려주고 사례금을 받았다.', 'gain'); } }] };
-  },
-  sickness(d) {
-    return { icon: '🤒', title: '열병',
-      text: `민가에 열병이 돌고 있습니다. 약초 달인 죽을 끓이려면 식량 🌾${d.food}이 필요합니다. 그냥 두면 영지민을 잃을 수 있습니다.`,
-      choices: [
-        { label: `죽을 끓인다 (🌾${d.food})`, disabled: G.res.food < d.food, fn() { G.res.food -= d.food; log('🤒', '열병을 무사히 넘겼다.', 'pop'); } },
-        { label: '버틴다', fn() { sicknessLoss(); } }] };
-  },
-};
-function banditRaid() {
-  if (chance(0.4)) { log('🛡️', '도적떼의 위협은 허세였다. 그들은 아무것도 하지 못하고 물러났다.', 'gain'); return; }
-  const lost = {};
-  for (const g of ['food', 'wood']) { lost[g] = Math.floor(G.res[g] * 0.25); G.res[g] -= lost[g]; }
-  log('🔥', `도적떼가 창고를 털어 갔다. (${resStr(lost)} 잃음)`, 'loss');
-}
-function sicknessLoss() {
-  const n = chance(0.5) ? 2 : 1;
-  for (let i = 0; i < n && G.pop > 1; i++) removeOnePerson();
-  log('🕯️', `열병으로 영지민 ${n}명을 잃었다.`, 'loss');
+// ---------- 청원 (이야기는 petitions.js) ----------
+const PETITION_MAX = 3, PETITION_WAIT = 1200;
+const petDef = p => PETITION_DEFS[p.type];
+function pushPetition(type, data) {
+  const def = PETITION_DEFS[type];
+  if (!def) return false;
+  const base = def.data ? guard('petition.' + type, () => def.data(), {}) : {};
+  const p = { id: G.nid++, type, data: Object.assign({}, base, data || {}), at: G.gt, expires: G.gt + PETITION_WAIT };
+  const title = guard('petition.' + type, () => def.title(p.data));
+  if (!title) return false;
+  G.petitions.push(p);
+  G.petRecent = G.petRecent.concat(type).slice(-8);
+  G.petSeen[type] = (G.petSeen[type] || 0) + 1;
+  log('📨', `청원이 들어왔다: ${title}`, 'petition');
+  return true;
 }
 function spawnPetition() {
-  const type = pick(['refugees', 'refugees', 'merchant', 'merchant', 'bandits', 'cart', 'cart', 'sickness']);
-  let data;
-  if (type === 'refugees') data = { n: rint(2, 4) };
-  else if (type === 'merchant') {
-    const goods = G.rank >= 1 ? GOODS : ['food', 'wood', 'stone'];
-    const give = pick(goods); let get = pick(goods.concat(['gold'])); if (get === give) get = 'gold';
-    const g = rint(4, 8) * 10;
-    const val = g * BASE_PRICE[give] * rnd(1.1, 1.5);
-    data = { give, get, g, r: Math.max(5, Math.round(get === 'gold' ? val : val / BASE_PRICE[get])) };
-  } else if (type === 'bandits') data = { gold: Math.max(10, Math.round(G.res.gold * 0.15 / 5) * 5) };
-  else if (type === 'cart') data = { good: pick(G.rank >= 1 ? GOODS : ['food', 'wood', 'stone']), n: rint(3, 8) * 10 };
-  else data = { food: 30 + 5 * G.pop };
-  G.petitions.push({ id: G.nid++, type, data, at: G.gt, expires: G.gt + 2400 });
-  log('📨', `청원이 들어왔다: ${PETITIONS[type](data).title}`, 'petition');
+  const pool = [];
+  for (const id in PETITION_DEFS) {
+    const d = PETITION_DEFS[id], w = d.weight;
+    if (!(w > 0) || G.petRecent.includes(id) || G.petitions.some(p => p.type === id)) continue;
+    if (d.once && G.petSeen[id]) continue;
+    if (d.when && !guard('petition.' + id, () => d.when(), false)) continue;
+    pool.push([id, w * (G.petSeen[id] ? 1 : 3)]);   // 처음 보는 이야기를 먼저
+  }
+  let r = Math.random() * pool.reduce((a, x) => a + x[1], 0);
+  for (const [id, w] of pool) if ((r -= w) <= 0) return pushPetition(id);
+  return false;
 }
+function followUp(type, sec, data) { G.follow.push({ type, at: G.gt + sec, data: data || null }); }
+function choiceBlock(c) {
+  if (c.disabled) return '지금은 고를 수 없습니다';
+  if (c.cost && !canAfford(c.cost)) return '자원이 모자랍니다';
+  if (c.need && !c.need()) return c.why || '지금은 고를 수 없습니다';
+  return null;
+}
+// 답을 내리고 결과 문장을 돌려줍니다
 function answerPetition(id, i) {
   const p = G.petitions.find(x => x.id === id);
-  if (!p) return;
-  const c = PETITIONS[p.type](p.data).choices[i];
-  if (!c || c.disabled) return;
+  if (!p) return null;
+  const def = petDef(p), c = def.choices(p.data)[i];
+  if (!c || choiceBlock(c)) return null;
   G.petitions = G.petitions.filter(x => x !== p);
-  c.fn();
+  if (c.cost) pay(c.cost);
+  const title = def.title(p.data), text = guard('petition.' + p.type, () => c.fn(p.data), '') || '그렇게 하기로 하였다.';
+  log(def.icon, `${title}: ${text}`, 'petition');
+  G.stats.petitions = (G.stats.petitions || 0) + 1;
+  emit('petition', { id: p.type, choice: i });
   markDirty();
+  return { icon: def.icon, title, text };
+}
+function tickPetitions(dt) {
+  const quiet = SIM && SIM.long;   // 자리를 비운 동안에는 두 건까지만 쌓이고, 기다려 줍니다
+  if (quiet) for (const p of G.petitions) p.expires += dt;
+  for (const p of G.petitions.filter(p => G.gt >= p.expires)) {
+    G.petitions = G.petitions.filter(x => x !== p);
+    const d = petDef(p);
+    if (d.expire) guard('petition.' + p.type, () => d.expire(p.data));
+  }
+  const room = quiet ? 2 : PETITION_MAX;
+  const f = G.follow.find(x => G.gt >= x.at);
+  if (f && G.petitions.length < room) { G.follow = G.follow.filter(x => x !== f); pushPetition(f.type, f.data); }
+  if (G.gt >= G.nextPetition) {
+    G.nextPetition = G.gt + rint(110, 220);
+    if (G.petitions.length < room) spawnPetition();
+  }
 }
 
 // ---------- 시간 흐름 ----------
 function log(icon, text, kind) {
+  text = String(text);
   const t = SIM ? realTimeAfterActive(SIM.start, SIM.el, G.settings.wake, G.settings.sleep) : Date.now();
   const e = { t, icon, text, kind: kind || 'misc' };
   G.log.push(e);
@@ -260,54 +325,63 @@ function advance(dt) {
   // 굶주림과 인구 증가
   if (G.res.food <= 0 && r.food < 0) {
     G.starveAcc += dt; G.growAcc = 0;
-    if (G.starveAcc >= STARVE_SECONDS && G.pop > 1) { G.starveAcc = 0; removeOnePerson(); log('🥀', '식량이 떨어져 영지민 한 명이 영지를 떠났다.', 'loss'); }
+    if (G.starveAcc >= STARVE_SECONDS && G.pop > 1) { G.starveAcc = 0; removeOnePerson(); emit('pop', { pop: G.pop }); addMood(-4); log('🥀', '식량이 떨어져 영지민 한 명이 영지를 떠났다.', 'loss'); }
   } else {
     G.starveAcc = 0;
     if (G.pop < popCap() && G.res.food > 10) {
-      G.growAcc += dt * (1 + 0.25 * lvl('chapel'));
-      if (G.growAcc >= GROW_SECONDS) { G.growAcc = 0; G.pop++; log('👶', `영지민이 한 명 늘었다. (${G.pop}명)`, 'pop'); }
+      G.growAcc += dt * (1 + 0.15 * lvl('chapel')) * bonus('grow') * moodMult();
+      if (G.growAcc >= GROW_SECONDS + G.pop * 1.6) { G.growAcc = 0; G.pop++; if (G.auto) autoAssign(); emit('pop', { pop: G.pop }); }
     } else G.growAcc = 0;
   }
   // 건설 완료
   for (const q of G.queue.filter(q => G.gt >= q.end)) {
     G.queue = G.queue.filter(x => x !== q);
     G.b[q.k].lvl = q.to; G.stats.built++;
+    if (G.auto) autoAssign();
     log(BUILDINGS[q.k].icon, `${BUILDINGS[q.k].name} ${q.to}단계 공사가 끝났다.`, 'build');
+    emit('build', { k: q.k, to: q.to });
   }
   // 상단
   for (const c of G.caravans) {
     if (!c.sold && G.gt >= c.arrive) {
       c.sold = true;
       const d = townDef(c.town), s = townState(c.town);
-      if (chance(d.risk)) { c.lost = true; log('🗡️', `${j(d.name, '으로')} 가던 상단이 도적을 만나 짐을 모두 잃었다.`, 'loss'); }
-      else { c.gold = Math.round(c.amt * price(c.town, c.good)); s.sat[c.good] = Math.min(0.5, s.sat[c.good] + c.amt / 600); }
+      c.gold = Math.round(c.amt * price(c.town, c.good));
+      s.sat[c.good] = Math.min(0.5, s.sat[c.good] + 0.22 * c.amt / caravanCap());
+      if (chance(d.risk)) { c.lost = true; c.gold = Math.round(c.gold * 0.4); log('🗡️', `${j(d.name, '으로')} 가던 상단이 도적을 만나 짐을 버리고 달아났다. 절반 넘게 잃었다.`, 'loss'); }
     }
   }
   for (const c of G.caravans.filter(c => G.gt >= c.back)) {
     G.caravans = G.caravans.filter(x => x !== c);
-    if (!c.lost) {
-      G.res.gold += c.gold; G.stats.goldEarned += c.gold;
-      log('⚖️', `상단이 ${townDef(c.town).name}에서 ${RES_INFO[c.good].name} ${c.amt}만큼을 팔고 🪙${c.gold}을 벌어 돌아왔다.`, 'trade');
-    } else log('🐴', '빈 수레만 끌고 상단의 생존자들이 돌아왔다.', 'loss');
+    G.res.gold += c.gold; G.stats.goldEarned += c.gold;
+    if (!c.lost) log('⚖️', `상단이 ${townDef(c.town).name}에서 ${RES_INFO[c.good].name} ${fmt(c.amt)}만큼을 팔고 🪙${fmt(c.gold)}을 벌어 돌아왔다.`, 'trade');
+    else log('🐴', `상단이 남은 짐을 팔아 🪙${fmt(c.gold)}만 들고 돌아왔다.`, 'loss');
+    emit('caravan-back', { gold: c.gold });
+    if (c.auto && lvl('market') >= AUTO_TRADE_LVL) { const n = Math.min(caravanCap(), Math.floor(G.res[c.good])); if (n >= caravanCap() * 0.3) sendCaravan(c.town, c.good, n, true); }
   }
   // 시세 변동
   if (G.gt >= G.nextDrift) {
-    G.nextDrift = G.gt + 600;
+    G.nextDrift = G.gt + 300;
     for (const s of G.towns) for (const g of GOODS) {
       s.f[g] = clamp(s.f[g] * rnd(0.86, 1.16) + (1 - s.f[g]) * 0.1, 0.7, 1.4);
-      s.sat[g] *= 0.5;
+      s.sat[g] *= 0.4;
+    }
+    // 저잣거리 소문: 가끔 한 도시가 한 가지를 비싸게 찾습니다
+    if (lvl('market') > 0 && (!G.hot || G.hot.until <= G.gt)) {
+      const t = pick(TOWNS.filter(t => G.rank >= t.rank)), g = pick(GOODS.filter(g => g !== 'iron' || lvl('mine') > 0));
+      G.hot = { town: t.id, good: g, until: G.gt + 600 };
+      log('📣', `소문이 돈다. ${t.name}에서 ${j(RES_INFO[g].name, '을')} 거의 두 배 값에 찾는다고 한다.`, 'trade');
     }
   }
-  // 청원
-  for (const p of G.petitions.filter(p => G.gt >= p.expires)) {
-    G.petitions = G.petitions.filter(x => x !== p);
-    if (p.type === 'bandits') { log('🗡️', '도적떼의 요구에 답하지 않았다.', 'loss'); banditRaid(); }
-    else if (p.type === 'sickness') sicknessLoss();
+  // 민심은 천천히 제자리로 돌아갑니다
+  G.moodAcc += dt;
+  if (G.moodAcc >= 45) {
+    G.moodAcc = 0;
+    const b = moodBase();
+    if (Math.abs(G.mood - b) >= 1) G.mood += G.mood < b ? 1 : -1; else G.mood = b;
   }
-  if (G.gt >= G.nextPetition) {
-    G.nextPetition = G.gt + rint(900, 2100);
-    if (G.petitions.length < 3) spawnPetition();
-  }
+  tickPetitions(dt);
+  tickMods(dt);
 }
 // 실제 시각 now까지 밀린 시간을 계산합니다. 반환값: 흐른 깨어 있는 시간(초)
 function update(now) {
@@ -317,9 +391,10 @@ function update(now) {
   const start = G.lastReal;
   G.lastReal = now;
   if (act <= 0) return 0;
-  const step = act > 3600 ? 10 : 2;
-  SIM = act > 5 ? { start, el: 0 } : null;
-  let left = act;
+  const step = act > 3600 ? 20 : 2;
+  SIM = act > 5 ? { start, el: 0, long: act > 120 } : null;
+  let left = Math.min(act, OFFLINE_MAX);
+  // 아주 오래 비웠다면 12시간치만 셉니다. 공사와 상단은 그 안에 모두 끝납니다
   while (left > 1e-9) {
     const dt = Math.min(step, left);
     advance(dt);
@@ -330,6 +405,8 @@ function update(now) {
   markDirty();
   return act;
 }
+// 풍경의 밤 (한국 시간 저녁 7시 ~ 아침 6시). 영지가 쉬는 시간과는 따로입니다
+const nightNow = () => { const h = kstParts(Date.now()).h; return h >= 19 || h < 6; };
 const awakeNow = () => isAwake(Date.now(), G.settings.wake, G.settings.sleep);
 // 깨어 있는 시간으로 sec초 뒤의 실제 시각
 const realEnd = sec => realTimeAfterActive(Date.now(), sec, G.settings.wake, G.settings.sleep);
@@ -342,7 +419,7 @@ function loadGame() {
     if (!s) return false;
     const g = JSON.parse(s);
     if (!g || g.v !== SAVE_VERSION) return false;
-    G = g; return true;
+    G = g; migrate(); initMods(); return true;
   } catch (e) { return false; }
 }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 무시 */ } }
