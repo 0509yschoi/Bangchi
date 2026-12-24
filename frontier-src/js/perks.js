@@ -28,7 +28,7 @@ function checkPerks() {
 }
 function perkReroll() {
   const p = G.perks;
-  if (!p.cur.length || p.rr) return;
+  if (!p.cur.length || p.rr) return false;
   const next = drawPerks(3, p.cur);
   if (next.length) { p.cur = p.cur.concat(next); p.rr = 1; }
   if (UI.modal && UI.modal.includes('perkm')) openPerks();
@@ -50,7 +50,7 @@ function openPerks() {
     const d = PERKS[id], n = perkOwn(id);
     return `<button class="perk${i >= 3 ? ' extra' : ''}" data-act="perk:take" data-id="${id}"><span class="perk-i">${d.icon}</span><span class="perk-b"><b>${d.name}${n ? ` <small>${n + 1}번째</small>` : ''}</b><span class="perk-e">${effLine(d)}</span><span class="perk-t">${d.text}</span></span></button>`;
   }).join('');
-  openModal(`<span class="eyebrow">영주의 결단</span><h2>어떤 법을 세우시겠습니까?</h2><p class="center muted">하나만 고를 수 있고, 이 영지에 오래 남습니다.</p><div class="perks">${cards}</div>${adBtn('perk_reroll')}<button class="btn" data-act="no">나중에 정한다</button>`, 'perkm');
+  openModal(`<span class="eyebrow">영주의 결단</span><h2>어떤 법을 세우시겠습니까?</h2><p class="center muted">하나만 고를 수 있고, 이 영지에 오래 남습니다.</p><div class="perks">${cards}</div>${adSlot('perk_reroll')}<button class="btn" data-act="no">나중에 정한다</button>`, 'perkm');
 }
 registerAct('perk:open', () => { if (window.Sfx) Sfx.play('card'); openPerks(); });
 registerAct('perk:take', (ds, el) => {
@@ -104,7 +104,7 @@ registerMod({
 
 // ---------- 가문의 유산 ----------
 const legacyCan = () => G.rank >= LEGACY_RANK;
-const legacyGain = () => (legacyCan() ? (G.rank - LEGACY_RANK + 1) * 4 + Math.max(0, Math.floor((totalLevels() - RANKS[LEGACY_RANK].levels) / 5)) : 0);
+const legacyGain = () => (legacyCan() ? [0, 0, 0, 9, 18, 34][G.rank] + Math.max(0, Math.floor((totalLevels() - RANKS[LEGACY_RANK].levels) / 8)) : 0);   // 백작에서 물려주면 적고, 공작까지 가면 큽니다
 const legacyUp = id => (G.legacy && G.legacy.up[id]) || 0;
 const legacyCost = id => 1 + legacyUp(id);
 registerMod({
@@ -163,14 +163,17 @@ function passOn(c) {
   const lord = G.lord, land = freshLand(), up = legacyUp('start'), rich = 1 + legacyUp('dowry');
   Object.assign(G, land);
   for (const k of ['farm', 'lumber', 'quarry', 'house', 'storage']) G.b[k].lvl = 1 + up;
-  for (const k of RES_KEYS) G.res[k] *= rich;
+  for (const k of RES_KEYS) G.res[k] *= rich * 3;
+  // 이름난 가문에는 따라나서는 이가 많습니다: 첫 세 시간 동안 빠르게 자리를 잡습니다
+  addBuff({ id: 'settle', name: '정착 행렬', icon: '🚚', kind: 'prod', amt: 1.5, sec: 10800 });
+  addBuff({ id: 'settle2', name: '따라온 목수들', icon: '🪚', kind: 'build', amt: 1, sec: 10800 });
   G.lord = c.n; G.estate = pick(ESTATE_PREFIX.filter(n => n !== G.estate));
-  G.perks = { own: {}, given: 0, cur: [], rr: 0 };
+  G.perks = { own: {}, given: perkDue(), cur: [], rr: 0 };   // 물려받은 단계만큼은 결단을 이미 내린 것으로 칩니다
   G.report = null;
   if (G.people && G.people.done) { G.people.done.rank = 0; G.people.done.pop = 0; }   // 새 땅에서도 새 가신이 찾아옵니다
   if (G.explore) { G.explore.run = null; G.explore.last = null; G.explore.region = 0; }
+  UI.queue = []; UI.repWait = null;   // 떠나온 땅의 창은 띄우지 않습니다
   initMods();
-  G.perks.given = perkDue();
   log('⚜️', `${lord}의 뒤를 이어 ${j(G.lord, '이')} ${L.gen}대 영주가 되었다. 가문은 ${G.estate} 땅에서 새로 시작한다.`, 'rank');
   emit('legacy', { gen: L.gen });
   UI.tab = 'estate'; UI.last = {}; UI.sceneKey = null;

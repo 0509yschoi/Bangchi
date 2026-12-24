@@ -67,6 +67,7 @@ function applyCloud(snap) {
   if (!g || g.v !== SAVE_VERSION) return;
   const fromOther = !!G;
   G = g;
+  migrate(); initMods();   // 옛 판으로 저장한 기기에서 왔을 수 있습니다
   saveGame();
   if (UI.modal === 'start') closeModal();
   UI.last = {};

@@ -318,7 +318,7 @@ const POSTS = {
 const POST_ORDER = ['steward', 'treasurer', 'builder', 'merchant', 'guide'];
 const SEATS_BY_RANK = [1, 2, 3, 4, 4, 5];                 // 작위마다 내릴 수 있는 임명장 수
 const MAX_LVL = 10;
-const LV_COST = [2, 3, 5, 7, 10, 14, 18, 23, 29];         // 1→2레벨 ... 9→10레벨에 드는 신망
+const LV_COST = [2, 4, 7, 12, 20, 32, 50, 75, 110];         // 1→2레벨 ... 9→10레벨에 드는 신망
 const FIT = 1.5;
 const POP_STEPS = [15, 30, 50, 80];
 const FIRST_AT = 90;                                      // 첫 가신이 찾아오는 때 (게임 초)
@@ -731,8 +731,8 @@ function addRenown(n) {
 }
 const RENOWN = {
   build: d => (d && d.to >= 10 ? 3 : d && d.to >= 5 ? 2 : 1),
-  petition: () => 2,
-  'caravan-back': () => 2,
+  petition: () => 1,
+  'caravan-back': () => ((SIM && SIM.long) || G.stats.caravans % 3 ? 0 : 1),   // 세 번에 한 번. 자리를 비운 사이 오간 상단은 세지 않는다
   'explore-end': d => clamp(1 + Math.floor((d && d.depth || 0) / 2), 1, 6),
   quest: () => 1,
   rank: () => 4 + 3 * G.rank,
@@ -1008,10 +1008,10 @@ function recruitHtml() {
   const q = frontOffer();
   if (!q) return '';
   if (!q.cands.includes(SEL)) SEL = q.cands[0];
-  const r = REASONS[q.reason] || (/[가-힣]/.test(q.reason) ? { title: q.reason, text: REASONS.etc.text } : REASONS.etc), s = RET[SEL], ad = q.reason !== 'first' && typeof adBtn === 'function' ? adBtn('recruit_more') : '';
+  const r = REASONS[q.reason] || (/[가-힣]/.test(q.reason) ? { title: q.reason, text: REASONS.etc.text } : REASONS.etc), s = RET[SEL], ad = q.reason !== 'first' && typeof adSlot === 'function' ? adSlot('recruit_more') : '';
   return `<div class="ppl-gatebox"><span class="eyebrow">성문 앞</span><h2>${esc(r.title)}</h2><p class="lead">${esc(r.text)}</p>
     <div class="ppl-cands n${Math.min(3, q.cands.length)}">${q.cands.map(id => { const x = RET[id], m = mateOf(id); return `<button class="ppl-cand${id === SEL ? ' on' : ''}" data-act="people:look" data-id="${id}" aria-pressed="${id === SEL}">${portrait(id, 100)}<b>${x.name}</b><span>${KIND[x.kind].icon}${KIND[x.kind].name}<br>+${pct(power(x, 1))}</span>${mine(m.id) ? '<i class="ppl-mate">🤝 인연</i>' : ''}</button>`; }).join('')}</div>
-    <div class="ppl-look"><h3>${s.name} <small>${s.job}</small></h3><p>${esc(s.trait)}</p><p class="ppl-q">${quote(s.say.calm[0])}</p>${facts(SEL, 1)}</div>
+    <div class="ppl-look"><h3>${s.name} <small>${s.job}</small></h3>${q.reason === 'first' ? '' : `<p>${esc(s.trait)}</p>`}<p class="ppl-q">${quote(s.say.calm[0])}</p>${q.reason === 'first' ? '' : facts(SEL, 1)}</div>
     <button class="btn primary ppl-hire" data-act="people:hire" data-id="${SEL}">${nm(SEL, '을')} 들인다</button><div class="choices">${ad}<button class="btn" data-act="no">나중에 정한다</button></div>
     <p class="muted small center">고르지 않은 이도 훗날 다시 찾아온다.</p></div>`;
 }
@@ -1114,7 +1114,7 @@ if (typeof registerAd === 'function') registerAd('recruit_more', {
   can: () => moreLeft().length > 0,
   reward() {
     const more = moreLeft();
-    if (!more.length) return;
+    if (!more.length) return false;
     const q = P().queue[0];
     q.cands = q.cands.concat(more);
     q.more = 1;

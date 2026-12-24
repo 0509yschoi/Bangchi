@@ -9,7 +9,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nl = s => esc(s).replace(/\n/g, '<br>');
 // 십만부터는 "12.3만"으로 줄여 적습니다
-const fmt = n => { n = Math.floor(n); const a = Math.abs(n); return a >= 1e8 ? (n / 1e8).toFixed(1) + '억' : a >= 1e5 ? (n / 1e4).toFixed(a >= 1e6 ? 0 : 1) + '만' : n.toLocaleString('ko-KR'); };
+const fmt = n => { n = Math.floor(n); const a = Math.abs(n); return a >= 1e8 ? (n / 1e8).toFixed(1).replace('.0', '') + '억' : a >= 1e5 ? (n / 1e4).toFixed(a >= 1e6 ? 0 : 1).replace('.0', '') + '만' : n.toLocaleString('ko-KR'); };
 const fmt1 = n => (Math.abs(n) >= 1e5 ? fmt(n) : (Math.abs(n) >= 10 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString('ko-KR'));
 const costStr = c => RES_KEYS.filter(r => c[r]).map(r => `<span class="cost${(G.res[r] || 0) < c[r] ? ' short' : ''}">${RES_INFO[r].icon}${fmt(c[r])}</span>`).join('');
 const showIron = () => G.rank >= 1 || lvl('mine') > 0 || G.res.iron > 0;
@@ -34,7 +34,9 @@ function toast(text, cls) {
 }
 const QUIET = { pop: 1, petition: 1 };   // 눈에 보이는 자리가 따로 있는 소식은 토스트로 또 알리지 않습니다
 onLog = e => {
-  if (!QUIET[e.kind]) toast(`${e.icon} ${e.text}`, e.kind === 'loss' ? 'bad' : '');
+  // 전경의 반짝임이나 띠로 이미 보여 준 소식(완공, 작위, 목표 보상)은 겹쳐 알리지 않습니다
+  const shown = e.kind === 'rank' || e.icon === '📌' || (e.kind === 'build' && (wide() || UI.tab === 'estate') && !UI.modal);
+  if (!QUIET[e.kind] && !shown) toast(`${e.icon} ${e.text}`, e.kind === 'loss' ? 'bad' : '');
   if (e.kind === 'build') sfxPlay('done');
   else if (e.kind === 'trade' && e.icon === '⚖️') sfxPlay('coin');
   else if (e.kind === 'loss') sfxPlay('bad');
@@ -54,6 +56,7 @@ function renderTop() {
     h += `<div class="res${full ? ' full' : ''}" data-res="${k}"><span class="ri">${RES_INFO[k].icon}</span><b>${fmt(G.res[k])}</b><small class="${rate < 0 ? 'neg' : full ? 'fulltxt' : ''}">${full ? '가득' : (rate >= 0 ? '+' : '') + fmt1(rate) + '/분'}</small>${k === 'gold' ? '' : `<i class="fill" style="width:${p.toFixed(0)}%"></i>`}</div>`;
   }
   setHtml('#res', 'res', h);
+  $('#res').classList.toggle('five', showIron());
   const m = moodOf(G.mood), idle = idlePop();
   setHtml('#title', 'title', `<span class="eyebrow">${RANKS[G.rank].name}${G.legacy && G.legacy.gen > 1 ? ` · ${G.legacy.gen}대` : ''}</span>${esc(G.estate)} <span class="muted">${esc(G.lord)} ${RANKS[G.rank].title}</span>`);
   setHtml('#folk', 'folk', `<button class="chip" data-act="mood"><span>${m[1]}</span><b>${Math.round(G.mood)}</b><small>민심</small></button><button class="chip${idle ? ' hot' : ''}" data-act="folk"><span>👥</span><b>${G.pop}/${popCap()}</b><small>${idle ? `쉬는 이 ${idle}` : '모두 일함'}</small></button>`);
@@ -76,15 +79,20 @@ function actionRow() {
     h += `<div class="sleep-banner"><div class="moon">☾</div><div class="small"><b>영지가 쉬는 시간입니다.</b> ${kstWhen(nc, Date.now())}에 깨어납니다. 쉬지 않게 하려면 더보기의 설정에서 끄십시오.</div></div>`;
   }
   const n = G.petitions.length, first = n && petDef(G.petitions[0]);
-  if (n) h += `<button class="letter" data-act="petition"><span class="letter-i">${first.icon}</span><span class="grow"><b>${esc(guard('pet', () => first.title(G.petitions[0].data), '청원'))}</b><small>영주님의 답을 기다립니다</small></span><span class="badge">${n}</span></button>`;
-  if (perkPending()) h += `<button class="letter law-ready" data-act="perk:open"><span class="letter-i">⚖️</span><span class="grow"><b>영주의 결단</b><small>새 법을 하나 세울 수 있습니다</small></span><span class="badge">${perkPending()}</span></button>`;
+  const L = [];   // 답을 기다리는 일들
+  if (n) L.push(`<button class="letter" data-act="petition"><span class="letter-i">${first.icon}</span><span class="grow"><b>${esc(guard('pet', () => first.title(G.petitions[0].data), '청원'))}</b><small>영주님의 답을 기다립니다</small></span><span class="badge">${n}</span></button>`);
+  if (perkPending()) L.push(`<button class="letter law-ready" data-act="perk:open"><span class="letter-i">⚖️</span><span class="grow"><b>영주의 결단</b><small>새 법을 하나 세울 수 있습니다</small></span><span class="badge">${perkPending()}</span></button>`);
+  const gate = G.people && G.people.queue ? G.people.queue.length : 0;
+  if (gate) L.push(`<button class="letter gate" data-act="people:open"><span class="letter-i">🚪</span><span class="grow"><b>성문 앞 지원자</b><small>가신이 되고 싶은 이들이 기다립니다</small></span><span class="badge">${gate}</span></button>`);
+  if (L.length) h += `<div class="letters${L.length > 1 ? ' many' : ''}">${L.join('')}</div>`;
   if (G.buffs.length || (G.hot && G.hot.until > G.gt && lvl('market') > 0)) {
     h += '<div class="buffs">';
-    for (const b of G.buffs) h += `<span class="buff${b.amt < 0 ? ' down' : ''}">${b.icon} ${esc(b.name)} ${EFF_NAME[b.kind]} ${b.amt > 0 ? '+' : ''}${Math.round(b.amt * 100)}% · ${roughly(b.end - G.gt)}</span>`;
     if (G.hot && G.hot.until > G.gt && lvl('market') > 0) h += `<button class="buff hotb" data-act="hot">📣 ${townDef(G.hot.town).name} ${RES_INFO[G.hot.good].icon} 두 배 값 · ${roughly(G.hot.until - G.gt)}</button>`;
+    for (const b of G.buffs) h += `<span class="buff${b.amt < 0 ? ' down' : ''}">${b.icon} ${esc(b.name)} ${EFF_NAME[b.kind]} ${b.amt > 0 ? '+' : ''}${Math.round(b.amt * 100)}% · ${roughly(b.end - G.gt)}</span>`;
     h += '</div>';
   }
-  const ads = adBtn('supply', { showWait: true }) + adBtn('feast');
+  // 첫 공사 몇 건은 광고 없이 영지부터 익히게 합니다
+  const ads = G.stats.built < 3 && !G.rank ? '' : adBtn('supply', { showWait: true }) + adBtn('feast');
   if (ads) h += `<div class="adrow">${ads}</div>`;
   return h;
 }
@@ -123,7 +131,7 @@ function buildingCard(k) {
   h += `</div></div></div>`;
   if (b.job && l) {
     const w = G.b[k].w || 0, s = slots(k);
-    h += `<div class="workers"><button class="btn wb" data-act="w" data-k="${k}" data-d="-1" ${w ? '' : 'disabled'} aria-label="${b.job} 빼기">−</button><span class="wn">${b.job} <b>${w}</b>/${s}<span class="wbar"><i style="width:${(w / s * 100).toFixed(0)}%"></i></span></span><button class="btn wb" data-act="w" data-k="${k}" data-d="1" ${w < s && idlePop() > 0 ? '' : 'disabled'} aria-label="${b.job} 더하기">+</button></div>`;
+    h += `<div class="workers"><button class="btn wb" data-act="w" data-k="${k}" data-d="-1" ${w ? '' : 'disabled'} aria-label="${b.job} 빼기">−</button><span class="wn"><span class="wj">${b.job}</span> <b>${w}</b>/${s}<span class="wbar"><i style="width:${(w / s * 100).toFixed(0)}%"></i></span></span><button class="btn wb" data-act="w" data-k="${k}" data-d="1" ${w < s && idlePop() > 0 ? '' : 'disabled'} aria-label="${b.job} 더하기">+</button></div>`;
   }
   if (q) {
     h += `<div class="building small">🔨 ${q.to}단계 공사 중</div>`;
@@ -147,7 +155,7 @@ function panelTrade() {
   if (!G.caravans.length) h += `<p class="muted small">말들이 심심해합니다. 아래에서 상단을 보내십시오.</p>`;
   for (const c of G.caravans) {
     const p = clamp((G.gt - c.depart) / (c.back - c.depart), 0, 1);
-    h += `<div class="cv"><div class="grow"><div class="small">${RES_INFO[c.good].icon}${fmt(c.amt)} → <b>${townDef(c.town).name}</b> ${c.sold ? `🪙${fmt(c.gold)}` : ''}${c.auto ? ' 🔁' : ''} <span class="muted">${dur(c.back - G.gt)}</span></div><div class="bar road"><div style="width:${(p * 100).toFixed(1)}%"></div><span style="left:${(p * 94).toFixed(1)}%">🐴</span></div></div>${adBtn('caravan_rush', { cls: 'sm', data: { id: c.id } })}</div>`;
+    h += `<div class="cv"><div class="grow"><div class="small cv-t"><span class="cvn">${c.sold ? `🪙${fmt(c.gold)}` : `${RES_INFO[c.good].icon}${fmt(c.amt)}`} ${c.sold ? '←' : '→'} <b>${townDef(c.town).name}</b>${c.auto ? ' 🔁' : ''}</span><span class="muted">${dur(c.back - G.gt)}</span></div><div class="bar road"><div style="width:${(p * 100).toFixed(1)}%"></div><span style="left:${(p * 94).toFixed(1)}%">🐴</span></div></div>${adBtn('caravan_rush', { cls: 'sm', data: { id: c.id } })}</div>`;
   }
   h += `</div>`;
   const best = {};   // 물건마다 가장 비싸게 사 주는 도시
@@ -166,7 +174,12 @@ function panelTrade() {
   else h += `<p class="muted small">시장 ${AUTO_TRADE_LVL}단계부터 상단이 알아서 다시 떠납니다.</p>`;
   h += `<div class="sendbar"><span class="small">예상 수입 <b class="gold">🪙${fmt(est)}</b></span><button class="btn primary" data-act="send" ${why ? 'disabled' : ''}>상단 출발</button></div>`;
   if (why) h += `<p class="muted small">${esc(why)}</p>`;
-  return h + `</div>`;
+  h += `</div>`;
+  if (lvl('market') >= BUY_LVL) {
+    const n = buyAmt(T.good), c = buyCost(T.good, n);
+    h += `<div class="card"><h3>급히 사들이기</h3><div class="sendbar plain"><span class="small">${RES_INFO[T.good].icon} ${RES_INFO[T.good].name} <b>${fmt(n)}</b><br><span class="muted">시세의 네 배지만 바로 들어옵니다</span></span><button class="btn" data-act="buy" ${n > 0 && G.res.gold >= c ? '' : 'disabled'}>🪙${fmt(c)}</button></div></div>`;
+  }
+  return h;
 }
 
 // ---------- 더보기 ----------
@@ -241,8 +254,56 @@ function renderSceneAll() {
     $('#scene-dyn').innerHTML = renderScene(night);
     if (window.Sfx) guard('sfx', () => Sfx.mood(night ? 'night' : 'day'));
   }
+  renderWork();
   const n = Math.min(9, Math.ceil(G.pop / 4));
   if (UI.last.walkN !== n) { UI.last.walkN = n; $('#scene-walk').innerHTML = sceneWalkers(); }
+}
+// 공사가 벌어지는 자리 (전경의 비계와 같은 곳). z만큼 위
+function workSpot(k, l, z) {
+  const s = k === 'house' ? [...HOUSE_SLOTS[Math.min(l, HOUSE_SLOTS.length - 1)], 1.1, 0.9] : k === 'farm' ? [...FIELD_SLOTS[Math.min(l + 1, FIELD_SLOTS.length - 1)], 1.9, 1.5] : [SPOT[k][0], SPOT[k][1], Math.min(SPOT[k][2], 2.6), Math.min(SPOT[k][3], 1.6)];
+  return P(s[0] + s[2] / 2, s[1] + s[3] / 2, z);
+}
+// 공사 중인 자리에는 남은 만큼 차오르는 고리를 띄웁니다
+function renderWork() {
+  const key = G.queue.map(q => q.id).join(), box = $('#scene-work');
+  if (!box) return;
+  if (UI.last.work !== key) {
+    UI.last.work = key;
+    box.innerHTML = G.queue.map(q => {
+      const [x, y] = workSpot(q.k, q.to - 1, q.k === 'farm' ? 4 : BH[q.k] + 34);
+      return `<g transform="translate(${x.toFixed(0)},${y.toFixed(0)})"><g class="wk"><circle r="23" class="wk0"/><circle r="23" class="wk1" pathLength="100" data-q="${q.id}"/><text y="1" class="wkt">🔨</text></g></g>`;
+    }).join('');
+  }
+  for (const q of G.queue) {
+    const c = box.querySelector(`[data-q="${q.id}"]`);
+    if (c) c.style.strokeDashoffset = (100 - clamp((G.gt - q.start) / (q.end - q.start), 0, 1) * 100).toFixed(0);
+  }
+}
+// 완공: 전경의 그 건물이 빛나며 솟고, 건물 카드도 함께 반짝입니다
+const FRESH = [];
+registerMod({ id: 'ui', on(ev, d) { if (ev === 'build' && !SIM) FRESH.push(d); } });
+function showFresh() {
+  const due = FRESH.filter(d => !d.at || Date.now() >= d.at);
+  for (const d of due) {
+    FRESH.splice(FRESH.indexOf(d), 1);
+    if (d.k === 'rank') {
+      const man = document.querySelectorAll('#scene-dyn .bld[data-k="rank"]');
+      man.forEach(e => e.classList.add('fresh'));
+      if (window.Juice && man.length && !UI.modal) Juice.burst(man[man.length - 1], '🎉', 14);
+      for (const k of BUILD_ORDER) if (BUILDINGS[k].rank === G.rank) { const c = document.getElementById('card-' + k); c.classList.add('fresh'); setTimeout(() => c.classList.remove('fresh'), 1300); }
+      continue;
+    }
+    const card = document.getElementById('card-' + d.k);
+    if (card) { card.classList.remove('fresh'); void card.offsetWidth; card.classList.add('fresh'); setTimeout(() => card.classList.remove('fresh'), 1300); }
+    if ((!wide() && UI.tab !== 'estate') || UI.modal) continue;
+    const els = [...document.querySelectorAll(`#scene-dyn .bld[data-k="${d.k}"]`)];
+    els.forEach(e => e.classList.add('fresh'));
+    if (!window.Juice) continue;
+    const m = $('#scene').getScreenCTM(), [x, y] = workSpot(d.k, d.to - 1, 26);
+    const at = { x: m.a * x + m.e, y: m.d * y + m.f }, top = $('.top').getBoundingClientRect().bottom, name = `${BUILDINGS[d.k].name} ${d.to}단계`;
+    if (at.y > top + 10 && at.y < innerHeight - 60 && at.x > 0 && at.x < innerWidth) { Juice.burst(at, '✨', 12); Juice.float(at.x, at.y - 20, name, 'gold big'); }
+    else if (card) Juice.burst(card, '✨', 8);
+  }
 }
 const panelTab = () => (UI.tab === 'estate' ? (wide() ? 'explore' : null) : UI.tab);
 function renderNav() {
@@ -264,12 +325,14 @@ function renderAll() {
   renderNav();
   renderSceneAll();
   renderEstate();
+  if (UI.modal) refreshAdSlots();
   const t = panelTab(), p = t && PANELS[t];
   if (p) {
     const html = guard('panel.' + t, () => p.html(), '');
     if (setHtml('#panel', 'panel', html) && p.after) guard('panel.after.' + t, () => p.after($('#panel')));
   }
   if (typeof sceneTapRender === 'function' && (wide() || UI.tab === 'estate')) guard('sceneTap', sceneTapRender);
+  if (FRESH.length) guard('fresh', showFresh);
 }
 function gotoTab(tab) {
   if (UI.modal && !/^(must-|start)/.test(UI.modal)) closeModal();
@@ -290,24 +353,34 @@ function focusBuilding(k) {
 
 // ---------- 모달 ----------
 function openModal(html, kind) {
-  UI.modal = kind;
+  UI.modal = kind; UI.modalAt = Date.now();
   $('#modal-card').innerHTML = html;
   $('#modal-card').className = 'modal-card ' + kind;
   $('#modal').hidden = false;
   $('#modal-card').scrollTop = 0;
 }
 function closeModal() {
-  UI.modal = null; UI.confirmFn = null; $('#modal').hidden = true; markDirty();
+  UI.modal = null; UI.confirmFn = null; UI.closedAt = Date.now(); $('#modal').hidden = true; markDirty();
   if (UI.queue.length) setTimeout(nextModal, 260);
 }
 // 다른 창이 떠 있으면 닫힐 때까지 기다렸다가 엽니다
 function queueModal(fn) { if (!UI.queue.includes(fn)) UI.queue.push(fn); setTimeout(nextModal, 60); }
+// 저절로 뜨는 창(결단, 지원자)은 1분에 하나까지만, 손을 멈춘 틈에 엽니다. 버튼은 영지 화면에 늘 있습니다
+const AUTO_MODAL = { openPerks: 1, openRecruit: 1 }, AUTO_GAP = 60000;
 function nextModal() {
   if (UI.modal || !G || !UI.queue.length || document.hidden || ADS.busy) return;
   // 탐험하는 동안에는 끼어들지 않습니다
   if (UI.tab === 'explore' && G.explore && G.explore.run) return;
-  guard('modal', UI.queue.shift());
-  if (!UI.modal) nextModal();
+  const now = Date.now(), calm = now - (UI.autoAt || 0) >= AUTO_GAP && now - (UI.closedAt || 0) > 6000 && now - ptrAt > 1500;
+  const i = UI.queue.findIndex(fn => calm || !AUTO_MODAL[fn.name]);
+  if (i < 0) return;   // 1초마다 다시 살핍니다
+  const fn = UI.queue.splice(i, 1)[0];
+  guard('modal', fn);
+  if (!UI.modal) { nextModal(); return; }
+  if (AUTO_MODAL[fn.name]) {
+    UI.autoAt = now;
+    const c = $('#modal-card'); c.classList.add('guard'); setTimeout(() => c.classList.remove('guard'), 400);
+  }
 }
 function confirmBox(title, text, yes, fn) {
   openModal(`<h2>${esc(title)}</h2><p>${nl(text)}</p><div class="choices"><button class="btn danger" data-act="yes">${esc(yes)}</button><button class="btn" data-act="no">취소</button></div>`, 'confirm');
@@ -329,17 +402,20 @@ function showStart() {
     <div class="choices"><button class="btn primary big" data-act="start">영지로 떠난다</button></div>`, 'start');
 }
 function showNews() {
+  delete G.news;
   openModal(`<span class="eyebrow">왕도에서 온 전갈</span><h2>영지가 북적이기 시작했습니다</h2><p>쌓아 온 건물과 자원은 그대로입니다. 그 위에 이런 것이 생겼습니다.</p><ul class="rules"><li><b>탐험:</b> 더 갈지 돌아올지 고르며 유물을 찾습니다.</li><li><b>가신:</b> 열네 명의 재주꾼을 맞아 자리에 앉힙니다.</li><li><b>결단:</b> 영지가 자랄 때마다 법을 하나씩 고릅니다.</li><li><b>전경:</b> 방울을 거두고 손님을 맞이합니다.</li><li><b>청원:</b> 아흔 가지로 늘었고, 답에 따라 이야기가 이어집니다.</li><li><b>밤에도 멈추지 않습니다.</b> 쉬게 하고 싶다면 설정에서 켜십시오.</li></ul><div class="choices"><button class="btn primary" data-act="no">둘러본다</button></div>`, 'news');
 }
-function showReport(sec, before, logFrom) {
-  const got = {}; for (const k of RES_KEYS) got[k] = Math.max(0, Math.round(G.res[k] - before.res[k]));
-  G.report = { res: got, sec, dbl: 0 };
-  const lines = G.log.slice(-Math.min(G.log.length, Math.max(0, UI.logN || 0))).filter(e => e.kind !== 'pop' && e.kind !== 'petition');
-  const popD = G.pop - before.pop;
-  let h = `<span class="eyebrow">집사 한스의 보고</span><h2>자리를 비운 동안</h2><p class="muted center">일한 시간 <b>${dur(Math.min(sec, OFFLINE_MAX))}</b>${sec > OFFLINE_MAX ? ' (12시간까지 쌓입니다)' : ''}</p><div class="deltas">`;
+// rep: { sec 비운 시간, work 일한 시간, d 자원 증감, pop, log }
+function showReport(rep) {
+  UI.rep = rep; if (UI.repWait === rep) UI.repWait = null;
+  const got = {}; for (const k of RES_KEYS) got[k] = Math.max(0, Math.round(rep.d[k]));
+  G.report = { res: got, sec: rep.sec, dbl: 0 };
+  const lines = rep.log.filter(e => e.kind !== 'pop' && e.kind !== 'petition');
+  const popD = rep.pop;
+  let h = `<span class="eyebrow">집사 한스의 보고</span><h2>자리를 비운 동안</h2><p class="muted center">일한 시간 <b>${dur(rep.work)}</b>${rep.sec > rep.work ? ' (12시간까지 쌓입니다)' : ''}</p><div class="deltas">`;
   for (const k of RES_KEYS) {
     if (k === 'iron' && !showIron()) continue;
-    const d = Math.round(G.res[k] - before.res[k]);
+    const d = Math.round(rep.d[k]);
     h += `<div><span>${RES_INFO[k].icon}</span><b class="${d < 0 ? 'neg' : d > 0 ? 'pos' : ''}">${d > 0 ? '+' : ''}${fmt(d)}</b><small>${RES_INFO[k].name}</small></div>`;
   }
   h += `<div><span>👥</span><b class="${popD < 0 ? 'neg' : popD > 0 ? 'pos' : ''}">${popD > 0 ? '+' : ''}${popD}</b><small>영지민</small></div></div>`;
@@ -347,7 +423,7 @@ function showReport(sec, before, logFrom) {
   if (full.length) h += `<p class="warnline">${full.join(', ')} 창고가 가득 찼습니다. 창고를 올리거나 상단에 실어 보내십시오.</p>`;
   if (G.petitions.length) h += `<p class="center">청원 <b>${G.petitions.length}건</b>이 답을 기다립니다.</p>`;
   if (lines.length) h += `<div class="log">${lines.slice(-6).map(e => `<div class="logitem"><div class="ldate">${kstStamp(e.t)}</div><div>${e.icon} ${esc(e.text)}</div></div>`).join('')}</div>`;
-  h += `<div class="choices">${adBtn('offline_double', { cls: 'primary' })}<button class="btn" data-act="no">영지를 둘러본다</button></div>`;
+  h += `<div class="choices">${adSlot('offline_double', 'primary')}<button class="btn" data-act="no">영지를 둘러본다</button></div>`;
   openModal(h, 'report');
 }
 
@@ -366,8 +442,9 @@ function openPetition(id) {
   return true;
 }
 function petitionResult(r) {
-  const n = G.petitions.length;
-  openModal(`<div class="pet-i">${r.icon}</div><span class="eyebrow">${esc(r.title)}</span><p class="pet-r">${nl(r.text)}</p><div class="choices">${n ? `<button class="btn primary" data-act="petition">다음 청원 (${n}건)</button><button class="btn" data-act="no">이만 닫는다</button>` : '<button class="btn primary" data-act="no">알겠다</button>'}</div>`, 'petm');
+  const n = G.petitions.length, m = r.text.match(/^([\s\S]+?)\s*\(([^()]*[+\-−]\d[^()]*)\)\s*$/);   // 끝에 붙은 결과는 따로 떼어 보여 줍니다
+  const eff = m ? `<div class="pet-eff">${m[2].split(' · ').map(x => `<span class="${/[\-−]\d/.test(x) ? 'neg' : 'pos'}">${esc(x)}</span>`).join('')}</div>` : '';
+  openModal(`<div class="pet-i">${r.icon}</div><span class="eyebrow">${esc(r.title)}</span><p class="pet-r">${nl(m ? m[1] : r.text)}</p>${eff}<div class="choices">${n ? `<button class="btn primary" data-act="petition">다음 청원 (${n}건)</button><button class="btn" data-act="no">이만 닫는다</button>` : '<button class="btn primary" data-act="no">알겠다</button>'}</div>`, 'petm');
 }
 
 // ---------- 입력 ----------
@@ -392,6 +469,7 @@ const CORE_ACTS = {
   town: ds => { UI.trade.town = ds.id; sfxPlay('step'); },
   good: ds => { UI.trade.good = ds.g; UI.trade.amt = 1e9; sfxPlay('step'); },
   amt: ds => { UI.trade.amt = +ds.d >= 1 ? 1e9 : Math.floor(Math.min(caravanCap(), G.res[UI.trade.good]) * +ds.d); sfxPlay('step'); },
+  buy: (ds, el) => { const g = UI.trade.good, r = buyGoods(g); if (r !== true) { toast(r, 'bad'); return; } sfxPlay('coin'); if (window.Juice) Juice.fly(el, g, 6); },
   tauto: () => { UI.trade.auto = !UI.trade.auto; },
   send: (ds, el) => {
     const T = UI.trade, amt = clamp(T.amt, 0, Math.min(caravanCap(), Math.floor(G.res[T.good]))), r = sendCaravan(T.town, T.good, amt, T.auto && lvl('market') >= AUTO_TRADE_LVL);
@@ -400,8 +478,11 @@ const CORE_ACTS = {
   rank: () => {
     const r = rankUp();
     if (r !== true) { toast(r, 'bad'); return; }
-    sfxPlay('rank');
-    if (window.Juice) Juice.banner(`${RANKS[G.rank].title} 작위를 받다`, `이제 ${G.estate} ${RANKS[G.rank].name}`, '👑');
+    sfxPlay('rank'); UI.closedAt = Date.now();   // 작위를 받는 순간에 다른 창이 겹치지 않게
+    const open = BUILD_ORDER.filter(k => BUILDINGS[k].rank === G.rank).map(k => BUILDINGS[k].name);
+    if (window.Juice) Juice.banner(`${RANKS[G.rank].title} 작위를 받다`, open.length ? `이제 ${j(open.join(', '), '을')} 지을 수 있습니다` : `이제 ${G.estate} ${RANKS[G.rank].name}`, '👑');
+    FRESH.push({ k: 'rank', at: Date.now() + 2800 });   // 띠가 걷히면 새로 지은 성이 모습을 드러냅니다
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   },
   'set-sound': () => Sfx.sound(!Sfx.settings().sound),
   'set-music': () => Sfx.music(!Sfx.settings().music),
@@ -417,13 +498,13 @@ function lackText(c) {
 }
 function handle(act, ds, el) {
   switch (act) {   // 영지가 아직 없거나 사라지는 동작
-    case 'reset': confirmBox('영지를 버리시겠습니까?', '지금까지의 영지와 가신, 유물, 가문 나무가 모두 사라지고 처음부터 시작합니다.', '새로 시작', () => { clearSave(); cloudClear(); G = null; UI.setup = null; UI.last = {}; UI.sceneKey = null; UI.queue = []; showStart(); }); return;
+    case 'reset': confirmBox('영지를 버리시겠습니까?', '지금까지의 영지와 가신, 유물, 가문 나무가 모두 사라지고 처음부터 시작합니다.', '새로 시작', () => { clearSave(); cloudClear(); G = null; UI.setup = null; UI.last = {}; UI.sceneKey = null; UI.queue = []; UI.repWait = null; showStart(); }); return;
     case 'yes': { const fn = UI.confirmFn; closeModal(); if (fn) fn(); if (G) { commit(); renderAll(); } return; }
     case 'reroll-e': UI.setup.estate = pick(ESTATE_PREFIX); showStart(); return;
     case 'reroll-l': UI.setup.lord = pick(LORD_NAMES); showStart(); return;
     case 'start':
       if (CLOUD.status === 'loading') { toast('저장된 영지가 있는지 확인하는 중입니다. 잠시만 기다려 주십시오.'); return; }
-      newGame(UI.setup.estate, UI.setup.lord); closeModal(); UI.last = {}; UI.sceneKey = null; UI.tab = 'estate'; sfxPlay('rank'); break;
+      newGame(UI.setup.estate, UI.setup.lord); closeModal(); UI.last = {}; UI.sceneKey = null; UI.tab = 'estate'; UI.autoAt = 0; window.scrollTo(0, 0); sfxPlay('rank'); break;
     default: {
       const fn = ACTS[act] || CORE_ACTS[act];
       if (!fn || !G) return;
@@ -439,7 +520,10 @@ function handle(act, ds, el) {
 function commit() { G.rev = Math.max(G.rev || 0, CLOUD.seenRev) + 1; G.savedAt = Date.now(); saveGame(); cloudSaveSoon(); }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
-  if (b && !b.disabled) handle(b.dataset.act, { ...b.dataset }, b);
+  if (!b || b.disabled) return;
+  // 방금 열린 창에 두 번 누른 손끝이 닿아 엉뚱한 것을 고르지 않게
+  if (UI.modal && UI.modal !== 'start' && Date.now() - (UI.modalAt || 0) < 220 && b.closest('#modal')) return;
+  handle(b.dataset.act, { ...b.dataset }, b);
 });
 document.addEventListener('change', e => {
   if (!G) return;
@@ -458,18 +542,27 @@ window.addEventListener('resize', markDirty);
 // ---------- 시간 진행 ----------
 // 밀린 시간이 5분 이상이면 보고서를 띄웁니다
 function catchUp() {
-  if (!G || UI.modal === 'report') return;
+  if (!G) return;
   const before = { res: { ...G.res }, pop: G.pop }, id0 = G.log[G.log.length - 1];
   const sec = update(Date.now());
-  UI.logN = id0 ? G.log.length - 1 - G.log.lastIndexOf(id0) : G.log.length;
-  if (sec >= 300 && !ADS.busy) { if (UI.modal) queueModal(() => showReport(sec, before)); else showReport(sec, before); }
+  if (sec >= 300) {
+    const rep = { sec, work: Math.min(sec, OFFLINE_MAX), d: {}, pop: G.pop - before.pop, log: G.log.slice(id0 ? G.log.lastIndexOf(id0) + 1 : 0) };
+    for (const k of RES_KEYS) rep.d[k] = G.res[k] - before.res[k];
+    // 아직 닫지 않았거나 차례를 기다리는 보고가 있으면 한 장으로 합칩니다
+    const open = UI.modal === 'report' && !ADS.busy, old = open ? UI.rep : UI.repWait;
+    if (old) { for (const k of RES_KEYS) old.d[k] += rep.d[k]; for (const k of ['sec', 'work', 'pop']) old[k] += rep[k]; old.log = old.log.concat(rep.log); }
+    if (open) showReport(old);
+    else if (!old && (UI.modal || ADS.busy)) { UI.repWait = rep; queueModal(() => showReport(rep)); }
+    else if (!old) showReport(rep);
+  }
   saveGame();
 }
 let saveTick = 0;
 function tick() {
   if (!G || document.hidden) return;
   if (UI.ptr && Date.now() - ptrAt > 4000) UI.ptr = false;
-  update(Date.now());
+  // 앱이 신호 없이 잠들었다 깨어난 경우에도 보고서를 냅니다
+  if (Date.now() - G.lastReal >= 300e3) catchUp(); else update(Date.now());
   if (++saveTick % 10 === 0) saveGame();
   if (UI.queue.length && !UI.modal) nextModal();
   if (!UI.ptr) { DIRTY = false; renderAll(); }
@@ -480,7 +573,7 @@ window.addEventListener('pagehide', saveGame);
 function boot() {
   $('#bgrid').innerHTML = BUILD_ORDER.map(k => `<div class="bcard" id="card-${k}"></div>`).join('');
   if (loadGame()) {
-    if (G.news) { delete G.news; queueModal(showNews); }
+    if (G.news) queueModal(showNews);
     catchUp();
     renderAll();
   } else showStart();

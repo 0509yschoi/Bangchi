@@ -34,21 +34,24 @@ const BUILDINGS = {
 const BUILD_ORDER = ['farm', 'lumber', 'quarry', 'mine', 'house', 'storage', 'market', 'smithy', 'chapel'];
 
 const FOOD_PER_PERSON = 2.2;   // 영지민 1명이 1분에 먹는 식량
-const TAX_PER_PERSON = 0.6;   // 영지민 1명이 1분에 내는 금화
-const COST_GROWTH = 1.55;      // 단계가 오를 때마다 건설 비용 배수
-const TIME_GROWTH = 1.5;       // 단계가 오를 때마다 공사 시간 배수
-const MAX_BUILD_SECONDS = 10800; // 공사는 아무리 길어도 3시간
+const TAX_PER_PERSON = 0.5;   // 영지민 1명이 1분에 내는 금화
+const COST_GROWTH = 2.4;      // 단계가 오를 때마다 건설 비용 배수
+const TIME_GROWTH = 1.6;       // 단계가 오를 때마다 공사 시간 배수
+const COST_TOP = 1;          // 한 번에 드는 자재는 같은 단계 창고 한도의 이만큼을 넘지 않습니다
+const GOLD_FROM = 5;           // 이 단계에서 더 올릴 때부터 품삯(금화)도 듭니다
+const GOLD_COST = 100, GOLD_GROWTH = 2.05; // 품삯의 시작 크기와 단계마다 커지는 배수
+const MAX_BUILD_SECONDS = 7200; // 공사는 아무리 길어도 2시간
 const GROW_SECONDS = 16;       // 영지민이 1명 느는 데 걸리는 시간 (여기에 1명당 1.6초씩 더 걸립니다)
 const STARVE_SECONDS = 90;     // 식량이 없을 때 1명이 떠나는 시간
 
 // 작위: 금화와 건물 총 단계로 올립니다
 const RANKS = [
-  { name: '기사령', title: '기사',   gold: 0,     levels: 0,   maxLvl: 5 },
-  { name: '남작령', title: '남작',   gold: 120,    levels: 13,  maxLvl: 8 },
-  { name: '자작령', title: '자작',   gold: 1500,   levels: 32,  maxLvl: 11 },
-  { name: '백작령', title: '백작',   gold: 9000,   levels: 56,  maxLvl: 14 },
-  { name: '후작령', title: '후작',   gold: 45000,  levels: 86,  maxLvl: 17 },
-  { name: '공작령', title: '공작',   gold: 180000, levels: 122, maxLvl: 20 },
+  { name: '기사령', title: '기사',   gold: 0, levels: 0,   maxLvl: 5 },
+  { name: '남작령', title: '남작',   gold: 160, levels: 15,  maxLvl: 8 },
+  { name: '자작령', title: '자작',   gold: 3000, levels: 34,  maxLvl: 11 },
+  { name: '백작령', title: '백작',   gold: 22000, levels: 62,  maxLvl: 14 },
+  { name: '후작령', title: '후작',   gold: 150000, levels: 98,  maxLvl: 17 },
+  { name: '공작령', title: '공작',   gold: 800000, levels: 142, maxLvl: 20 },
 ];
 
 // 상단이 오가는 이웃 도시. dist = 편도 이동 시간(분)
@@ -58,7 +61,7 @@ const TOWNS = [
   { id: 'port',   name: '소금 항구',   dist: 6,  rank: 2, risk: 0.07, mult: { food: 1.4, wood: 1.4, stone: 0.9, iron: 1.3 } },
   { id: 'crown',  name: '옛 왕도',     dist: 12, rank: 3, risk: 0.1,  mult: { food: 1.1, wood: 1.1, stone: 1.5, iron: 1.7 } },
 ];
-const BASE_PRICE = { food: 0.5, wood: 0.6, stone: 0.9, iron: 2.6 };
+const BASE_PRICE = { food: 0.5, wood: 0.6, stone: 0.9, iron: 2.2 };
 
 const ESTATE_PREFIX = ['회색바위', '까마귀', '서리', '붉은여울', '검은숲', '늑대', '은빛호수', '잿빛', '가시덤불', '북녘', '버드나무', '참나무', '안개', '흰벼랑', '마른강'];
 const LORD_NAMES = ['에드릭', '알다르', '브란', '세드릭', '로완', '오스윈', '레오릭', '가렛', '하랄드', '토린', '이벨린', '로제타', '아델라', '세레나', '마틸다', '엘레노어', '이졸데', '카트린'];
@@ -95,12 +98,12 @@ const PERK_FROM = 9;           // 첫 결단이 오는 총 단계
 // 가문의 유산: 백작령부터 후계자에게 영지를 물려주고 새 땅에서 다시 시작합니다
 const LEGACY_RANK = 3;
 const LEGACY = {
-  roots:   { icon: '🌳', name: '깊은 뿌리',     text: '모든 생산',        eff: { prod: .15 }, max: 10 },
-  coffer:  { icon: '🏦', name: '가문의 금고',   text: '세금',             eff: { tax: .15 }, max: 10 },
-  hammer:  { icon: '⚒️', name: '대대로 쓴 망치', text: '공사 속도',       eff: { build: .12 }, max: 8 },
-  crest:   { icon: '⚜️', name: '이름난 문장',   text: '상단 수입',        eff: { trade: .15 }, max: 8 },
-  atlas:   { icon: '🗺️', name: '할아버지의 지도', text: '탐험 전리품',   eff: { explore: .12 }, max: 8 },
-  cellar:  { icon: '🏺', name: '돌벽 곳간',     text: '저장 한도',        eff: { store: .25 }, max: 6 },
+  roots:   { icon: '🌳', name: '깊은 뿌리',     text: '모든 생산',        eff: { prod: 0.35 }, max: 10 },
+  coffer:  { icon: '🏦', name: '가문의 금고',   text: '세금',             eff: { tax: 0.6 }, max: 10 },
+  hammer:  { icon: '⚒️', name: '대대로 쓴 망치', text: '공사 속도',       eff: { build: 0.35 }, max: 8 },
+  crest:   { icon: '⚜️', name: '이름난 문장',   text: '상단 수입',        eff: { trade: 0.4 }, max: 8 },
+  atlas:   { icon: '🗺️', name: '할아버지의 지도', text: '탐험 전리품',   eff: { explore: 0.25 }, max: 8 },
+  cellar:  { icon: '🏺', name: '돌벽 곳간',     text: '저장 한도',        eff: { store: 0.25 }, max: 6 },
   start:   { icon: '🏘️', name: '먼저 간 사람들', text: '새 땅의 건물이 한 단계 높게 시작', eff: {}, max: 4 },
   dowry:   { icon: '💰', name: '이삿짐 수레',   text: '새 땅에서 시작할 때 받는 자재 두 배', eff: {}, max: 4 },
 };

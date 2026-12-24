@@ -11,7 +11,7 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 .framed { border-radius: 0; }
 
 /* 위쪽 */
-.top { display: flex; flex-direction: column; gap: 6px; padding: calc(7px + env(safe-area-inset-top, 0px)) 10px 7px; margin: 0; position: sticky; top: 0; z-index: 30; border-width: 0 0 1px; box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+.top { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: calc(7px + env(safe-area-inset-top, 0px)) 10px 7px; margin: 0; position: sticky; top: 0; z-index: 30; border-width: 0 0 1px; box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
 .topline { display: flex; align-items: center; gap: 8px; }
 .title { flex: 1; min-width: 0; font-size: 18px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .title .muted { font-size: 13px; }
@@ -39,8 +39,7 @@ button { touch-action: manipulation; -webkit-user-select: none; user-select: non
 .main > div:not(.scene-box) { margin-inline: 10px; }
 .scene-box { position: relative; margin: 0 0 8px; border-width: 0 0 1px; overflow-x: auto; scrollbar-width: none; }
 .scene-box::-webkit-scrollbar { display: none; }
-@media (max-width: 620px) { #scene { width: 610px; max-width: none; } }
-@media (max-width: 620px) and (max-height: 700px) { #scene { width: 520px; } }
+@media (max-width: 620px) { #scene { width: 146vw; max-width: none; } }
 .bld { -webkit-tap-highlight-color: transparent; }
 
 /* 할 일 줄 */
@@ -223,3 +222,100 @@ body.night .bgrid, body.night .queue { filter: none; }
 .petc small { font-size: 12.5px; color: #6d5535; line-height: 1.35; }
 .linkbtn { background: none; border: 0; min-height: 40px; color: #7a6448; font-size: 13.5px; text-decoration: underline; cursor: pointer; }
 .modal-card.report .log { max-height: 26vh; overflow-y: auto; }
+
+/* ---------- 화면 다듬기: 줄바꿈, 글자 크기, 터치 영역 ---------- */
+body { word-break: keep-all; overflow-wrap: anywhere; }
+.eyebrow, .lv, .ldate, .badge, .deltas small { font-size: 12px; }
+.card .btn, .card > .btn { min-height: 42px; }
+.card .btn.sm { min-height: 40px; }
+.res { padding-inline: 4px; }
+.res small { letter-spacing: -.02em; }
+@media (max-width: 430px) {
+  .res b { font-size: 13.5px; letter-spacing: -.02em; }
+  .res .ri { font-size: 13.5px; }
+  .resbar.five { gap: 3px; }
+  .resbar.five .res { gap: 0 2px; padding-inline: 3px; }
+  .resbar.five .res b { font-size: 12.5px; }
+  .resbar.five .res .ri { font-size: 12.5px; }
+}
+@media (max-width: 380px) { .top { padding-inline: 7px; } .chip { padding-inline: 7px; } }
+
+/* 보상을 받을 수 있으면 목표 띠가 자원 줄 밑에 따라붙습니다 */
+@media (max-width: 980px) { #e-quest:has(.qbar.ready) { position: sticky; top: calc(104px + env(safe-area-inset-top, 0px)); z-index: 20; } }
+
+/* 편지가 여러 통이면 나란히 놓아 건물이 아래로 밀리지 않게 */
+.letters { display: grid; gap: 7px; }
+.letters.many { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.letters.many .letter { gap: 7px; padding: 5px 9px; }
+.letters.many .letter small { display: none; }
+.letters.many .letter b { font-size: 14px; }
+.letters.many .letter-i { font-size: 20px; }
+.letters.many .letter:first-child:nth-last-child(3) { grid-column: 1 / -1; }
+.letter.gate { background: linear-gradient(#33402c, #232d1f); color: #eef0d8; border-color: #7f9a5c; }
+.letter.gate small { color: #b9c79c; }
+.letter.gate .badge { background: #a9c47a; color: #1b2412; }
+
+/* 잠시 이어지는 효과는 한 줄로 */
+.buffs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -10px; padding-inline: 10px; }
+.buffs::-webkit-scrollbar { display: none; }
+.buff { flex: none; white-space: nowrap; }
+.buff.hotb { min-height: 40px; border-radius: 20px; padding-inline: 13px; }
+.buffs:has(.hotb) .buff:not(.hotb) { display: inline-flex; align-items: center; border-radius: 20px; }
+
+/* 길 위의 상단: 글자와 말이 겹치지 않게 */
+.cv { padding: 7px 0 4px; }
+.cv + .cv { border-top: 1px solid var(--line-2); }
+.cv .adbtn { flex: none; width: 132px; gap: 6px; line-height: 1.25; }
+.cv-t { display: flex; align-items: baseline; gap: 6px; }
+.cv-t .cvn { flex: 1; min-width: 0; }
+.cv-t .muted { white-space: nowrap; }
+.road { margin-top: 13px; }
+.road > span { top: -12px; }
+
+/* 전경 속 이름표: 폰에서는 그림이 작아지는 만큼 글자를 키웁니다 */
+@media (max-width: 620px) {
+  #scene .plaque:not(.season) > * { transform: scale(1.62); }
+  #scene .plaque:not(.season) rect { fill: rgba(28, 21, 14, .9); }
+}
+@media (max-width: 620px) and (max-height: 700px) { #scene .plaque:not(.season) > * { transform: scale(1.85); } }
+#scene-work { pointer-events: none; }
+#scene-work .wk { animation: wkbob 1.6s ease-in-out infinite; }
+#scene-work .wk0 { fill: rgba(28, 21, 14, .9); stroke: #7d6038; stroke-width: 6; }
+#scene-work .wk1 { fill: none; stroke: #f0cf74; stroke-width: 6; stroke-dasharray: 100; stroke-dashoffset: 100; transform: rotate(-90deg); transition: stroke-dashoffset 1s linear; }
+#scene-work .wkt { font-size: 22px; text-anchor: middle; dominant-baseline: central; animation: hammer .7s ease-in-out infinite; transform-box: fill-box; transform-origin: 70% 90%; }
+@keyframes wkbob { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-3px); } }
+#scene .bld.fresh { animation: freshpop .9s cubic-bezier(.2, 1.4, .4, 1); transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes freshpop { 0% { transform: scale(.86, .7); filter: brightness(1.9) drop-shadow(0 0 14px #ffe9a8); } 45% { transform: scale(1.06, 1.12); } 70% { transform: scale(.98, .97); } 100% { transform: none; filter: none; } }
+.bcard.fresh { animation: cardfresh 1.2s ease-out; }
+@keyframes cardfresh { 0% { border-color: #fff0bd; box-shadow: 0 0 0 2px rgba(255, 224, 138, .9), 0 0 22px rgba(255, 210, 110, .6); } 100% { box-shadow: none; } }
+.bcard.fresh .lv { animation: lvpop .6s cubic-bezier(.2, 1.6, .4, 1); display: inline-block; background: var(--gold); color: #1e150b; }
+@keyframes lvpop { 0% { transform: scale(2.1); } 100% { transform: scale(1); } }
+.rankcard.ready { animation: qglow 1.5s ease-in-out infinite; }
+.rankcard small { display: block; line-height: 1.4; }
+
+/* 방금 뜬 창을 실수로 누르지 않게 */
+.modal-card.guard { pointer-events: none; }
+.qbar.ready .qprog { display: none; }
+.qrew .qgift, .qatt .btn .qgift { white-space: normal; overflow: visible; }
+.qatt .btn { flex-wrap: wrap; gap: 0 8px; }
+@media (max-width: 430px) { .wj { display: block; font-size: 12px; line-height: 1.15; } .wn { line-height: 1.15; } }
+@media (min-width: 621px) { #scene .plaque:not(.season) > * { transform: scale(1.3); } }
+@media (min-width: 981px) { .tabs { width: 100%; margin-inline: 0; background: var(--frame); } }
+/* 청원의 결과 */
+.pet-eff { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pet-eff span { font-weight: 700; font-size: 14px; padding: 3px 11px; border-radius: 13px; background: rgba(255, 250, 235, .55); border: 1px solid currentColor; animation: rise .35s ease-out backwards; animation-delay: .15s; }
+.pet-eff span + span { animation-delay: .27s; }
+@media (max-width: 380px) { .cv .adbtn { width: 118px; font-size: 12.5px; } .cv-t { font-size: 12.5px; } }
+@media (max-height: 700px) and (max-width: 620px) { .modal-card { padding: 14px 15px; gap: 9px; } .modal-card .btn { min-height: 44px; } .pet-i { font-size: 38px; } }
+@media (max-width: 620px) { #scene .plaque.season + .plaque > * { transform: translate(16px, 5px) scale(1.62); } }   /* 성 이름표가 농지 이름표와 닿지 않게 */
+@media (max-width: 380px) {
+  .adrow .adbtn { font-size: 12.5px; gap: 6px; padding-inline: 8px; }
+  .letters.many .letter { gap: 5px; padding-inline: 7px; }
+  .letters.many .letter b { font-size: 13px; }
+}
+#e-quest { margin-bottom: 8px; }
+#e-act { margin-block: 0 8px; }
+.upc { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.upc .cost { margin: 0; }
+
+.sendbar.plain { border: 0; padding: 0; }

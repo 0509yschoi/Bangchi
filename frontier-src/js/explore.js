@@ -21,7 +21,7 @@ const DEEP_HURT = 1;                 // 여섯째 걸음부터 실패하면 더 
 const REST_P = 0.08, ITEM_P = 0.16, THREE_P = 0.6, GUEST_P = 0.022; // 쉴 곳, 소지품, 세 갈래 길, 나그네가 나올 확률
 const REWARD = [0.4, 0.9, 1.3, 2.0]; // 위험에 따른 보상 배수 (0번은 조심스러운 선택)
 // 걸음마다 얻는 전리품 (영지 수입 몇 분치인가)
-const STEP_MIN = [0, 1.4, 1.8, 2.3, 2.8, 4.6, 4.0, 4.4, 4.8, 5.2, 5.0];
+const STEP_MIN = [0, 1, 1.3, 1.7, 2, 3.4, 2.9, 3.2, 3.5, 3.8, 3.6];
 
 // ---------- 지역 ----------
 const REGIONS = [
@@ -1022,7 +1022,7 @@ if (typeof registerMod === 'function') {
     label: () => `기운 ${REVIVE_HP} 되찾고 계속하기`,
     can: () => { const r = G && G.explore && G.explore.run; return !!r && r.phase === 'down' && !r.revived; },
     reward() {
-      const r = G.explore.run; if (!r || r.phase !== 'down' || r.revived) return;
+      const r = G.explore.run; if (!r || r.phase !== 'down' || r.revived) return false;
       r.revived = true; r.hp = REVIVE_HP; r.out = { icon: '💪', text: '지나던 이의 응원을 듣고 벌떡 일어섰다. 다리가 다시 말을 듣는다.', ok: true, hp: REVIVE_HP };
       fresh = true; lastHtml = Date.now(); juiceQ = { hp: REVIVE_HP }; openWay(r); keep();
     },
@@ -1032,7 +1032,7 @@ if (typeof registerMod === 'function') {
     label: () => '전리품 한 번 더 받기',
     can: () => { const l = G && G.explore && G.explore.last; return !!l && !l.doubled && RES.some(r => l.loot[r] >= 1); },
     reward() {
-      const l = G.explore.last; if (!l || l.doubled) return;
+      const l = G.explore.last; if (!l || l.doubled) return false;
       l.doubled = true; gain(l.loot, { over: true });
       log('🧺', `두고 온 짐까지 마저 실어 왔다. (${resStr(l.loot)})`, 'gain');
       fresh = false; juiceQ = { spoil: 1 }; keep();
@@ -1042,7 +1042,7 @@ if (typeof registerMod === 'function') {
   registerAd('explore_charge', {
     label: () => '원정 채비 하나 더',
     can: () => { const x = G && G.explore; return !!x && !x.run && x.chg < 1; },
-    reward() { if (G.explore.chg < 1) { addExpedition(1); keep(); } },
+    reward() { addExpedition(1); keep(); },   // 보는 사이 저절로 하나 찼어도 하나를 더 드립니다
     cool: 0, perDay: 5,
   });
 }

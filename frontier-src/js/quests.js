@@ -68,8 +68,9 @@ function seatN() { return G.people ? count(G.people.seats) : 0; }
 
 // ---------- 보상 ----------
 // { m: 모든 자원 몇 분치, g: 금화만 몇 분치 더, mood: 민심, fame: 신망, trip: 원정 }
+const REW = 0.4;   // 목표와 일일 보상의 크기 (m, g에 곱합니다)
 function rewRes(r) {
-  const out = {}, a = r.m ? income(r.m) : {}, g = r.g ? income(r.g).gold || 0 : 0;
+  const out = {}, a = r.m ? income(r.m * REW) : {}, g = r.g ? income(r.g * REW).gold || 0 : 0;
   for (const k of RES_KEYS) if (a[k] >= 1) out[k] = nice(a[k]);
   if (g) out.gold = nice((a.gold || 0) + g);
   return out;
@@ -111,8 +112,8 @@ const CHAIN = [
   { id: 'work', t: '노는 이에게 일거리 주기', n: 1, v: () => (st().worker > 0 || idlePop() <= 0 || BUILD_ORDER.reduce((n, k) => n + (G.b[k].w || 0), 0) > 6 ? 1 : 0), go: 'b:farm', r: { m: 2, g: 6 }, say: '저기 하품하는 자에게 괭이를 쥐여 주시지요.', ok: '하품이 멎었습니다. 저만 빼고요.' },
   b('lum2', 'lumber', 2, { m: 2, g: 8 }, '도끼는 있는데 세워 둘 자리가 없답니다.', '나무들이 긴장하기 시작했습니다.'),
   { id: 'tap5', t: '전경에 뜬 방울 5개 거두기', n: 5, v: S('tap'), go: 'scene', r: { m: 2, g: 8 }, say: '톡 누르십시오. 체면은 제가 지켜 드리지요.', ok: '손끝이 제법 야무지십니다.' },
+  { id: 'exp1', t: '첫 탐험 다녀오기', n: 1, v: S('explore'), go: 't:explore', on: EXPLORE, r: { m: 18, g: 14, fame: 2 }, say: '숲 너머가 저도 사십 년째 궁금합니다.', ok: '무사하시군요. 장화 값은 장부에 달았습니다.' },
   b('house2', 'house', 2, { m: 3, g: 10 }, '한 집에 여섯이 자니 코골이가 합창입니다.', '오늘 밤은 조용히 자겠습니다.'),
-  { id: 'exp1', t: '첫 탐험 다녀오기', n: 1, v: S('explore'), go: 't:explore', on: EXPLORE, r: { m: 3, g: 10, fame: 2 }, say: '숲 너머가 저도 사십 년째 궁금합니다.', ok: '무사하시군요. 장화 값은 장부에 달았습니다.' },
   { id: 'rec1', t: '첫 가신 맞이하기', n: 1, v: S('ret'), go: 't:people', on: PEOPLE, r: { m: 3, g: 10, trip: 1 }, say: '저 혼자서는 이제 계단이 벅찹니다.', ok: '드디어 험담을 나눌 동료가 생겼습니다.' },
   { id: 'seat1', t: '가신을 자리에 앉히기', n: 1, v: () => Math.max(st().seat, seatN()), go: 't:people', on: PEOPLE, r: { m: 3, g: 10, fame: 2 }, say: '서 있는 가신은 밥만 축냅니다.', ok: '의자가 모자라 제 것을 내주었습니다.' },
   b('farm3', 'farm', 3, { m: 4, g: 12 }, '빵이 있어야 충성도 부풉니다.', '밀밭이 제 걱정보다 넓어졌습니다.'),
@@ -324,7 +325,7 @@ function openBox(ds, el) {
   if (window.Juice && el) Juice.burst(el, '✨', 12);
   sfx('open');
   log('🎁', `오늘의 궤짝을 열었다. ${t}`, 'gain');
-  const ad = has('adBtn') ? adBtn('daily_double') : '';
+  const ad = typeof adSlot === 'function' ? adSlot('daily_double') : '';
   openModal(`<div class="qboxm">${CHEST(true)}</div><h2>오늘의 궤짝</h2><p class="center qbig">${t}</p><p class="center muted">“먼지까지 제가 닦아 두었습니다.”<br>집사 한스</p><div class="choices">${ad}<button class="btn primary" data-act="no">챙긴다</button></div>`, 'qchestm');
 }
 function stamp(ds, el) {
@@ -420,7 +421,7 @@ function claimAch(ds, el) {
 // =====================================================
 const TAPK = { farm: 'food', lumber: 'wood', quarry: 'stone', mine: 'iron', house: 'gold' };
 const TAP_AT = { farm: [8.9, 14.4, 14], lumber: [2.4, 10.9, 52], quarry: [2.7, 1.1, 58], mine: [11.9, 1.2, 58], house: [13.9, 6.4, 52] }; // 격자 x, y, 높이
-const TAP_SEC = 25, STAG_FREE = 5, STAG_CALL = 9; // 방울 하나 = 25초치, 황금 사슴 = 몇 분치
+const TAP_SEC = 14, STAG_FREE = 5, STAG_CALL = 9; // 방울 하나 = 14초치, 황금 사슴 = 몇 분치
 const COMBO_MS = 2000, STAY_MS = 13500;
 const T = { layer: null, id: 0, bub: {}, next: {}, vis: null, nextVis: 0, last: null, combo: 0, at: 0, scale: 1, x0: 0, x1: 960, top: 0 };
 
@@ -714,7 +715,7 @@ if (typeof registerAd === 'function') {
     can: () => !!G && !!G.quests && !!G.quests.daily.box && !G.quests.daily.dbl,
     reward() {
       const d = G.quests.daily;
-      if (!d.box || d.dbl) return;
+      if (!d.box || d.dbl) return false;
       d.dbl = 1;
       const t = give(DAILY_BOX);
       sfx('open');

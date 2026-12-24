@@ -115,8 +115,11 @@ function gain(res, opt) {
 function addMood(n) { G.mood = clamp(G.mood + n, 0, 100); markDirty(); }
 const moodBase = () => clamp(MOOD_BASE + perkSum('mood') + lvl('chapel'), 20, 90);
 function buildCost(k, l) {
-  const b = BUILDINGS[k].base, m = Math.pow(COST_GROWTH, l) * Math.max(0.5, 2 - bonus('cost')), c = {};
-  for (const r of RES_KEYS) if (b[r]) c[r] = Math.round(b[r] * m);
+  const b = BUILDINGS[k].base, cut = Math.max(0.5, 2 - bonus('cost')), m = Math.pow(COST_GROWTH, l), c = {};
+  // 가장 많이 드는 자재가 같은 단계 창고 한도를 넘지 않게 전체를 눌러 줍니다
+  const over = Math.max(...GOODS.map(g => b[g] || 0)) * m / (COST_TOP * 250 * Math.pow(1.5, Math.max(1, l))), fit = m / Math.hypot(1, over) * cut;
+  for (const r of GOODS) if (b[r]) c[r] = Math.round(b[r] * fit);
+  if (b.gold || l >= GOLD_FROM) c.gold = Math.round(((b.gold || 0) + (l >= GOLD_FROM ? GOLD_COST * Math.pow(GOLD_GROWTH, l - GOLD_FROM) : 0)) * cut);
   return c;
 }
 const buildTime = (k, l) => Math.min(MAX_BUILD_SECONDS, Math.max(3, Math.round(BUILDINGS[k].time * Math.pow(TIME_GROWTH, l) / bonus('build'))));
@@ -184,7 +187,7 @@ function removeOnePerson() {
 // ---------- 상단 ----------
 const AUTO_TRADE_LVL = 5;   // 이 단계부터 상단이 알아서 다시 떠날 수 있습니다
 const caravanSlots = () => (lvl('market') > 0 ? 1 + Math.floor(lvl('market') / 4) + perkSum('wagon') : 0);
-const caravanCap = () => Math.round(90 * Math.max(1, lvl('market')) * Math.pow(1.18, Math.max(0, lvl('market') - 1)) / 10) * 10;
+const caravanCap = () => Math.round(35 * Math.max(1, lvl('market')) * Math.pow(1.06, Math.max(0, lvl('market') - 1)) / 10) * 10;
 const townDef = id => TOWNS.find(t => t.id === id);
 const townState = id => G.towns.find(t => t.id === id);
 function price(id, good) {
@@ -212,6 +215,20 @@ function sendCaravan(id, good, amt, auto) {
   G.caravans.push({ id: G.nid++, town: id, good, amt, depart: G.gt, arrive: G.gt + t, back: G.gt + t * 2, sold: false, gold: 0, lost: false, auto: !!auto });
   G.stats.caravans++;
   emit('caravan-sent', { town: id });
+  markDirty();
+  return true;
+}
+
+// 금화로 자재를 사들입니다. 비싸지만 바로 옵니다
+const BUY_LVL = 3, BUY_MULT = 4;
+const buyAmt = good => Math.max(0, Math.min(Math.round(storageCap() * 0.25), Math.floor(storageCap() - G.res[good])));
+const buyCost = (good, n) => Math.ceil(n * BASE_PRICE[good] * BUY_MULT);
+function buyGoods(good) {
+  const n = buyAmt(good), c = buyCost(good, n);
+  if (lvl('market') < BUY_LVL) return `시장 ${BUY_LVL}단계부터 사들일 수 있습니다`;
+  if (n < 1) return '창고에 더 들일 자리가 없습니다';
+  if (G.res.gold < c) return '금화가 모자랍니다';
+  G.res.gold -= c; G.res[good] += n;
   markDirty();
   return true;
 }
@@ -323,8 +340,9 @@ function advance(dt) {
   }
   G.res.gold += r.gold * dt / 60;
   // 굶주림과 인구 증가
+  // 자리를 비운 동안에는 굶어도 떠나지 않고 기다립니다
   if (G.res.food <= 0 && r.food < 0) {
-    G.starveAcc += dt; G.growAcc = 0;
+    if (!(SIM && SIM.long)) G.starveAcc += dt; G.growAcc = 0;
     if (G.starveAcc >= STARVE_SECONDS && G.pop > 1) { G.starveAcc = 0; removeOnePerson(); emit('pop', { pop: G.pop }); addMood(-4); log('🥀', '식량이 떨어져 영지민 한 명이 영지를 떠났다.', 'loss'); }
   } else {
     G.starveAcc = 0;
@@ -347,7 +365,7 @@ function advance(dt) {
       c.sold = true;
       const d = townDef(c.town), s = townState(c.town);
       c.gold = Math.round(c.amt * price(c.town, c.good));
-      s.sat[c.good] = Math.min(0.5, s.sat[c.good] + 0.22 * c.amt / caravanCap());
+      s.sat[c.good] = Math.min(0.75, s.sat[c.good] + 0.3 * c.amt / caravanCap());
       if (chance(d.risk)) { c.lost = true; c.gold = Math.round(c.gold * 0.4); log('🗡️', `${j(d.name, '으로')} 가던 상단이 도적을 만나 짐을 버리고 달아났다. 절반 넘게 잃었다.`, 'loss'); }
     }
   }
@@ -420,6 +438,10 @@ function loadGame() {
     const g = JSON.parse(s);
     if (!g || g.v !== SAVE_VERSION) return false;
     G = g; migrate(); initMods(); return true;
-  } catch (e) { return false; }
+  } catch (e) {   // 읽지 못한 저장은 버리지 않고 옆에 남겨 둡니다
+    G = null;
+    try { const s = localStorage.getItem(SAVE_KEY); if (s) localStorage.setItem(SAVE_KEY + '-broken', s); } catch (e2) { /* 저장 불가 환경 */ }
+    return false;
+  }
 }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 무시 */ } }
