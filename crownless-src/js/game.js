@@ -179,11 +179,18 @@ function genDeco(pts, lakes) {
 }
 
 // ---------- 새 게임 ----------
+const DIFFS = {
+  easy:   { name: '순한 맛', desc: '이웃이 늦게 움직이고 우리 생산 +20%', grace: 130, prod: 0.2, atk: 0.08, foe: -0.12, hold: 80 },
+  normal: { name: '보통', desc: '알맞은 긴장감', grace: 90, prod: 0.08, atk: 0, foe: 0, hold: 60 },
+  hard:   { name: '매운맛', desc: '이웃이 강하고 빠르다. 명성 +50%', grace: 50, prod: 0, atk: 0, foe: 0.18, hold: 45 },
+};
+const diff = () => DIFFS[G.diff] || DIFFS.normal;
 function newGame(setup) {
   G = {
     version: SAVE_VERSION, time: 0, day: 0, speed: 1,
     tribes: [], villages: [], armies: [], alliances: [], rel: {}, wars: {}, log: [],
-    nid: 1, events: [], over: null, playerId: 0, nextFlavor: rint(25, 45), cooldowns: {},
+    nid: 1, events: [], over: null, playerId: 0, nextFlavor: rint(14, 20), cooldowns: {},
+    diff: setup.diff || 'normal', house: setup.mascot,
     stats: { won: 0, lost: 0, conquered: 0 }, roads: [], deco: [], lakes: [],
   };
   const pts = genPoints(NUM_VILLAGES);
@@ -220,13 +227,15 @@ function newGame(setup) {
   log('📜', `왕관이 사라진 지 백 년, 일곱 가문이 이 땅을 나누어 다스리고 있었다. ${j(tribeLabel(p), '은')} 영주 ${j(leaderTitle(p), '이')} 이끌었다.`, 'story', 1, [0]);
   for (const t of G.tribes) if (!t.isPlayer)
     log(t.emoji, `${t.name}의 영주는 ${leaderTitle(t)}, ${t.leader.age}세였다.`, 'story', 1, []);
+  applyDefaults(G);
+  emit('newGame', { setup });
   queueEvent('intro', {});
   markDirty();
 }
 
 // ---------- 경제 ----------
 const prodRate = l => (l > 0 ? 3 + 5 * l : 0);
-const villageCap = v => 15 + 15 * v.b.barracks;
+const villageCap = v => Math.round((15 + 15 * v.b.barracks) * (v.owner >= 0 ? mult('cap', v.owner, { v }) : 1));
 const sumUnits = u => (u.spear || 0) + (u.archer || 0) + (u.cav || 0);
 function addUnits(a, b) { for (const k of UNIT_KEYS) a[k] = (a[k] || 0) + (b[k] || 0); }
 function tribeProd(t) {
@@ -235,12 +244,18 @@ function tribeProd(t) {
     p.wood += prodRate(v.b.lumber); p.stone += prodRate(v.b.quarry); p.food += prodRate(v.b.farm);
   }
   const m = 1 + 0.08 * pers(t).eco;
-  for (const r of RES) p[r] *= m;
+  const all = mod('prod', t.id) + (t.isPlayer ? diff().prod : diff().foe);
+  for (const r of RES) p[r] *= Math.max(0.2, m + all + mod('prod.' + r, t.id));
   return p;
 }
-function buildCost(k, lvl) {
-  const b = BUILDINGS[k].base, m = Math.pow(1.6, lvl);
+function buildCost(k, lvl, tid = -1) {
+  const b = BUILDINGS[k].base, m = Math.pow(1.6, lvl) * (tid >= 0 ? mult('build.cost', tid, { k }) : 1);
   return { wood: Math.round(b.wood * m), stone: Math.round(b.stone * m), food: Math.round(b.food * m) };
+}
+function unitCost(k, tid) {
+  const c = UNITS[k].cost, m = mult('train.cost', tid, { k }), o = {};
+  for (const r of RES) o[r] = Math.round(c[r] * m);
+  return o;
 }
 const canAfford = (res, cost, n = 1) => RES.every(r => res[r] >= (cost[r] || 0) * n);
 function pay(res, cost, n = 1) { for (const r of RES) res[r] -= (cost[r] || 0) * n; }
@@ -248,15 +263,16 @@ function upgradeBuilding(tid, vid, k) {
   const t = T(tid), v = G.villages[vid];
   if (v.owner !== tid) return '우리 영지가 아닙니다.';
   if (v.b[k] >= MAX_LEVEL) return '이미 최고 단계입니다.';
-  const c = buildCost(k, v.b[k]);
+  const c = buildCost(k, v.b[k], tid);
   if (!canAfford(t.res, c)) return '자원이 부족합니다.';
   pay(t.res, c); v.b[k]++; markDirty();
+  if (t.isPlayer) emit('built', { v, k, lvl: v.b[k] });
   return true;
 }
 function maxTrainable(t, v, k) {
   if (v.b.barracks < UNITS[k].req) return 0;
   let n = villageCap(v) - sumUnits(v.units);
-  const c = UNITS[k].cost;
+  const c = unitCost(k, t.id);
   for (const r of RES) if (c[r]) n = Math.min(n, Math.floor(t.res[r] / c[r]));
   return Math.max(0, n);
 }
@@ -264,7 +280,8 @@ function trainUnits(tid, vid, k, n) {
   const t = T(tid), v = G.villages[vid];
   n = Math.min(n, maxTrainable(t, v, k));
   if (n <= 0) return 0;
-  pay(t.res, UNITS[k].cost, n); v.units[k] += n; markDirty();
+  pay(t.res, unitCost(k, tid), n); v.units[k] += n; markDirty();
+  if (t.isPlayer) emit('trained', { v, k, n });
   return n;
 }
 
@@ -286,8 +303,14 @@ function armyPower(units, vs, stat) {
   return p;
 }
 const defensePower = (units, vsUnits, wall) => armyPower(units, vsUnits, 'def') * (1 + 0.12 * wall) + 6 + 8 * wall;
-function battle(att, def, wall) {
-  const A = armyPower(att, def, 'atk'), D = defensePower(def, att, wall);
+// 전투 전부터 정해진 힘. attId, defId는 가문 번호(-1은 주인 없는 땅), a는 군대, v는 영지
+function baseMul(attId, defId, v, a) {
+  const f = (id, k) => (id < 0 ? 1 : mult(k, id, { v, a, foe: id === attId ? defId : attId }) + (T(id).isPlayer ? diff().atk : diff().foe * 0.6));
+  return { att: f(attId, 'atk'), def: f(defId, 'def') };
+}
+// mul: { att, def } 곱해지는 힘 (가신, 칙령, 전술)
+function battle(att, def, wall, mul) {
+  const A = armyPower(att, def, 'atk') * (mul ? mul.att : 1), D = defensePower(def, att, wall) * (mul ? mul.def : 1);
   const r = { A, D, attWin: A > D, attSurv: {}, defSurv: {}, attLost: {}, defLost: {} };
   if (r.attWin) {
     const loss = Math.pow(D / A, 1.5);
@@ -309,22 +332,23 @@ const resStr = r => RES.filter(k => r[k] >= 1).map(k => RES_INFO[k].icon + Math.
 
 // ---------- 군대 이동 ----------
 function armySpeed(u) { let s = Infinity; for (const k of UNIT_KEYS) if (u[k] > 0) s = Math.min(s, UNITS[k].speed); return s === Infinity ? 1 : s; }
-const travelDays = (a, b, u) => Math.max(1.5, dist(a, b) / (45 * armySpeed(u)));
+const travelDays = (a, b, u, tid = -1) => Math.max(1.2, dist(a, b) / (45 * armySpeed(u) * (tid >= 0 ? mult('speed', tid) : 1)));
 function makeArmy(owner, fromId, toId, units, type, loot) {
   const from = G.villages[fromId], to = G.villages[toId];
   const a = { id: G.nid++, owner, from: fromId, to: toId, origin: fromId, units, type, loot: loot || null,
-    depart: G.time, arrive: G.time + travelDays(from, to, units) };
+    depart: G.time, arrive: G.time + travelDays(from, to, units, owner) };
   G.armies.push(a);
   return a;
 }
-function sendArmy(ownerId, fromId, toId, units, type) {
+function sendArmy(ownerId, fromId, toId, units, type, extra) {
   const from = G.villages[fromId], to = G.villages[toId];
   if (from.owner !== ownerId || fromId === toId) return null;
   const u = {}; let total = 0;
   for (const k of UNIT_KEYS) { u[k] = clamp(Math.floor(units[k] || 0), 0, from.units[k]); total += u[k]; }
   if (!total) return null;
   for (const k of UNIT_KEYS) from.units[k] -= u[k];
-  const a = makeArmy(ownerId, fromId, toId, u, type);
+  const a = Object.assign(makeArmy(ownerId, fromId, toId, u, type), extra || {});
+  emit('armySent', { a });
   if (to.owner === G.playerId && ownerId !== G.playerId && type !== 'move') {
     log('🚨', `${tribeLabel(T(ownerId))}의 군대가 ${j(to.name, '을')} 향해 진군하였다. (약 ${Math.ceil(a.arrive - G.time)}일 후 도착, 병력 ${sumUnits(u)})`, 'war', 2, [G.playerId]);
   }
@@ -340,7 +364,9 @@ function sendHome(a, units, loot, fromV) {
   const origin = G.villages[a.origin];
   const home = origin.owner === a.owner ? origin : nearestOwnVillage(a.owner, fromV);
   if (!home || sumUnits(units) === 0) return;
-  makeArmy(a.owner, fromV.id, home.id, units, 'return', loot).origin = home.id;
+  const b = makeArmy(a.owner, fromV.id, home.id, units, 'return', loot);
+  b.origin = home.id;
+  if (a.officer != null) b.officer = a.officer;
 }
 function processArrivals() {
   if (!G.armies.length) return;
@@ -357,35 +383,51 @@ function resolveArmy(a) {
     if (v.owner === a.owner) {
       addUnits(v.units, a.units);
       if (a.loot) for (const r of RES) t.res[r] += a.loot[r] || 0;
+      emit('armyHome', { a, v });
     } else {
       const home = nearestOwnVillage(a.owner, v);
-      if (home) makeArmy(a.owner, v.id, home.id, a.units, 'return', a.loot);
+      if (home) { const b = makeArmy(a.owner, v.id, home.id, a.units, 'return', a.loot); if (a.officer != null) b.officer = a.officer; }
     }
     return;
   }
-  if (v.owner === a.owner) { addUnits(v.units, a.units); return; }
+  if (v.owner === a.owner) { addUnits(v.units, a.units); emit('armyHome', { a, v }); return; }
   if (v.owner >= 0 && (!atWar(a.owner, v.owner) || sameAlliance(a.owner, v.owner))) {
     if (t.isPlayer) log('🕊️', `${v.name}에 이르렀으나 이미 화친이 맺어져 군대가 회군하였다.`, 'war', 1, [t.id]);
     sendHome(a, a.units, null, v);
     return;
   }
+  // 우리 가문이 낀 전투는 전투 장면이 열릴 때까지 기다립니다 (화면이 없으면 바로 계산)
+  if ((t.isPlayer || v.owner === G.playerId) && G.battleHook) { G.battles.push(a); markDirty(); return; }
   doBattle(a, v);
 }
-function doBattle(a, v) {
+// 기다리던 전투를 끝냅니다. tac = { att, def } 는 전투 장면에서 얻은 곱
+function finishBattle(a, tac) {
+  G.battles = G.battles.filter(x => x !== a);
+  return doBattle(a, G.villages[a.to], tac);
+}
+function doBattle(a, v, tac) {
   const att = T(a.owner), defT = v.owner >= 0 ? T(v.owner) : null;
-  const r = battle(a.units, v.units, v.b.wall);
+  const mul = baseMul(a.owner, v.owner, v, a);
+  if (tac) { mul.att *= tac.att || 1; mul.def *= tac.def || 1; }
+  const before = { ...v.units }, prevOwner = v.owner, wallWas = v.b.wall;
+  const r = battle(a.units, v.units, v.b.wall, mul);
   const pid = G.playerId, tribes = [att.id].concat(defT ? [defT.id] : []);
   const attP = att.isPlayer, defP = defT && defT.isPlayer;
   const w = defT ? G.wars[relKey(att.id, defT.id)] : null;
   if (attP) r.attWin ? G.stats.won++ : G.stats.lost++;
   if (defP) r.attWin ? G.stats.lost++ : G.stats.won++;
+  const done = extra => {
+    const res = Object.assign({ a, v, r, attId: att.id, defId: prevOwner, mine: attP || defP, win: attP ? r.attWin : defP ? !r.attWin : false, before, wall: wallWas, conquered: false, loot: null }, extra);
+    if (attP || defP) emit('battle', res);
+    return res;
+  };
 
   if (!r.attWin) {
     v.units = r.defSurv;
     if (w) w.sc[defT.id] = (w.sc[defT.id] || 0) + 1;
     if (attP) log('💥', `${j(v.name, '을')} 공격하였으나 우리 군은 전멸하였다. (적 손실 ${unitsStr(r.defLost)})`, 'battle', 2, tribes);
     else if (defP) log('🛡️', `${v.name}에서 ${tribeLabel(att)}의 공격을 막아내었다. (아군 손실 ${unitsStr(r.defLost)})`, 'battle', 2, tribes);
-    return;
+    return done();
   }
   v.units = { spear: 0, archer: 0, cav: 0 };
   const surv = sumUnits(r.attSurv);
@@ -406,7 +448,8 @@ function doBattle(a, v) {
       if (attP) log('🚩', `주인 없는 땅 ${j(v.name, '을')} 손에 넣었다. (아군 손실 ${unitsStr(r.attLost)})`, 'battle', 2, tribes);
       else log('🚩', `${j(tribeLabel(att), '이')} 주인 없는 땅 ${j(v.name, '을')} 차지하였다.`, 'war', 1, tribes);
     }
-    return;
+    if (v.id === G.throne) throneTaken(att);
+    return done({ conquered: true });
   }
   // 약탈
   let carry = 0; for (const k of UNIT_KEYS) carry += (r.attSurv[k] || 0) * UNITS[k].carry;
@@ -414,14 +457,16 @@ function doBattle(a, v) {
   const avail = {};
   if (defT) for (const k of RES) avail[k] = Math.max(0, defT.res[k] * 0.25);
   else for (const k of RES) avail[k] = 40 + G.day * 0.4;
+  if (attP) for (const k of RES) avail[k] *= mult('loot', att.id);
   const totAvail = RES.reduce((s, k) => s + avail[k], 0);
   const f = totAvail > 0 ? Math.min(1, carry / totAvail) : 0;
-  for (const k of RES) { loot[k] = Math.floor(avail[k] * f); if (defT) defT.res[k] -= loot[k]; }
+  for (const k of RES) { loot[k] = Math.floor(avail[k] * f); if (defT) defT.res[k] = Math.max(0, defT.res[k] - loot[k]); }
   if (chance(0.5)) v.b.wall = Math.max(0, v.b.wall - 1);
   sendHome(a, r.attSurv, loot, v);
   if (defT) { addRel(att.id, defT.id, -8); if (w) w.sc[att.id] = (w.sc[att.id] || 0) + 1; }
   if (attP) log('💰', `${j(v.name, '을')} 약탈하였다. 전리품 ${resStr(loot)} (아군 손실 ${unitsStr(r.attLost)})`, 'battle', 2, tribes);
   else if (defP) log('😣', `${j(tribeLabel(att), '이')} ${j(v.name, '을')} 약탈하였다. 빼앗긴 물자 ${resStr(loot)}`, 'battle', 2, tribes);
+  return done({ loot });
 }
 function checkElimination(t) {
   if (!t.alive || tribeVillages(t.id).length > 0) return;
@@ -529,6 +574,7 @@ function createAlliance(a, b) {
   T(a).allianceId = al.id; T(b).allianceId = al.id;
   makePeace(a, b, true);
   addRel(a, b, 10);
+  if (a === G.playerId || b === G.playerId) emit('allied', { al });
   log(al.emblem, `${j(tribeLabel(T(a)), '과')} ${j(tribeLabel(T(b)), '이')} 손을 잡고 「${al.name}」을 선포하였다. 맹주는 ${ida(T(leader).name)}.`, 'alliance', 2, [a, b]);
   markDirty();
   return al;
@@ -540,6 +586,7 @@ function joinAlliance(tid, alId) {
   if (!getAlliance(alId)) return false;
   for (const m of al.members) { makePeace(tid, m, true); addRel(tid, m, 10); }
   al.members.push(tid); T(tid).allianceId = alId;
+  if (al.members.includes(G.playerId)) emit('allied', { al });
   log(al.emblem, `${j(tribeLabel(T(tid)), '이')} 「${al.name}」에 합류하였다.`, 'alliance', 1, al.members);
   markDirty();
   return true;
@@ -583,6 +630,7 @@ function leaderDies(t, cause) {
     const p = pers(t), al = getAlliance(t.allianceId);
     if (al && (p.loyal < 0 || p.diplo < 0) && avgRelMembers(t.id, al) < 25 && chance(0.5)) leaveAlliance(t.id, 'succession');
   }
+  if (t.isPlayer) emit('succession', { old });
   if (t.isPlayer) queueEvent('succession', { old: oldTitle, age: old.age, cause });
   markDirty();
 }
@@ -591,7 +639,7 @@ function leaderDies(t, cause) {
 function queueEvent(type, data) {
   const key = JSON.stringify(data);
   if (G.events.some(e => e.type === type && JSON.stringify(e.data) === key)) return;
-  if (G.events.length > 6 && ['merchant', 'wanderers', 'festival', 'marriage'].includes(type)) return;
+  if (G.events.length > 6 && ['merchant', 'wanderers', 'festival', 'marriage', 'story'].includes(type)) return;
   G.events.push({ type, data, day: G.day });
   markDirty();
 }
@@ -600,10 +648,28 @@ function capital(tid) { return tribeVillages(tid).find(v => v.capital) || tribeV
 // 각 이벤트는 열리는 순간의 상황으로 내용을 만듭니다. null이면 건너뜁니다.
 const traitList = l => l.traits.map(k => `${TRAITS[k].name}(${TRAITS[k].desc})`).join(', ');
 const EVENTS = {
+  story(d) {
+    const s = STORIES.find(x => x.id === d.id);
+    if (!s || (s.when && !s.when(d))) return null;
+    return guard('story.' + d.id, () => s.make(d), null);
+  },
+  throneOpen() {
+    const v = G.villages[G.throne];
+    return { icon: '👑', title: '왕도의 문이 열리다',
+      text: `백 년 동안 닫혀 있던 옛 왕도 ${v.name}의 성문이 열렸습니다. 지도 한가운데 왕관이 떠 있는 곳입니다.\n\n그곳을 차지하고 영지 ${CROWN_NEED}곳 이상을 ${CROWN_DAYS}일 동안 지키면 왕관을 씁니다. 다른 가문도 같은 꿈을 꿉니다.`,
+      choices: [{ label: '왕관을 향해', fn() {} }] };
+  },
+  throneFoe(d) {
+    const t = T(d.from);
+    if (!t.alive || G.villages[G.throne].owner !== d.from) return null;
+    return { portrait: t, title: '왕관에 손을 뻗은 자',
+      text: `${j(tribeLabel(t), '이')} 옛 왕도를 차지했습니다. 영지 ${CROWN_NEED}곳을 거느린 채 ${diff().hold}일을 버티면 그들이 왕이 되고, 우리의 연대기는 거기서 끝납니다.\n\n왕도를 빼앗거나, 그들의 영지를 줄이십시오.`,
+      choices: [{ label: '두고 볼 수 없다', fn() {} }] };
+  },
   intro() {
     const p = player();
     return { portrait: p, title: `${p.name}의 연대기`,
-      text: `영주 ${leaderTitle(p)}, 왕관이 사라진 땅에 오신 것을 환영합니다.\n\n· 건물을 올려 목재, 석재, 식량을 모으고 병사를 훈련하십시오.\n· 점선 테두리의 영지는 주인 없는 땅입니다. 병력을 보내 차지할 수 있습니다.\n· 다른 가문의 영주들은 저마다 성정이 있어 스스로 동맹을 맺고, 배신하고, 전쟁을 일으킵니다. 관계가 깊어지면 동맹에 초대받기도 합니다.\n· 영주는 나이를 먹고 언젠가 세상을 떠납니다. 후계자의 성정은 선대와 다를 수 있습니다.\n\n승리 조건: 지도의 영지 60%를 차지하거나, 2년 차 이후 당신이 맹주인 동맹 아래 살아남은 모든 가문이 모이면 승리합니다.`,
+      text: `영주 ${leaderTitle(p)}, 왕관이 사라진 땅에 오신 것을 환영합니다.\n\n· 건물을 올려 목재, 석재, 식량을 모으고 병사를 훈련하십시오.\n· 점선 테두리의 영지는 주인 없는 땅입니다. 병력을 보내 차지할 수 있습니다.\n· 다른 가문의 영주들은 저마다 성정이 있어 스스로 동맹을 맺고, 배신하고, 전쟁을 일으킵니다. 관계가 깊어지면 동맹에 초대받기도 합니다.\n· 영주는 나이를 먹고 언젠가 세상을 떠납니다. 후계자의 성정은 선대와 다를 수 있습니다.\n\n왕이 되는 길은 셋입니다.\n· 3년 차에 열리는 옛 왕도를 차지해 30일 지키기\n· 지도의 영지 절반을 차지하기\n· 살아남은 모든 가문을 우리 동맹 아래 모으기`,
       choices: [{ label: '연대기를 시작한다', fn() {} }] };
   },
   allianceInvite(d) {
@@ -746,8 +812,9 @@ function playerGift(tid) {
   if (!cdReady('gift' + tid, 10)) return { ok: false, msg: `얼마 전에 예물을 보냈습니다. ${cdLeft('gift' + tid, 10)}일 뒤에 다시 보낼 수 있습니다.` };
   if (!canAfford(p.res, GIFT_COST)) return { ok: false, msg: '자원이 부족합니다.' };
   pay(p.res, GIFT_COST); t.res.wood += 60; t.res.food += 60;
-  const bonus = 12 + (pers(t).raid > 0 ? 6 : 0);
+  const bonus = Math.round((12 + (pers(t).raid > 0 ? 6 : 0)) * mult('rel', p.id));
   addRel(p.id, tid, bonus); setCd('gift' + tid);
+  emit('gift', { tid });
   log('🎁', `${t.name}에 예물을 보냈다. (관계 +${bonus})`, 'diplo', 1, [p.id, tid]);
   return { ok: true, msg: `${t.name}에 예물을 보냈습니다.` };
 }
@@ -834,7 +901,7 @@ function aiBuild(t, v, threatened) {
     ['wall', threatened ? 2 : 0.4],
   ].filter(o => v.b[o[0]] < MAX_LEVEL);
   if (!opts.length) return;
-  const k = weightedPick(opts), c = buildCost(k, v.b[k]);
+  const k = weightedPick(opts), c = buildCost(k, v.b[k], t.id);
   if (canAfford(t.res, c)) { pay(t.res, c); v.b[k]++; }
 }
 function aiTrain(t, v, p, wars) {
@@ -863,7 +930,7 @@ function aiAttack(t, p, wars) {
   const keep = clamp((threatened ? 0.35 : 0.15) - 0.05 * p.aggr, 0.05, 0.5);
   let best = null;
   for (const tv of G.villages) {
-    if (tv.owner === t.id) continue;
+    if (tv.owner === t.id || (tv.id === G.throne && G.day < G.throneDay)) continue;
     let kind;
     if (tv.owner === -1) kind = 'barb';
     else if (atWar(t.id, tv.owner)) kind = 'enemy';
@@ -877,7 +944,7 @@ function aiAttack(t, p, wars) {
       if (sumUnits(send) < 4) continue;
       const ratio = armyPower(send, tv.units, 'atk') / defensePower(tv.units, send, tv.b.wall);
       if (ratio < 1.3 - 0.08 * p.aggr) continue;
-      const score = Math.min(ratio, 3) * 10 - d / 40 + (kind === 'enemy' ? 10 + 3 * p.aggr : 5 + 3 * p.expand) + (tv.capital ? 3 : 0);
+      const score = Math.min(ratio, 3) * 10 - d / 40 + (kind === 'enemy' ? 10 + 3 * p.aggr : 5 + 3 * p.expand) + (tv.capital ? 3 : 0) + (tv.id === G.throne ? 14 : 0);
       if (!best || score > best.score) best = { score, sv, tv, send, ratio, kind };
     }
   }
@@ -940,10 +1007,11 @@ function aiDiplomacy(t) {
     let best = null;
     for (const o of G.tribes) {
       if (!o.alive || o.id === me || atWar(me, o.id) || sameAlliance(me, o.id)) continue;
+      if (o.isPlayer && G.day < diff().grace) continue;
       if (minVillageDist(me, o.id) > 380) continue;
       const ratio = myB / Math.max(1, blocStrength(o.id));
       if (ratio < 0.9) continue;
-      const s = -getRel(me, o.id) + 12 * p.aggr + 8 * p.expand + 5 * p.raid + (barbNear ? 0 : 25) + (ratio - 1) * 35;
+      const s = (G.villages[G.throne].owner === o.id && G.day >= G.throneDay ? 45 : 0) - getRel(me, o.id) + 12 * p.aggr + 8 * p.expand + 5 * p.raid + (barbNear ? 0 : 25) + (ratio - 1) * 35;
       if (!best || s > best.s) best = { o, s };
     }
     if (best && best.s > 50 && chance(0.4)) {
@@ -965,7 +1033,7 @@ function aiDiplomacy(t) {
   if (pl.alive && !atWar(me, pl.id) && !sameAlliance(me, pl.id)) {
     if (getRel(me, pl.id) > 30 && cdReady('marry' + me, 120) && chance(0.04)) queueEvent('marriage', { from: me });
     if ((p.raid > 0 || p.aggr > 1) && G.day > 60 && isNeighbor(me, pl.id) &&
-      tribeStrength(me) > tribeStrength(pl.id) * 1.8 && chance(0.1)) queueEvent('tribute', { from: me });
+      G.day > diff().grace && tribeStrength(me) > tribeStrength(pl.id) * 1.8 && chance(0.1)) queueEvent('tribute', { from: me });
   }
 }
 function dominantTribe() {
@@ -1008,6 +1076,13 @@ function worldEvents() {
 function flavorEvent() {
   const p = player();
   if (!p.alive) return;
+  const pool = STORIES.filter(s => !(G.storySeen || {})[s.id] && (!s.when || guard('when.' + s.id, () => s.when({}), false)));
+  if (pool.length && chance(0.85)) {
+    const s = weightedPick(pool.map(x => [x, x.weight || 1]));
+    G.storySeen[s.id] = G.day;
+    queueEvent('story', { id: s.id });
+    return;
+  }
   const type = weightedPick([['merchant', 3], ['wanderers', 2], ['harvest', 2], ['storm', 1.5], ['festival', 2]]);
   if (type === 'merchant') {
     const offers = shuffle([['wood', 'stone'], ['stone', 'food'], ['food', 'wood'], ['wood', 'food'], ['stone', 'wood'], ['food', 'stone']])
@@ -1025,12 +1100,60 @@ function dailyTick() {
   for (const t of G.tribes) if (t.alive && !t.isPlayer && (G.day + t.id) % 3 === 0) aiAct(t);
   if (G.day % MONTH_DAYS === 0) monthlyTick();
   if (G.day % YEAR_DAYS === 0) yearlyTick();
+  throneTick();
+  emit('day', { day: G.day });
   checkVictory();
   if (G.day % 5 === 0) saveGame();
   markDirty();
 }
+
+// ---------- 옛 왕도와 왕관 ----------
+const CROWN_NEED = 7, CROWN_DAYS = 30;
+registerDefaults(g => {
+  g.battles = g.battles || [];
+  g.storySeen = g.storySeen || {};
+  g.diff = g.diff || 'normal';
+  if (g.throne == null) {   // 가운데에 가장 가까운 곳. 새 게임이면 아무의 수도도 아닌 곳
+    const c = { x: MAP_W / 2, y: MAP_H / 2 };
+    const list = g.villages.filter(v => !v.capital).sort((a, b) => dist(a, c) - dist(b, c));
+    const v = list[0] || g.villages[0];
+    g.throne = v.id;
+    g.throneDay = Math.max(YEAR_DAYS * 2, g.day + 30);
+    g.throneSince = g.day;
+    if (v.owner < 0) {
+      v.name = '옛 왕도';
+      v.b = { lumber: 3, quarry: 3, farm: 3, barracks: 3, wall: 4 };
+      v.units = { spear: 24, archer: 14, cav: 6 };
+    }
+  }
+});
+const throneOpen = () => G.day >= G.throneDay;
+function throneTaken(t) {
+  G.throneSince = G.day;
+  if (!throneOpen()) return;
+  log('👑', `${j(tribeLabel(t), '이')} 옛 왕도를 차지하였다. 온 땅의 눈이 그 성벽으로 쏠렸다.`, 'war', 3, [t.id]);
+  if (!t.isPlayer) queueEvent('throneFoe', { from: t.id });
+}
+// 왕도 주인의 대관식까지 남은 날. 조건이 안 되면 null
+function crownLeft() {
+  const o = G.villages[G.throne].owner;
+  if (!throneOpen() || o < 0 || tribeVillages(o).length < CROWN_NEED) return null;
+  return Math.max(0, (T(o).isPlayer ? CROWN_DAYS : diff().hold) - (G.day - G.throneSince));
+}
+function throneTick() {
+  const v = G.villages[G.throne];
+  if (G.day === G.throneDay) {
+    G.throneSince = G.day;
+    log('👑', '옛 왕도의 성문이 백 년 만에 열렸다.', 'story', 3, [G.playerId]);
+    queueEvent(v.owner > 0 ? 'throneFoe' : 'throneOpen', v.owner > 0 ? { from: v.owner } : {});
+  }
+  if (!throneOpen() || v.owner < 0) return;
+  if (tribeVillages(v.owner).length < CROWN_NEED) { G.throneSince = G.day; return; }   // 영지가 모자라면 처음부터 다시 셉니다
+  const left = crownLeft();
+  if (left === 15) log('⏳', `${T(v.owner).isPlayer ? '우리' : T(v.owner).name}의 대관식까지 보름이 남았다.`, 'war', 3, [G.playerId]);
+}
 function monthlyTick() {
-  for (const v of G.villages) if (v.owner === -1 && sumUnits(v.units) < 6 + G.day / 25) {
+  for (const v of G.villages) if (v.owner === -1 && v.id !== G.throne && sumUnits(v.units) < 6 + G.day / 25) {
     v.units.spear += rint(0, 2);
     if (G.day > 120 && chance(0.3)) v.units.archer += 1;
   }
@@ -1047,7 +1170,7 @@ function monthlyTick() {
     leaderDies(t, t.leader.age >= 55 ? pick(DEATH_OLD) : pick(DEATH_YOUNG));
   for (const t of shuffle(G.tribes)) if (t.alive && !t.isPlayer) aiDiplomacy(t);
   worldEvents();
-  if (G.day >= G.nextFlavor) { flavorEvent(); G.nextFlavor = G.day + rint(40, 75); }
+  if (G.day >= G.nextFlavor) { flavorEvent(); G.nextFlavor = G.day + rint(18, 30); }
 }
 function yearlyTick() {
   for (const t of G.tribes) if (t.alive) t.leader.age++;
@@ -1058,19 +1181,24 @@ function yearlyTick() {
 function checkVictory() {
   if (G.over) return;
   const p = player();
-  if (!p.alive) { G.over = { win: false, day: G.day }; clearSave(); return; }
+  const end = o => { G.over = Object.assign({ day: G.day }, o); emit('over', G.over); clearSave(); };
+  if (!p.alive) { end({ win: false, kind: 'fall' }); return; }
+  const king = G.villages[G.throne].owner;
+  if (crownLeft() === 0) {
+    if (king === p.id) { log('🏆', `${j(leaderTitle(p), '이')} 옛 왕도에서 왕관을 썼다. 왕관 없는 시대가 끝났다.`, 'story', 3, [p.id]); end({ win: true, kind: 'crown' }); }
+    else { log('👑', `${tribeLabel(T(king))}의 영주 ${j(leaderTitle(T(king)), '이')} 왕관을 썼다.`, 'story', 3, [p.id]); end({ win: false, kind: 'other', by: king }); }
+    return;
+  }
   const mine = tribeVillages(p.id).length;
-  if (mine >= Math.ceil(G.villages.length * 0.6)) {
-    G.over = { win: true, kind: 'conquest', day: G.day };
-    log('🏆', `${j(tribeLabel(p), '이')} 이 땅의 대부분을 손에 넣었다. 새로운 왕조의 시작이었다.`, 'story', 3, [p.id]);
-    clearSave(); return;
+  if (mine >= Math.ceil(G.villages.length * 0.5)) {
+    log('🏆', `${j(tribeLabel(p), '이')} 이 땅의 절반을 손에 넣었다. 새로운 왕조의 시작이었다.`, 'story', 3, [p.id]);
+    end({ win: true, kind: 'conquest' }); return;
   }
   const al = allianceOf(p.id);
   const others = G.tribes.filter(t => t.alive && !t.isPlayer);
   if (al && al.leader === p.id && G.day > YEAR_DAYS * 2 && others.length && others.every(t => t.allianceId === al.id)) {
-    G.over = { win: true, kind: 'alliance', day: G.day };
     log('🏆', `살아남은 모든 가문이 「${al.name}」의 깃발 아래 하나가 되었다. 긴 평화가 찾아왔다.`, 'story', 3, [p.id]);
-    clearSave();
+    end({ win: true, kind: 'alliance' });
   }
 }
 
@@ -1082,7 +1210,7 @@ function loadGame() {
     if (!s) return false;
     const g = JSON.parse(s);
     if (!g || g.version !== SAVE_VERSION) return false;
-    G = g; markDirty(); return true;
+    G = g; applyDefaults(G); emit('loaded', {}); markDirty(); return true;
   } catch (e) { return false; }
 }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
