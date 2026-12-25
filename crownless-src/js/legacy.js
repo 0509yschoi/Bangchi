@@ -71,12 +71,17 @@ const Goals = (() => {
     { id: 'officer', opt: true, icon: '🎖️', text: '가신과 함께 승리하기', k: 5, need: 1, when: hasOfficers, have: () => cnt('officerWin'), hint: landHint, tip: '출정할 때 가신을 앞세워 이기십시오.' },
     { id: 'wall', opt: true, icon: '🏰', text: '성벽 2단계 쌓기', k: 5, need: 2, have: () => maxLvl('wall'), hint: atCap, tip: '수도에 성벽을 쌓아 다가올 전쟁에 대비하십시오.' },
     { id: 'land5', icon: '🚩', text: '영지 5곳 거느리기', k: 6, need: 5, have: () => mine().length, hint: landHint, tip: '빈 땅이 없다면 약한 이웃을 노려 보십시오.' },
+    { id: 'rival', opt: true, icon: '⚔️', text: '이웃 가문의 영지 빼앗기', k: 7, need: 1, have: () => cnt('rival'), hint: rivalHint, tip: '흰 칼 표시는 선전포고하면 이길 수 있는 이웃의 영지입니다.' },
     { id: 'army', icon: '⚔️', text: '병력 80명 모으기', k: 6, need: 80, have: troops, hint: () => atBest('barracks'), tip: '병영을 올리고 병력을 모으십시오. 행군 중인 병력도 셉니다.' },
     { id: 'land7', icon: '🚩', text: '영지 7곳 거느리기', k: 6, need: 7, have: () => mine().length, hint: landHint, tip: '왕관을 쓰려면 영지 7곳이 필요합니다.' },
     { id: 'throne', icon: '👑', text: '옛 왕도 차지하기', k: 7, need: 1, have: () => (G.villages[G.throne].owner === me() ? 1 : 0), wait: () => Math.max(0, G.throneDay - G.day), hint: () => ({ act: 'target', vid: G.throne }), tip: '지도 가운데 옛 왕도에 대군을 보내십시오.' },
     { id: 'hold', icon: '👑', text: '왕도를 15일 지키기', k: 7, need: 15, have: held, hint: holdHint, tip: '왕도를 쥔 채 영지 7곳을 지켜야 날수가 셈에 듭니다.' },
     { id: 'crown', icon: '👑', text: '30일을 지켜 왕관 쓰기', k: 7, need: CROWN_DAYS, have: held, hint: holdHint, tip: '남은 날을 버티면 왕관은 우리 것입니다.' },
   ];
+  function rivalHint() {
+    const v = G.villages.filter(x => x.owner >= 0 && x.owner !== me() && !sameAlliance(me(), x.owner) && x.id !== G.throne).sort((a, b) => sumUnits(a.units) + a.b.wall * 5 - sumUnits(b.units) - b.b.wall * 5)[0];
+    return v ? { act: 'target', vid: v.id } : null;
+  }
   function held() {
     const left = G.villages[G.throne].owner === me() ? crownLeft() : null;
     return left == null ? 0 : CROWN_DAYS - left;
@@ -135,7 +140,7 @@ const Goals = (() => {
   });
   const active = g => !!g && (!g.when || g.when());
   const cur = () => { const s = st(); while (s.step < MAIN.length && !active(MAIN[s.step])) s.step++; return MAIN[s.step] || null; };
-  const reward = k => { const pr = tribeProd(player()), o = {}; for (const r of RES) o[r] = Math.max(12 * k, Math.round(pr[r] * k / 5) * 5); return o; };
+  const reward = k => { const pr = tribeProd(player()), o = {}; for (const r of RES) o[r] = Math.min(1500, Math.max(12 * k, Math.round(pr[r] * k / 5) * 5)); return o; };
   const sideText = s => SIDE[s.type].text(s);
   const sideIcon = s => (SIDE[s.type].iconOf ? SIDE[s.type].iconOf(s) : SIDE[s.type].icon);
 
@@ -149,7 +154,7 @@ const Goals = (() => {
   });
 
   function finish(text, id, quiet) {
-    if (!quiet) log('📜', `가문의 목표를 이루었다. 「${text}」`, 'story', 1, [me()]);
+    if (!quiet) log('📜', `가문의 목표를 이루었다. 「${text}」`, 'story', 1, []);
     sfx('good');
     emit('goal', { id });
     markDirty();
@@ -215,7 +220,7 @@ const Goals = (() => {
       if (c && b.a.officer != null) bump('officerWin');
       if (!c) bump('defended');
       if (c && b.loot) bump('raid');
-      if (c && b.conquered && b.defId >= 0) { bump('from' + b.defId); if (!T(b.defId).alive) bump('ended'); }
+      if (c && b.conquered && b.defId >= 0) { bump('from' + b.defId); bump('rival'); if (!T(b.defId).alive) bump('ended'); }
     }
     if (!c && b.conquered) st().lastLost = b.v.id;
     check();
@@ -594,7 +599,7 @@ const Legacy = (() => {
       ${ad('fame_double')}${opened}
       <p class="lg-note">모은 명성 <b>${fmtN(data().pts)}</b>${nb ? `, 지금 물려받을 수 있는 유산 <b>${nb}개</b>. 새 연대기를 시작할 때 고르십시오.` : '. 새 연대기를 시작할 때 유산을 고를 수 있습니다.'}</p></section>`;
   }, 30);
-  function redrawOver() { if (typeof showGameOver === 'function' && G && G.over) showGameOver(); markDirty(); }
+  function redrawOver() { if (UI.inGame && typeof showGameOver === 'function' && G && G.over) showGameOver(); markDirty(); }
 
   // ---------- 광고 ----------
   registerAd('fame_double', {
@@ -653,7 +658,7 @@ const Legacy = (() => {
     G.wind = G.day || 1; G.windUntil = G.day + 30;
     G.over = null;
     saveGame();
-    if (typeof closeModal === 'function') closeModal();
+    if (!UI.inGame) enterGame(); else closeModal();
     if (typeof selectVillage === 'function') selectVillage(at.id);
     sfx('horn');
     say('구원군이 왔습니다. 30일 동안 방어력이 30% 오릅니다.', 'mine');

@@ -14,7 +14,7 @@ const Battle = (() => {
   const counterOf = k => KEYS.find(x => TAC[x].beats === k);
   // 속임수: 뻔한 맞수를 잡아먹는 전술이 나옵니다. 보인 전술이 이기는 전술과 같습니다
   const bluffOf = shown => TAC[shown].beats;
-  const GAIN = { win: 0.075, tie: 0.01, lose: -0.045 }, UNIT_GAIN = 0.03, MIN = 0.85, MAX = 1.25;
+  const GAIN = { win: 0.13, tie: 0.01, lose: -0.1 }, UNIT_GAIN = 0.03, MIN = 0.7, MAX = 1.42;
   const GUESS = { win: 0.5, tie: 0.2, lose: 0.3 };   // 남은 합의 승산을 어림할 때
   const NARR = {
     win: { charge: '화살이 날기 전에 적 궁수 사이로 파고들었다', guard: '적의 돌격이 창벽 앞에서 멈추었다', shot: '빽빽한 방진 위로 화살이 쏟아졌다' },
@@ -86,7 +86,7 @@ const Battle = (() => {
   }
   function lopsided(a) {
     const v = G.villages[a.to], p = powers(a), ratio = p.me / Math.max(0.01, p.foe);
-    return !total(v.units) || total(a.units) + total(v.units) < 8 || ratio > (v.owner < 0 ? 2.4 : 3) || ratio < 0.6;   // 전술을 다 이겨도 뒤집지 못하는 싸움
+    return !total(v.units) || total(a.units) + total(v.units) < 8 || ratio * MIN > 1 || ratio * MAX < 1;   // 전술로는 뒤집히지 않는 싸움은 바로 끝냅니다
   }
 
   // ---------- 끝맺음 ----------
@@ -120,7 +120,7 @@ const Battle = (() => {
     S = makeState(a);
     if (quick) {
       S.fin = true; S.res = settle(a);
-      if (S.res.win) { S = null; return 'quick'; }
+      if (S.res.win || (!S.attack && total(S.mine) < 8)) { S = null; return 'quick'; }   // 빈 성이 넘어간 일은 알림으로 충분합니다
       mount(); result(); return 'quick';
     }
     mount(); sound('horn');

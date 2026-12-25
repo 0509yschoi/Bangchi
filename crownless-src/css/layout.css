@@ -120,3 +120,23 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   .res .ri { grid-row: 1 / 3; }
   .res b { font-size: 14px; } .res small { font-size: 11px; }
 }
+/* 왕도 띠는 지도를 가리지 않게 위쪽 칸에 */
+#crown { position: static; transform: none; max-width: none; }
+.crownbar { width: 100%; border-radius: var(--r); min-height: 36px; padding: 5px 10px; box-shadow: none; }
+#toasts { position: fixed; z-index: 60; left: 8px; bottom: calc(41% + 8px); max-width: calc(100% - 70px); }
+#app.closed ~ #toasts { bottom: 60px; }
+#modal:not([hidden]) ~ #toasts { bottom: auto; top: 10px; max-width: calc(100% - 16px); }
+.v-can.peace circle { fill: rgba(27, 21, 16, .55); }
+.speed button { min-height: 40px; }
+.btn.menu { min-height: 40px; }
+.tbtns .btn { min-width: 40px; }
+.house.locked { opacity: 1; background: rgba(120, 90, 50, .15); }
+.house.locked .shield { opacity: .55; }
+.modal-card .eyebrow, .modal-card .muted { color: #5f4824; }
+.modal-card.over .choices { position: sticky; bottom: -20px; background: linear-gradient(transparent, #d9c391 22%); padding: 16px 0 12px; z-index: 3; }
+@media (max-height: 700px) and (max-width: 899px) {
+  .side { height: 50%; }
+  #toasts { bottom: calc(41% + 58px); }
+  .mapbtns { flex-direction: row; }
+}
+@media (min-width: 900px) { #toasts { bottom: 12px; max-width: 420px; } #crown { flex-basis: 100%; } }

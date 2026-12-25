@@ -9,7 +9,7 @@
 //  perGame: 한 판에 볼 수 있는 횟수, cool: 다시 볼 때까지 게임 날짜
 // =====================================================
 
-const ADS = { busy: false, was: false };
+const ADS = { busy: false, was: false, late: new Set() };
 const demoAds = () => typeof window !== 'undefined' && (window.CROWN_DEMO_ADS === true || /[?&]ads=demo\b/.test(location.search));
 function adsReady() {
   if (typeof window === 'undefined') return false;
@@ -22,7 +22,7 @@ const adLeft = slot => Math.max(0, (AD_SLOTS[slot].perGame || 99) - adUse(slot).
 const adWait = slot => Math.max(0, adUse(slot).day + (AD_SLOTS[slot].cool || 0) - G.day);
 function adCan(slot, ds) {
   const d = AD_SLOTS[slot];
-  return !!d && !!G && adLeft(slot) > 0 && adWait(slot) <= 0 && !!guard('ad.' + slot, () => !d.can || d.can(ds || {}), false);
+  return !!d && !!G && !ADS.late.has(slot) && adLeft(slot) > 0 && adWait(slot) <= 0 && !!guard('ad.' + slot, () => !d.can || d.can(ds || {}), false);
 }
 function adBtn(slot, o = {}) {
   const d = AD_SLOTS[slot];
@@ -71,7 +71,7 @@ async function watchAd(ds) {
   adVeil('');
   ADS.busy = false;
   guard('ad.sound', () => Sfx.resume());
-  if (left) { toast('확인이 오는 대로 보상을 드리겠습니다.'); markDirty(); res = await job; if (res !== 'granted') return; }
+  if (left) { ADS.late.add(slot); if (window.OSGame && window.OSGame.resume) window.OSGame.resume(); toast('확인이 오는 대로 보상을 드리겠습니다.'); markDirty(); res = await job; ADS.late.delete(slot); if (res !== 'granted') return; }
   if (G !== game) return;   // 기다리는 사이 새 연대기를 시작했다면 줄 곳이 없습니다
   if (res === 'granted') {
     const u = adUse(slot);
@@ -80,7 +80,7 @@ async function watchAd(ds) {
     if (typeof msg === 'string') toast(msg, 'mine');
     guard('ad.good', () => Sfx.play('good'));
     if (!G.over) saveGame();
-    if (UI.modal === 'event') closeModal();   // 남은 횟수에 맞추어 창을 다시 엽니다
+    if (UI.modal === 'event') { closeModal(); UI.closedAt = 0; }   // 남은 횟수에 맞추어 창을 다시 엽니다
   } else toast(AD_MSG[res] || AD_MSG.failed);
   markDirty();
 }
@@ -91,7 +91,7 @@ function adsSync() {
   if (now === ADS.was) return;
   ADS.was = now;
   markDirty();
-  if (UI.modal === 'over') showGameOver(); else if (UI.modal === 'event') closeModal();
+  if (UI.modal === 'over') showGameOver(); else if (UI.modal === 'event') { closeModal(); UI.closedAt = 0; }
 }
 // 전면 광고: 한 판이 끝났거나 영주가 바뀐 쉬는 순간에만 (간격은 sdk.js가 지킵니다)
 function adBreak() { if (typeof window !== 'undefined' && window.OSAds && window.OSAds.break && !ADS.busy) window.OSAds.break(); }

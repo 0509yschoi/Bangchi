@@ -3,7 +3,7 @@
 원본은 `crownless-src/`. 불러오는 순서: data, core, game, sfx, battle, stories, officers, legacy, ads, ui. 전부 일반 `<script>`(모듈 아님)라 최상위 이름이 전역이고 서로 겹치면 안 된다. 모듈 최상위에서는 `UI`나 `openModal`(ui.js)을 부르지 말고, 함수 안에서만 쓴다. CSS는 `crownless-src/css/<모듈>.css`에 따로 둔다.
 
 ## 게임 방향
-한 판 8~15분(1초=1일, 1~4배속). 땅을 넓히고 → 121일째 열리는 「옛 왕도」(G.throne)를 차지해 영지 7곳 이상으로 30일을 지키면 왕이 된다. 다른 가문이 왕관을 쓰면 진다. 폰 세로(360~430px)가 기준 화면이다. 분위기는 중세 연대기, 문장은 격식 있는 존댓말(사건 설명)과 '-하였다'(연대기).
+한 판 8~15분(1초=1일, 1~4배속). 땅을 넓히고 → 90일째 열리는 「옛 왕도」(G.throne)를 차지해 영지 7곳 이상으로 30일을 지키면 왕이 된다. 다른 가문이 왕관을 쓰면 진다. 폰 세로(360~430px)가 기준 화면이다. 분위기는 중세 연대기, 문장은 격식 있는 존댓말(사건 설명)과 '-하였다'(연대기).
 
 ## 쓸 수 있는 것
 - `on(ev, fn)`: `newGame`, `loaded`, `day{day}`, `battle{a,v,r,attId,defId,mine,win,before,wall,conquered,loot}`(우리 가문이 낀 것만), `built{v,k,lvl}`, `trained{v,k,n}`, `armySent{a}`, `armyHome{a,v}`, `gift{tid}`, `allied{al}`, `succession{old}`, `over{win,kind,day}`(kind: crown/conquest/alliance/fall/other), `goal{id}`, `decree{id}`

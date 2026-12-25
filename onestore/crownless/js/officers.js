@@ -572,7 +572,9 @@ const Officers = (() => {
     const data = { key };
     G.events = G.events.filter(e => !(e.type === 'decree' && e.data.key === key));
     G.events.unshift({ type: 'decree', data, day: G.day });
-    if (typeof UI !== 'undefined' && UI.modal && typeof closeModal === 'function') closeModal();   // 닫으면 새 석 장으로 다시 열립니다
+    if (typeof UI !== 'undefined' && UI.modal === 'event' && typeof closeModal === 'function') closeModal();   // 닫으면 새 석 장으로 다시 열립니다
+    if (typeof UI !== 'undefined') UI.closedAt = 0;
+    saveGame();
     snd('card'); markDirty();
   }
   function grant(id) {
@@ -581,7 +583,7 @@ const Officers = (() => {
     const had = tagCount(d.tag);
     G.decrees.own.push(id);
     if (d.now) guard('decree.' + id, d.now);
-    log('📜', `${player().name}, 칙령 「${d.name}」을 온 땅에 알렸다.`, 'leader', 1, [G.playerId]);
+    log('📜', `${player().name}, 칙령 「${d.name}」${j(d.name, '을').slice(d.name.length)} 온 땅에 알렸다.`, 'leader', 1, [G.playerId]);
     if (had === 2) say(`「${TAGS[d.tag].name}」 칙령 석 장이 모였습니다. ${TAGS[d.tag].set}`, 'mine');
     snd('card'); markDirty();
     emit('decree', { id });
@@ -592,7 +594,7 @@ const Officers = (() => {
     const p = G.prestige, key = d.key;
     if (p.pending <= 0) return null;
     let ids = (G.decrees.offers[key] || []).filter(id => DECREE[id] && !G.decrees.own.includes(id));
-    if (!ids.length) ids = G.decrees.offers[key] = rollDecrees();
+    if (!ids.length) { ids = G.decrees.offers[key] = rollDecrees(); saveGame(); }
     if (!ids.length) { p.pending = 0; return null; }
     const free = G.decrees.free > 0;
     const def = { icon: '📜', title: '칙령을 내리다', cls: 'decree',

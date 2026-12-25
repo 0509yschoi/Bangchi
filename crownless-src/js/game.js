@@ -234,10 +234,17 @@ function newGame(setup) {
 }
 
 // ---------- 경제 ----------
-const prodRate = l => (l > 0 ? 3 + 5 * l : 0);
+const prodRate = l => (l > 0 ? 5 + 3 * l : 0);
+const UPKEEP = 0.2;   // 병사 한 명이 하루에 먹는 식량
 const villageCap = v => Math.round((15 + 15 * v.b.barracks) * (v.owner >= 0 ? mult('cap', v.owner, { v }) : 1));
 const sumUnits = u => (u.spear || 0) + (u.archer || 0) + (u.cav || 0);
 function addUnits(a, b) { for (const k of UNIT_KEYS) a[k] = (a[k] || 0) + (b[k] || 0); }
+function troopCount(id) {
+  let n = 0;
+  for (const v of G.villages) if (v.owner === id) n += sumUnits(v.units);
+  for (const a of G.armies) if (a.owner === id) n += sumUnits(a.units);
+  return n;
+}
 function tribeProd(t) {
   const p = { wood: 0, stone: 0, food: 0 };
   for (const v of G.villages) if (v.owner === t.id) {
@@ -246,10 +253,11 @@ function tribeProd(t) {
   const m = 1 + 0.08 * pers(t).eco;
   const all = mod('prod', t.id) + (t.isPlayer ? diff().prod : diff().foe);
   for (const r of RES) p[r] *= Math.max(0.2, m + all + mod('prod.' + r, t.id));
+  p.food = Math.max(p.food * 0.25, p.food - UPKEEP * troopCount(t.id));   // 군대가 커지면 군량도 늘어납니다
   return p;
 }
 function buildCost(k, lvl, tid = -1) {
-  const b = BUILDINGS[k].base, m = Math.pow(1.6, lvl) * (tid >= 0 ? mult('build.cost', tid, { k }) : 1);
+  const b = BUILDINGS[k].base, m = Math.pow(1.7, lvl) * (tid >= 0 ? mult('build.cost', tid, { k }) : 1);
   return { wood: Math.round(b.wood * m), stone: Math.round(b.stone * m), food: Math.round(b.food * m) };
 }
 function unitCost(k, tid) {
@@ -505,7 +513,7 @@ function avgRelMembers(tid, al) {
 
 // ---------- 전쟁과 평화 ----------
 const WAR_REASON = { grudge: '오랜 원한 끝에', land: '영토 확장을 노리고', greed: '재물을 탐하여', ally: '동맹의 의리를 지키고자',
-  betray: '맹약을 저버리고', tribute: '공물을 거절당하자', leader: '맹주의 뜻에 따라', player: '' };
+  betray: '맹약을 저버리고', crown: '왕관을 막고자', tribute: '공물을 거절당하자', leader: '맹주의 뜻에 따라', player: '' };
 function declareWar(a, b, reason, depth = 0) {
   if (a === b || atWar(a, b) || !T(a).alive || !T(b).alive) return false;
   const ta = T(a), tb = T(b);
@@ -669,7 +677,7 @@ const EVENTS = {
   intro() {
     const p = player();
     return { portrait: p, title: `${p.name}의 연대기`,
-      text: `영주 ${leaderTitle(p)}, 왕관이 사라진 땅에 오신 것을 환영합니다.\n\n붉은 칼 표시가 붙은 이웃 땅부터 차지하고, 위쪽의 목표를 따라가 보십시오. 이웃 영주들은 저마다 성정이 있어 스스로 동맹을 맺고 배신합니다.\n\n왕이 되는 길은 셋입니다.\n· 3년 차에 열리는 옛 왕도를 차지해 30일 지키기\n· 지도의 영지 60%를 차지하기\n· 살아남은 모든 가문을 우리 동맹 아래 모으기`,
+      text: `영주 ${leaderTitle(p)}, 왕관이 사라진 땅에 오신 것을 환영합니다.\n\n붉은 칼 표시가 붙은 이웃 땅부터 차지하고, 위쪽의 목표를 따라가 보십시오. 이웃 영주들은 저마다 성정이 있어 스스로 동맹을 맺고 배신합니다.\n\n왕이 되는 길은 셋입니다.\n· 2년 차 가을에 열리는 옛 왕도를 차지해 30일 지키기\n· 지도의 영지 60%를 차지하기\n· 살아남은 모든 가문을 우리 동맹 아래 모으기`,
       choices: [{ label: '연대기를 시작한다', fn() {} }] };
   },
   allianceInvite(d) {
@@ -1099,14 +1107,14 @@ function stewardTick() {
   if (!G.steward) return;
   const t = player();
   if (!t.alive) return;
-  let best = null;
-  for (const v of tribeVillages(t.id)) for (const k of BUILD_ORDER) {
+  for (const v of tribeVillages(t.id)) { let best = null; for (const k of BUILD_ORDER) {
     if (v.b[k] >= MAX_LEVEL) continue;
     const c = buildCost(k, v.b[k], t.id), sum = RES.reduce((s, r) => s + c[r], 0) * (k === 'wall' ? 1.6 : k === 'barracks' ? 1.1 : 1);
     if (!best || sum < best.sum) best = { v, k, sum, c };
   }
   // 병사를 뽑을 몫은 남겨 둡니다
   if (best && RES.every(r => t.res[r] >= best.c[r] * 2)) { pay(t.res, best.c); best.v.b[best.k]++; markDirty(); }
+  }
 }
 // ---------- 장터: 가장 남는 자원의 셋 중 하나를 가장 모자란 자원으로 (절반 값) ----------
 function tradeOffer() {
@@ -1114,6 +1122,19 @@ function tradeOffer() {
   if (s[give] < 300 || s[give] < s[get] * 3) return null;
   const n = Math.floor(s[give] / 3);
   return { give, get, n, m: Math.floor(n / 2) };
+}
+// ---------- 모든 영지에서 징집: 영지마다 가장 센 병종으로 채웁니다 ----------
+function levyAll() {
+  let n = 0;
+  const t = player();
+  for (let more = true, g = 0; more && g < 60; g++) {   // 다섯씩 돌아가며 고르게
+    more = false;
+    for (const v of tribeVillages(t.id)) {
+      const k = UNIT_KEYS.filter(x => maxTrainable(t, v, x) > 0).sort((a, b) => v.units[a] - v.units[b])[0];
+      if (k) { n += trainUnits(t.id, v.id, k, 5); more = true; }
+    }
+  }
+  return n;
 }
 // ---------- 병력 모으기: 다른 영지의 병사를 한곳으로 (영지마다 셋은 남김) ----------
 function gatherTo(vid) {
@@ -1142,9 +1163,9 @@ function dailyTick() {
 }
 
 // ---------- 옛 왕도와 왕관 ----------
-const CROWN_DAYS = 30;
+const CROWN_DAYS = 30, THRONE_DAY = 90;
 // 필요한 영지. 세월이 길어지면 지친 땅이 왕을 바라게 되어 조건이 느슨해집니다 (끝나지 않는 판을 막음)
-const crownNeed = () => clamp(7 - Math.floor((G.day - 240) / 60), 4, 7);
+const crownNeed = () => clamp(7 - Math.floor((G.day - 210) / 60), 4, 7);
 registerDefaults(g => {
   g.battles = g.battles || [];
   g.storySeen = g.storySeen || {};
@@ -1154,7 +1175,7 @@ registerDefaults(g => {
     const list = g.villages.filter(v => !v.capital).sort((a, b) => dist(a, c) - dist(b, c));
     const v = list[0] || g.villages[0];
     g.throne = v.id;
-    g.throneDay = Math.max(YEAR_DAYS * 2, g.day + 30);
+    g.throneDay = Math.max(THRONE_DAY, g.day + 30);
     g.throneSince = g.day;
     if (v.owner < 0) {
       v.name = '옛 왕도';
@@ -1169,6 +1190,14 @@ function throneTaken(t) {
   if (!throneOpen()) return;
   log('👑', `${j(tribeLabel(t), '이')} 옛 왕도를 차지하였다. 온 땅의 눈이 그 성벽으로 쏠렸다.`, 'war', 3, [t.id]);
   if (!t.isPlayer) queueEvent('throneFoe', { from: t.id });
+  else challengeCrown(2);
+}
+// 우리가 왕도를 쥐면 힘 있는 이웃들이 가만두지 않습니다
+function challengeCrown(n) {
+  if (G.day < (G.windUntil || 0)) return;
+  const p = G.playerId;
+  G.tribes.filter(t => t.alive && !t.isPlayer && !atWar(p, t.id) && !sameAlliance(p, t.id) && getRel(p, t.id) < 50)
+    .sort((a, b) => tribeStrength(b.id) - tribeStrength(a.id)).slice(0, n).forEach(t => declareWar(t.id, p, 'crown', 1));
 }
 // 왕도 주인의 대관식까지 남은 날. 조건이 안 되면 null
 function crownLeft() {
@@ -1181,11 +1210,12 @@ function throneTick() {
   if (G.day === G.throneDay) {
     G.throneSince = G.day;
     log('👑', '옛 왕도의 성문이 백 년 만에 열렸다.', 'story', 3, [G.playerId]);
-    queueEvent(v.owner > 0 ? 'throneFoe' : 'throneOpen', v.owner > 0 ? { from: v.owner } : {});
+    if (v.owner >= 0 && !T(v.owner).isPlayer) queueEvent('throneFoe', { from: v.owner }); else if (v.owner < 0) queueEvent('throneOpen', {});
   }
   if (!throneOpen() || v.owner < 0) return;
   if (tribeVillages(v.owner).length < crownNeed()) { G.throneSince = G.day; return; }   // 영지가 모자라면 처음부터 다시 셉니다
   const left = crownLeft();
+  if (left === 15 && T(v.owner).isPlayer) challengeCrown(1);
   if (left === 15) log('⏳', `${T(v.owner).isPlayer ? '우리' : T(v.owner).name}의 대관식까지 보름이 남았다.`, 'war', 3, [G.playerId]);
 }
 function monthlyTick() {
@@ -1245,7 +1275,8 @@ function loadGame() {
     const s = localStorage.getItem(SAVE_KEY);
     if (!s) return false;
     const g = JSON.parse(s);
-    if (!g || g.version !== SAVE_VERSION) return false;
+    if (!g || g.version !== SAVE_VERSION || !['tribes', 'villages', 'events', 'armies', 'log'].every(k => Array.isArray(g[k]))) return false;
+    if (!g.speed) g.speed = 1;
     G = g; applyDefaults(G); emit('loaded', {}); markDirty(); return true;
   } catch (e) { return false; }
 }

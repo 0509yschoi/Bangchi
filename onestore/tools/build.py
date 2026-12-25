@@ -124,7 +124,7 @@ def crownless(folder):
         raise SystemExit('icons.css 에 없는 그림 문자: ' + ' '.join(crownless_icons.missing()) + ' → crownless_icons.py 를 다시 돌리세요')
     files = page(folder, """
 window.OSGame = {
-  save() { saveGame(); },
+  save() { const s = G && G.speed; if (G && UI.osSpeed) G.speed = UI.osSpeed; saveGame(); if (G) G.speed = s; },   // 멈춘 채 저장되지 않게
   pause() { Sfx.pause(); if (G && G.speed > 0) { UI.osSpeed = G.speed; G.speed = 0; markDirty(); } },
   resume() { Sfx.resume(); if (G && UI.osSpeed) { G.speed = UI.osSpeed; UI.osSpeed = 0; markDirty(); } },
   back() {
