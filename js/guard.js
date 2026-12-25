@@ -1,4 +1,4 @@
-(globalThis.PV = globalThis.PV || {}).guard = '582fe332';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
+(globalThis.PV = globalThis.PV || {}).guard = '0f1f3ce7';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
 /* 안전망: 오류를 적어 두고, 게임이 켜지지 않거나 멈추면 안내 화면을 띄운다.
    다른 파일보다 먼저 불러오고 게임 코드를 쓰지 않는다. 뒤의 파일이 깨져도 혼자 돌아야 하기 때문이다.
    세이브 칸 이름은 js/data.js의 D.SAVE_KEY, js/state.js의 백업 칸과 같아야 한다 */
@@ -194,7 +194,7 @@
   // ------------------------------------------------------------ 판이 섞였는지
   // 아래 스크립트는 첫 줄에서 PV에 자기 표시를 적는다 (tools/bump_version.py가 내용에서 뽑아 쓴다). index.html이 부르는 주소의 ?v= 도 같은 표시다.
   // 옛 서비스 워커(v145까지)는 받지 못한 파일을 표시만 다른 옛 파일로 채우기도 해서, 그러면 둘이 다르다 (옛 파일에는 표시가 아예 없다)
-  const PV_NAMES = ['guard', 'util', 'data', 'state', 'battle', 'render', 'audio', 'ui', 'main'];
+  const PV_NAMES = ['guard', 'util', 'data', 'state', 'battle', 'render', 'audio', 'ui', 'ads', 'miracle', 'moment', 'road', 'main'];
   /** 부른 주소의 표시와 받은 파일의 표시가 다른 스크립트 이름들 (섞이지 않았으면 빈 배열) */
   gd.mixed = () => {
     try {

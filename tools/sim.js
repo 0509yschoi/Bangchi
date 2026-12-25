@@ -18,7 +18,7 @@ if (FAKE) {
     static now() { return BASE + t * 1000; }
   };
 }
-for (const f of ['util', 'data', 'state', 'battle']) require(path.join(__dirname, '..', 'js', f + '.js'));
+for (const f of ['util', 'data', 'state', 'battle', 'ads', 'miracle', 'moment', 'road']) require(path.join(__dirname, '..', 'js', f + '.js'));
 const G = globalThis.G, D = G.D, B = G.B, A = G.A;
 
 const HOURS = parseFloat(process.argv[2] || '8');

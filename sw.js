@@ -4,8 +4,8 @@
 const CACHE = 'bangchi-v146-awaykeep';
 // 주소 뒤에 표시를 붙여 받는 파일. 아래 목록은 tools/bump_version.py가 다시 쓴다 (index.html이 받는 주소와 같아야 두 번 받지 않는다)
 const VERSIONED = [
-  'css/style.css?v=754019c5', 'css/expedition.css?v=34fe79f8', 'css/theme.css?v=03170a7c',
-  'js/guard.js?v=582fe332', 'js/atlas.js?v=d82aa4ef', 'js/sfxdata.js?v=a7cdb9f1', 'js/util.js?v=186a45b8', 'js/data.js?v=f4c73e5d', 'js/state.js?v=5e80a8ec', 'js/battle.js?v=2b387e5a', 'js/render.js?v=187bac09', 'js/audio.js?v=22ddd579', 'js/ui.js?v=18a772cf', 'js/main.js?v=e188c88d',
+  'css/style.css?v=754019c5', 'css/expedition.css?v=34fe79f8', 'css/theme.css?v=03170a7c', 'css/ads.css?v=3e8c331d', 'css/miracle.css?v=68bfd177', 'css/moment.css?v=14fcd7ed', 'css/road.css?v=d00d29e9',
+  'js/guard.js?v=0f1f3ce7', 'js/atlas.js?v=d82aa4ef', 'js/sfxdata.js?v=a7cdb9f1', 'js/util.js?v=186a45b8', 'js/data.js?v=4e0e7a8c', 'js/state.js?v=09619920', 'js/battle.js?v=4a8b585c', 'js/render.js?v=c4469eb2', 'js/audio.js?v=22ddd579', 'js/ui.js?v=48ea5415', 'js/ads.js?v=31861f67', 'js/miracle.js?v=6e7b02f9', 'js/moment.js?v=8f778e93', 'js/road.js?v=93298ada', 'js/main.js?v=93106547',
   'assets/atlas.png?v=f4f7d8a3', 'assets/atlas_white.png?v=03315057',
 ];
 // 첫 화면 말고는 캐시에 든 것을 서버에 묻지 않고 쓴다. 그래서 무엇을 바꿔 올리든 꼭 tools/bump_version.py로 번호를 올린다

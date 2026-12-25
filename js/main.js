@@ -1,4 +1,4 @@
-(globalThis.PV = globalThis.PV || {}).main = 'e188c88d';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
+(globalThis.PV = globalThis.PV || {}).main = '93106547';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
 /* 부트스트랩, 메인 루프, 방치 보상 */
 (function (G) {
   'use strict';
@@ -137,7 +137,7 @@
       // 다만 기기가 계속 느리면(10fps 아래) 0.25초까지 늘려 게임 시간이 실제만큼 흐르게 한다. 전투는 tick에서 1/30초씩 나눠 계산한다
       avgDt += (Math.min(dt, 0.25) - avgDt) * 0.1;
       dt = Math.min(dt, U.clamp(avgDt * 1.5, 0.1, 0.25));
-      if (running) tick(dt);
+      if (G.Ads && G.Ads.busy) { /* 광고가 떠 있는 동안 전투를 멈춘다 */ } else if (running) tick(dt);
       else if (B.hero) B.attract(dt);      // 타이틀: 용사들이 걷는 모습만 보여 준다
       R.draw(dt);
     }

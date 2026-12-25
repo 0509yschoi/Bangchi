@@ -1,4 +1,4 @@
-(globalThis.PV = globalThis.PV || {}).ui = '18a772cf';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
+(globalThis.PV = globalThis.PV || {}).ui = '48ea5415';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
 /* DOM UI — 상단 바, 전투 HUD, 하단 탭 패널, 팝업 */
 (function (G) {
   'use strict';
@@ -2011,10 +2011,10 @@
       setText('t-btime', Math.ceil(B.timeLeft) + '초');
       setW('t-btimer', B.timeLeft / B.timeMax);
     } else {
-      const k = Math.min(B.kills, D.KILLS_PER_STAGE);
-      if (cache.pips !== k) {
-        cache.pips = k;
-        for (let i = 0; i < pipEls.length; i++) pipEls[i].classList.toggle('on', i < k);
+      const kn = B.killsNeed(), k = Math.min(B.kills, kn);
+      if (cache.pips !== k + '/' + kn) {
+        cache.pips = k + '/' + kn;
+        for (let i = 0; i < pipEls.length; i++) { pipEls[i].style.display = i < kn ? '' : 'none'; pipEls[i].classList.toggle('on', i < k); }
       }
       // 자동 도전이 꺼졌거나, 진 뒤 더 강해지기를 기다리는 중이면 직접 도전할 수 있게 버튼을 띄운다
       const wait = G.bossWaiting();
@@ -2857,6 +2857,8 @@
     UI.afkStep++;
   }
 
+  /** 따로 둔 파일(기적, 강림, 사건, 광고)이 자기 버튼과 창을 보탤 때 쓴다 */
+  Object.assign(UI, { ACT, rewardPop, bigNote, bump, fail, esc, sfx, refreshModal, starIco });
   UI.act = (name, arg) => ACT[name](arg);
   // ------------------------------------------------------------ 입력 (탭 + 길게 누르기)
   let hold = null, fingers = 0;      // fingers: 화면에 닿아 있는 손가락 수
@@ -3109,5 +3111,6 @@
     layer('rotate', 'display:none', '<i class="rtphone"></i><p>화면을 세로로 돌려 주세요</p>');
     bindInput();
     bindEvents();
+    G.emit('uiReady');
   };
 })(globalThis.G = globalThis.G || {});

@@ -1,4 +1,4 @@
-(globalThis.PV = globalThis.PV || {}).data = 'f4c73e5d';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
+(globalThis.PV = globalThis.PV || {}).data = '4e0e7a8c';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
 /* 게임 데이터 테이블 */
 (function (G) {
   'use strict';
@@ -483,6 +483,7 @@
   ];
   D.STAGES_PER_CHAPTER = 20;
   D.KILLS_PER_STAGE = 10;
+  D.FAST_BACK = 12; D.KILLS_FAST = 4;      // 최고 기록보다 FAST_BACK 이상 뒤에서는 KILLS_FAST 마리만 잡으면 보스가 나온다
   D.BOSS_TIME = 30;
   D.BOSS_RETRY = 1.2;      // 보스에 지면 자동 도전은 켜 둔 채 기다렸다가, 가호를 뺀 전투력이 처음 진 때의 이만큼 되면 다시 도전
   const ROMAN = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX', ' X'];
