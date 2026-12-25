@@ -54,6 +54,7 @@ G.on('dungeonEnd', (e) => { if (e.type !== 'trial') return; if (e.win) console.l
 G.on('retreat', () => { stat.retreat++; });
 
 function bot() {
+  if (!process.env.NOMIR) while (G.Mir.autoPick()) { /* 기적 고르기 */ }
   // 퀘스트 / 일일
   { const q = G.questState().q; if (q.k === 'rushKill' && !G.S.cnt.rushKill) G.count('rushKill'); if (q.k === 'synView' && !G.S.cnt.synView) G.count('synView'); if (q.k === 'looksView' && !G.S.cnt.looksView) G.count('looksView'); if (G.lookClaimable()) G.A.lookClaim(); }   // 화면을 열어 보는 의뢰는 본 것으로 친다
   // 펫: 무료 펫을 데려와 골드의 10% 안쪽에서 키운다

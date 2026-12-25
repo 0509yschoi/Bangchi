@@ -1,4 +1,4 @@
-(globalThis.PV = globalThis.PV || {}).state = '5e80a8ec';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
+(globalThis.PV = globalThis.PV || {}).state = 'd04345ac';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
 /* 세이브 데이터, 능력치 계산, 성장/소환 등 모든 "행동" */
 (function (G) {
   'use strict';
@@ -304,8 +304,6 @@
   G.bossWeak = () => { const S = G.S; return !!S.bossWait && G.C.powerBase < S.bossWait * D.BOSS_RETRY; };
   /** 보스에 진 뒤 더 강해지기를 기다리는 중인가 (자동 도전이 켜져 있을 때만. 강해지면 스스로 다시 도전한다) */
   G.bossWaiting = () => !!G.S.autoBoss && G.bossWeak();
-  /** 보상형 광고 자리: 실제 광고가 붙으면 여기서 광고를 띄우고, 끝까지 본 뒤에 done을 부른다. 지금은 바로 넘어간다 */
-  G.showAd = (done) => { done(); };
   G.owns = (k) => { const v = G.S.iap && G.S.iap[k]; return !!v && (!D.IAP[k] || !D.IAP[k].timed || v > Date.now()); };
   /** 매일 다이아 선물(월정액) 남은 날 */
   G.monthLeft = () => { const v = G.S.iap && G.S.iap.month; return v && v > Date.now() ? Math.ceil((v - Date.now()) / 86400000) : 0; };
@@ -359,6 +357,7 @@
   };
 
   // ------------------------------------------------------------ 파생 능력치
+  G.calcHooks = [];
   G.calc = function () {
     const S = G.S, C = {};
     const eq = {}, own = {};
@@ -407,7 +406,10 @@
     G._setSeen = sg;
     let runeCritD = 0;
     D.GEAR_TYPES.forEach((t) => (S.rune[t] || []).forEach((r) => { const v = G.runeValue(r); if (r.k === 'critD') runeCritD += v; else rel[r.k] += v; }));
-    C.relic = rel;
+    // 기적, 사건처럼 따로 붙는 보너스. 함수마다 rel(유물과 같은 칸)이나 x(치명타, 곱하는 칸)를 고친다
+    const x = { critC: 0, critD: 0, atkMul: 1, hpMul: 1, goldMul: 1, expMul: 1 };
+    G.calcHooks.forEach((f) => f(rel, x));
+    C.relic = rel; C.x = x;
     const pet = { gold: 0, hp: 0, idle: 0, exp: 0, atk: 0, critD: 0 };
     if (S.pets.eq && S.pets.lv[S.pets.eq]) pet[D.PETS[S.pets.eq].bonus] = G.petValue(S.pets.eq);
     C.pet = pet;
@@ -418,17 +420,17 @@
     C.bless = { atk: rb * RB.atk * bm, hp: rb * RB.hp * bm, gold: rb * RB.gold * bm };
     C.baseAtk = G.upValue('atk');
     C.atk = C.baseAtk * (1 + eq.weapon) * (1 + own.weapon + skillOwn + ao.atk) * (1 + tr.str * D.TRAITS.str.per) * (1 + C.bless.atk) * (1 + colB.atk) * C.rankMul * (1 + pet.atk) * (1 + rel.atk) * (G.buffOn('atk') ? 2 : 1);
-    C.atk *= 1 + st.atk;
-    C.hp = (1 + st.hp) * G.upValue('hp') * hpMul * (1 + C.bless.hp) * (1 + colB.hp) * C.rankMul * (1 + pet.hp) * (1 + rel.hp);
+    C.atk *= (1 + st.atk) * x.atkMul;
+    C.hp = (1 + st.hp) * G.upValue('hp') * hpMul * (1 + C.bless.hp) * (1 + colB.hp) * C.rankMul * (1 + pet.hp) * (1 + rel.hp) * x.hpMul;
     C.regen = G.upValue('regen') * hpMul;
-    C.critC = Math.min(1, G.upValue('critC'));
-    C.critD = G.upValue('critD') + ao.critD + pet.critD + runeCritD;
+    C.critC = Math.min(1, G.upValue('critC') + x.critC);
+    C.critD = G.upValue('critD') + ao.critD + pet.critD + runeCritD + x.critD;
     C.aspd = 1.7 * (1 + Math.min(tr.agi, D.TRAITS.agi.max) * D.TRAITS.agi.per) * (1 + rel.aspd);
     C.final = (1 + eq.acc + ao.final) * (1 + G.starBonus().final);
     C.goldMul = (1 + G.upValue('gold') + own.acc + tr.luk * D.TRAITS.luk.per + ao.gold) * (1 + C.bless.gold) * (1 + colB.gold) * (1 + pet.gold) * (1 + rel.gold) * (G.event().gold || 1) * (G.buffOn('gold') ? 2 : 1);
-    C.goldMul *= 1 + st.gold;
+    C.goldMul *= (1 + st.gold) * x.goldMul;
     C.goldMulBase = C.goldMul / (G.buffOn('gold') ? 2 : 1);
-    C.expMul = (1 + tr.luk * D.TRAITS.luk.per) * (1 + pet.exp) * (1 + hq.exp + nickExp) * (G.event().exp || 1);
+    C.expMul = (1 + tr.luk * D.TRAITS.luk.per) * (1 + pet.exp) * (1 + hq.exp + nickExp) * (G.event().exp || 1) * x.expMul;
     C.eq = eq; C.own = own; C.skillOwn = skillOwn; C.allyOwn = ao;
     C.power = C.atk * C.final * (1 + C.critC * (C.critD - 1)) * C.aspd + C.hp * 0.25;
     // 15분짜리 가호(공격 2배)를 뺀 전투력: 보스 재도전 기준은 가호가 켜졌는지와 상관없이 이것으로 잰다
@@ -758,8 +760,10 @@
     return n;
   };
   A.rebirth = function () {
-    const S = G.S, gain = G.rebirthGain();
+    const S = G.S;
+    let gain = G.rebirthGain();
     if (!G.rebirthOpen() || gain <= 0) return 0;
+    if (S.rbBonus) { gain += Math.ceil(gain * 0.3); S.rbBonus = 0; }      // 광고를 보고 받아 둔 덤 (js/ads.js)
     S.runs.unshift({ n: S.rb.n + 1, best: S.rb.best, start: S.runStart || S.created, end: Date.now(), gain, lv: S.lv });
     if (S.runs.length > 20) S.runs.length = 20;
     S.runStart = Date.now();

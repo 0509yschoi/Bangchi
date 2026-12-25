@@ -54,6 +54,7 @@ def goddess():
     ui = swap(ui, "  function offer(k, force) {\n", "  function offer(k, force) {\n    return false;\n")
     ui = swap(ui, """'<button class="btn gold sm" data-act="iapBuy" data-arg="pass">' + U.comma(D.IAP.pass.price) + '원</button>'""", "''")
     ui = swap(ui, "결제는 아직 준비 중이에요", "지금은 열 수 없어요", 2)
+    ads = swap(read('js/ads.js'), 'const demo = () => globalThis.GODDESS_DEMO_ADS === true;', 'const demo = () => false;')   # 미리보기용 가짜 광고는 스토어판에 두지 않는다
     html = read('index.html')
     html = swap(html, '</body>', glue("""
 window.OSGame = {
@@ -61,17 +62,20 @@ window.OSGame = {
   pause() { G.Audio.pause(); },
   resume() { G.Audio.resume(); },
   back() {
+    if (G.Ads.busy) return true;
     if (!G.UI.modalKey || /^(offline|intro|naming|summon|held)$/.test(G.UI.modalKey)) return false;
     G.UI.closeModal();
     return true;
   },
 };
 document.addEventListener('click', (e) => {   // 방치 보상을 받은 직후가 쉬는 순간
-  if (e.target.closest('[data-act^="offline"]')) setTimeout(() => { if (!G.UI.modalKey && window.OSAds) window.OSAds.break(); }, 900);
+  const rest = () => { if (!G.UI.modalKey && !G.Ads.busy && window.OSAds) window.OSAds.break(); };
+  if (e.target.closest('[data-act^="offline"]')) setTimeout(rest, 1800);
+  if (e.target.closest('[data-act="rebirthYes"]')) setTimeout(() => { if (G.B.mode === 'stage') rest(); }, 4000);   // 재소환 축하가 지나간 뒤
 });
 """) + '</body>')
     html = '\n'.join(l for l in html.split('\n') if 'manifest.webmanifest' not in l)
-    write('goddess', {'index.html': html, 'js/data.js': data, 'js/ui.js': ui})
+    write('goddess', {'index.html': html, 'js/data.js': data, 'js/ui.js': ui, 'js/ads.js': ads})
 
 
 def abyss(src):

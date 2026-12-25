@@ -15,6 +15,10 @@
 <link rel="stylesheet" href="css/style.css?v=754019c5">
 <link rel="stylesheet" href="css/expedition.css?v=34fe79f8">
 <link rel="stylesheet" href="css/theme.css?v=03170a7c">
+<link rel="stylesheet" href="css/ads.css?v=68dfa646">
+<link rel="stylesheet" href="css/miracle.css?v=f4b0e000">
+<link rel="stylesheet" href="css/moment.css?v=525b8ae7">
+<link rel="stylesheet" href="css/road.css?v=5ed7bf18">
 </head>
 <body>
 <div id="app">
@@ -143,17 +147,21 @@
 </div>
 
 <script>window.ASSET_V={"atlas":"f4f7d8a3","atlas_white":"03315057"};</script>
-<script src="js/guard.js?v=582fe332"></script>
+<script src="js/guard.js?v=0f1f3ce7"></script>
 <script src="js/atlas.js?v=d82aa4ef"></script>
 <script src="js/sfxdata.js?v=a7cdb9f1"></script>
 <script src="js/util.js?v=186a45b8"></script>
-<script src="js/data.js?v=f4c73e5d"></script>
-<script src="js/state.js?v=5e80a8ec"></script>
-<script src="js/battle.js?v=2b387e5a"></script>
-<script src="js/render.js?v=187bac09"></script>
+<script src="js/data.js?v=dca9f6e9"></script>
+<script src="js/state.js?v=d04345ac"></script>
+<script src="js/battle.js?v=4a8b585c"></script>
+<script src="js/render.js?v=c4469eb2"></script>
 <script src="js/audio.js?v=22ddd579"></script>
-<script src="js/ui.js?v=18a772cf"></script>
-<script src="js/main.js?v=e188c88d"></script>
+<script src="js/ui.js?v=048b1dcc"></script>
+<script src="js/ads.js?v=4cde25c6"></script>
+<script src="js/miracle.js?v=51dc3765"></script>
+<script src="js/moment.js?v=61d083ac"></script>
+<script src="js/road.js?v=d85a4017"></script>
+<script src="js/main.js?v=93106547"></script>
 <script src="config.js"></script>
 <script>
 window.OSGame = {
@@ -161,13 +169,16 @@ window.OSGame = {
   pause() { G.Audio.pause(); },
   resume() { G.Audio.resume(); },
   back() {
+    if (G.Ads.busy) return true;
     if (!G.UI.modalKey || /^(offline|intro|naming|summon|held)$/.test(G.UI.modalKey)) return false;
     G.UI.closeModal();
     return true;
   },
 };
 document.addEventListener('click', (e) => {   // 방치 보상을 받은 직후가 쉬는 순간
-  if (e.target.closest('[data-act^="offline"]')) setTimeout(() => { if (!G.UI.modalKey && window.OSAds) window.OSAds.break(); }, 900);
+  const rest = () => { if (!G.UI.modalKey && !G.Ads.busy && window.OSAds) window.OSAds.break(); };
+  if (e.target.closest('[data-act^="offline"]')) setTimeout(rest, 1800);
+  if (e.target.closest('[data-act="rebirthYes"]')) setTimeout(() => { if (G.B.mode === 'stage') rest(); }, 4000);   // 재소환 축하가 지나간 뒤
 });
 </script>
 <script type="module" src="../sdk.js"></script>

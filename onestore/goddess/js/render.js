@@ -1,4 +1,4 @@
-(globalThis.PV = globalThis.PV || {}).render = '187bac09';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
+(globalThis.PV = globalThis.PV || {}).render = 'c4469eb2';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
 /* 전투 화면 캔버스 렌더러
    야외 스테이지는 하늘 → 구름 → 먼 실루엣 → 지면과 나무,집 → 캐릭터 → 앞쪽 풀 순서로 겹쳐 그리고(패럴랙스),
    던전 콘텐츠는 벽과 바닥으로 된 실내 배경을 그린다. */
@@ -998,6 +998,8 @@
 
   // ------------------------------------------------------------ 프레임
   const ents = [];
+  /** 따로 둔 파일이 전투 화면 위에 더 그리는 곳. 좌표는 월드 단위 (B.hero.x 와 같은 칸) */
+  R.layers = []; R.spr = sprC;
   R.draw = function (dt) {
     if (!R.ready || !cssW) return;
     const s = S;
@@ -1041,6 +1043,7 @@
       sprC(fr, p.x, p.y, p.scale, p.rotate ? p.ang : (p.spin ? p.t * p.spin : 0), 1);
     }
     for (const f of B.fx) drawFx(f);
+    for (const f of R.layers) f(ctx, dt);
 
     if (st.outdoor) {
       tileX(st.fg, B.scroll * 1.45, WORLD_BOT - 19, 640);

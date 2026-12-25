@@ -1,4 +1,4 @@
-(globalThis.PV = globalThis.PV || {}).battle = '2b387e5a';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
+(globalThis.PV = globalThis.PV || {}).battle = '4a8b585c';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
 /* 전투 시뮬레이션 — DOM/캔버스에 의존하지 않습니다 (렌더러는 render.js) */
 (function (G) {
   'use strict';
@@ -46,6 +46,17 @@
       B.allies.push({ key, def: D.ALLIES[key], slot: i, x: ALLY_POS[i][0], y: ALLY_POS[i][1], t: prev ? prev.t : 0.3 + i * 0.2, shootT: 1, animT: i * 0.37, emote: null });
     }
   };
+
+  // ------------------------------------------------------------ 끼움 자리
+  // 기적(miracle.js), 보스 패턴과 강림(moment.js), 길 위의 사건(road.js)이 전투에 끼어드는 곳. 받은 객체를 고치면 전투에 반영된다.
+  //   dmg {m, d:{dmg, crit}, opt}   몬스터가 맞기 직전 (d.dmg를 고친다)      hit {m, d, opt}  맞은 뒤 (쓰러졌을 수 있다)
+  //   swing {m, d, n}   기사의 기본 공격이 맞은 뒤 (n = 몇 번째 휘두름)      kill m           쓰러뜨린 뒤
+  //   heroHurt {dmg, from}   기사가 맞기 직전 (0이면 막음. from = 때린 몬스터)      heroDown {save}  쓰러지기 직전 (save = 0~1이면 그만큼의 체력으로 버틴다)
+  //   mobAtk {m, skip}   몬스터가 때리려는 순간 (skip = true면 이번 공격은 하지 않는다)      tap {x, y, m}   여신의 손길이 닿은 뒤
+  //   bossStart m / battleEnd   보스전이나 던전의 시작과 끝      tick dt   싸우는 동안 매 박자
+  const hooks = {};
+  B.hook = (name, fn) => { (hooks[name] = hooks[name] || []).push(fn); };
+  function run(name, o) { const l = hooks[name]; if (l) for (let i = 0; i < l.length; i++) l[i](o); return o; }
 
   // ------------------------------------------------------------ 연출 헬퍼
   function fx(o) { if (B.fxOn && B.fx.length < 220) { o.t = 0; B.fx.push(o); } return o; }
@@ -123,6 +134,7 @@
     ],
   };
   B.LINES = LINES;
+  Object.assign(B, { addFx: fx, sfx, particles, after, stars, say });
   function mobCenter(m) { return [m.x, m.y - m.h * m.scale * 0.5]; }
 
   // ------------------------------------------------------------ 몬스터 생성
@@ -172,10 +184,12 @@
     m.drop = { t: -B.INTRO_DROP_AT, dur: 0.36 };
     m.state = 'fight';
     B.boss = m;
+    run('bossStart', m);
     return m;
   }
 
   function clearMobs(poof) {
+    if (B.boss) run('battleEnd');
     for (const m of B.mobs) {
       if (m.state !== 'dead' && poof) fx({ k: 'puff', x: m.x, y: m.y - m.h * m.scale * 0.5, r: 7 * m.scale, life: 0.35, seed: Math.random() * 6 });
     }
@@ -192,8 +206,10 @@
     G.emit('stage');
   };
 
+  /** 보스가 나오기까지 잡을 수. 예전에 한참 지나온 길은 빨리 지나간다 (재소환 뒤 같은 길을 되풀이하지 않게) */
+  B.killsNeed = () => (G.S.stage <= G.S.maxStage - D.FAST_BACK ? D.KILLS_FAST : D.KILLS_PER_STAGE);
   B.canChallenge = function () {
-    return B.mode === 'stage' && B.kills >= D.KILLS_PER_STAGE && B.hero.state !== 'dead' && !B.pendingBoss;
+    return B.mode === 'stage' && B.kills >= B.killsNeed() && B.hero.state !== 'dead' && !B.pendingBoss;
   };
 
   B.challengeBoss = function () {
@@ -432,6 +448,7 @@
     if (m.state === 'dead' || B.mobs.indexOf(m) < 0) return;
     opt = opt || {};
     if (m.boss && G.C.relic.boss) d.dmg *= 1 + G.C.relic.boss;
+    run('dmg', { m, d, opt });
     if (B.dg && B.dg.type === 'raid' && m.boss) B.dg.dmg += Math.min(d.dmg, Math.max(0, m.hp));
     m.hp -= d.dmg;
     m.hitT = 0.12;
@@ -446,7 +463,9 @@
     if (d.crit && !opt.quiet) { B.shake = Math.max(B.shake, 0.12); }
     if (!opt.noSpark) particles(c[0], c[1], d.crit ? 6 : 3, opt.color || '#fff3c4', 55, 0.3);
     if (m.hp <= 0) killMob(m);
+    run('hit', { m, d, opt });
   }
+  B.hurtMob = hurtMob;
 
   function killMob(m) {
     const S = G.S, C = G.C;
@@ -475,9 +494,10 @@
       if (Math.random() < 0.015) { S.stone += 1; B.text(m.x, m.y - m.h - 14, '강화석 +1', 'item'); }
     }
     G.count('kills');
+    run('kill', m);
     if (B.mode === 'stage') {
       B.kills++;
-      if (B.kills === D.KILLS_PER_STAGE) G.emit('bossReady');
+      if (B.kills === B.killsNeed()) G.emit('bossReady');
     } else if (B.mode === 'boss' && m === B.boss) {
       B.shake = 0.45; B.flash = 0.18;
       // 이번 보스전의 보스일 때만 (주인공이 쓰러져 진 뒤 곧바로 다시 도전한 새 보스전에서 앞 보스의 클리어가 돌지 않게)
@@ -499,13 +519,16 @@
     }
   }
 
-  function hurtHero(dmg) {
+  function hurtHero(dmg, from) {
     const h = B.hero;
     if (h.state === 'dead') return;
+    dmg = run('heroHurt', { dmg, from }).dmg;
+    if (!(dmg > 0)) return;
     h.hp -= dmg;
     h.hurtT = 0.14;
     if (Math.random() < 0.35) B.text(h.x - 6, h.y - 26, '-' + U.fmt(Math.max(1, dmg)), 'hurt');
     if (!h.lowHp && h.hp > 0 && h.hp < G.C.hp * 0.3) { h.lowHp = true; emote(h, 'drops', 1.4); }
+    if (h.hp <= 0) { const o = run('heroDown', { save: 0 }); if (o.save > 0) h.hp = G.C.hp * o.save; }
     if (h.hp <= 0) {
       h.hp = 0; h.state = 'dead'; h.deadT = 0; h.swingT = -1;
       particles(h.x, h.y - 10, 14, '#ff6b6b', 80, 0.6);
@@ -554,9 +577,11 @@
       stars(wx, wy, 3, '#fff3a0');
     }
     if (B.blessN % 12 === 1) { emote(h, U.pick(['heart', 'hearts', 'faceHappy', 'music']), 1.3); if (Math.random() < 0.7) say('hero', LINES.bless); }
+    run('tap', { x: wx, y: wy, m });
     sfx('card');
     return true;
   };
+  B.hurtHero = hurtHero;
 
   // ------------------------------------------------------------ 플레이어 행동에 대한 반응
   const REACT_GAP = { upgrade: 30, gear: 6, gacha: 4, newAlly: 4, skill: 10, quest: 20, daily: 10 };
@@ -631,8 +656,10 @@
     }
     if (h.dash || d) { (h.trail = h.trail || []).push({ x: h.x, t: 0 }); }
   }
+  B.frontMob = frontMob; B.mobCenter = mobCenter;
   function aliveMobs() { return B.mobs.filter((m) => m.state !== 'dead'); }
   function onScreen(m) { return m.x < B.viewW + 4; }
+  B.aliveMobs = aliveMobs; B.onScreen = onScreen;
 
   // ------------------------------------------------------------ 스킬
   B.skillReady = function (key) { return !(B.cd[key] > 0); };
@@ -972,6 +999,7 @@
             const tc = mobCenter(tg);
             fx({ k: 'slash', x: tg.x - 3, y: tc[1], life: 0.16, color: d.crit ? '#ffd257' : '#ffffff', big: d.crit });
             hurtMob(tg, d);
+            run('swing', { m: tg, d, n: h.swingN });
             sfx(d.crit ? 'crit' : (Math.random() < 0.5 ? 'hit1' : 'hit2'));
           }
         }
@@ -1070,16 +1098,20 @@
           m.atkT -= dt;
           if (m.atkT <= 0) {
             m.atkT = m.atkInt * U.rand(0.9, 1.1);
-            if (m.ranged) {
-              B.projs.push({ side: 'mob', frames: m.ranged === 'dart' ? ['fx_dart0', 'fx_dart1', 'fx_dart2'] : ['fx_sting0', 'fx_sting1'], x: m.x - 5, y: m.y - m.h * 0.6, target: null, tx: h.x, ty: h.y - 10, speed: 120, scale: 0.75, glow: m.ranged === 'dart' ? '#d07bff' : '#9dff5c', t: 0, fps: 12, dmg: m.atk });
+            if (run('mobAtk', { m, skip: false }).skip) {
+              // 이번 공격은 다른 것으로 대신한다 (보스의 큰 공격 준비)
+            } else if (m.ranged) {
+              B.projs.push({ side: 'mob', frames: m.ranged === 'dart' ? ['fx_dart0', 'fx_dart1', 'fx_dart2'] : ['fx_sting0', 'fx_sting1'], x: m.x - 5, y: m.y - m.h * 0.6, target: null, tx: h.x, ty: h.y - 10, speed: 120, scale: 0.75, glow: m.ranged === 'dart' ? '#d07bff' : '#9dff5c', t: 0, fps: 12, dmg: m.atk, from: m });
             } else {
               m.lungeT = 0;
-              hurtHero(m.atk);
+              hurtHero(m.atk, m);
             }
           }
         }
       }
     }
+
+    run('tick', dt);
 
     // ---- 투사체
     for (let i = B.projs.length - 1; i >= 0; i--) {
@@ -1093,7 +1125,7 @@
       p.ang = Math.atan2(dy, dx);
       if (dist <= step + 1 || p.t > 3) {
         B.projs.splice(i, 1);
-        if (p.side === 'mob') { if (h.state !== 'dead') hurtHero(p.dmg); } else p.onHit(p.tx, p.ty, p.target);
+        if (p.side === 'mob') { if (h.state !== 'dead') hurtHero(p.dmg, p.from); } else p.onHit(p.tx, p.ty, p.target);
         continue;
       }
       p.x += dx / dist * step; p.y += dy / dist * step;
@@ -1128,7 +1160,7 @@
       const alive = B.mobs.some((m) => m.state !== 'dead');
       if (B.mode === 'stage') {
         // B.hold: 연속 등반에서 다음 층으로 넘어가는 사이. 보스전도 몬스터도 잠깐 멈춘다
-        if (B.kills >= D.KILLS_PER_STAGE && S.autoBoss && !B.pendingBoss && !B.hold && !G.bossWaiting()) {
+        if (B.kills >= B.killsNeed() && S.autoBoss && !B.pendingBoss && !B.hold && !G.bossWaiting()) {
           B.pendingBoss = 1;
           after(0.45, () => { if (B.mode === 'stage' && B.pendingBoss && B.hero.state !== 'dead') startBoss(); else B.pendingBoss = 0; });
         }

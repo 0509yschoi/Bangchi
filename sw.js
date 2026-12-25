@@ -1,11 +1,11 @@
 /* 오프라인 실행용 서비스 워커: 첫 화면은 서버에 먼저 묻고, 나머지 파일은 캐시에 있으면 바로 쓴다 (신호가 약해도 바로 켜지게)
    CACHE 이름의 숫자는 js/data.js의 D.VERSION과 같아야 한다 (게임이 이 숫자를 읽어 새 버전이 나왔는지 안다).
    버전을 올릴 때는 python3 tools/bump_version.py <번호> <이름> 으로 한 번에 바꾼다 */
-const CACHE = 'bangchi-v146-awaykeep';
+const CACHE = 'bangchi-v147-miracle';
 // 주소 뒤에 표시를 붙여 받는 파일. 아래 목록은 tools/bump_version.py가 다시 쓴다 (index.html이 받는 주소와 같아야 두 번 받지 않는다)
 const VERSIONED = [
-  'css/style.css?v=754019c5', 'css/expedition.css?v=34fe79f8', 'css/theme.css?v=03170a7c', 'css/ads.css?v=3e8c331d', 'css/miracle.css?v=68bfd177', 'css/moment.css?v=14fcd7ed', 'css/road.css?v=d00d29e9',
-  'js/guard.js?v=0f1f3ce7', 'js/atlas.js?v=d82aa4ef', 'js/sfxdata.js?v=a7cdb9f1', 'js/util.js?v=186a45b8', 'js/data.js?v=4e0e7a8c', 'js/state.js?v=09619920', 'js/battle.js?v=4a8b585c', 'js/render.js?v=c4469eb2', 'js/audio.js?v=22ddd579', 'js/ui.js?v=48ea5415', 'js/ads.js?v=31861f67', 'js/miracle.js?v=6e7b02f9', 'js/moment.js?v=8f778e93', 'js/road.js?v=93298ada', 'js/main.js?v=93106547',
+  'css/style.css?v=754019c5', 'css/expedition.css?v=34fe79f8', 'css/theme.css?v=03170a7c', 'css/ads.css?v=68dfa646', 'css/miracle.css?v=f4b0e000', 'css/moment.css?v=525b8ae7', 'css/road.css?v=5ed7bf18',
+  'js/guard.js?v=0f1f3ce7', 'js/atlas.js?v=d82aa4ef', 'js/sfxdata.js?v=a7cdb9f1', 'js/util.js?v=186a45b8', 'js/data.js?v=dca9f6e9', 'js/state.js?v=d04345ac', 'js/battle.js?v=4a8b585c', 'js/render.js?v=c4469eb2', 'js/audio.js?v=22ddd579', 'js/ui.js?v=048b1dcc', 'js/ads.js?v=4cde25c6', 'js/miracle.js?v=51dc3765', 'js/moment.js?v=61d083ac', 'js/road.js?v=d85a4017', 'js/main.js?v=93106547',
   'assets/atlas.png?v=f4f7d8a3', 'assets/atlas_white.png?v=03315057',
 ];
 // 첫 화면 말고는 캐시에 든 것을 서버에 묻지 않고 쓴다. 그래서 무엇을 바꿔 올리든 꼭 tools/bump_version.py로 번호를 올린다

@@ -1,4 +1,4 @@
-(globalThis.PV = globalThis.PV || {}).ui = '48ea5415';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
+(globalThis.PV = globalThis.PV || {}).ui = '048b1dcc';      // 판 표시 (tools/bump_version.py가 이 파일 내용에서 뽑아 쓴다. 안전망이 섞였는지 본다)
 /* DOM UI — 상단 바, 전투 HUD, 하단 탭 패널, 팝업 */
 (function (G) {
   'use strict';
@@ -943,7 +943,7 @@
     if (open) h += '<div class="meta">' + icons + (G.weekDone(k) ? '<span class="keys">이번 주 완료</span>' : keyTag(keys)) + '</div>';
     h += '</div>';
     if (open) h += '<div class="btns"><button class="btn red" data-act="weekInfo" data-arg="' + k + '">' + (raid ? '토벌' : '도전') + '</button></div>';
-    return h + '</div>' + (open ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
+    return h + '</div>' + (!open || keys > 0 || G.weekDone(k) ? '' : G.Ads.btn('key', k, '한 번 더 입장 (오늘 ' + G.Ads.left('key') + '번)', 'wide')) + (open ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
   }
   /** 토벌, 보스 러시 자세히: 다음 보상, 단계별 보상, 입장. 자정에 입장 횟수와 주간 보상이 바뀌면 다시 그린다 (render) */
   function openWeek(k) {
@@ -1003,7 +1003,7 @@
       if (k === 'tower') h += '<button class="btn gray" data-act="climb">연속 등반</button>';
       h += '</div>';
     }
-    return h + '</div>' + (unlocked ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
+    return h + '</div>' + (unlocked && def.keys && st.keys <= 0 ? G.Ads.btn('key', k, '한 번 더 입장 (오늘 ' + G.Ads.left('key') + '번)', 'wide') : '') + (unlocked ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
   }
   function renderDungeon() {
     let h = '';
@@ -1035,7 +1035,7 @@
           const c = D.SUMMON_COST[n];
           h += '<button class="btn' + (n === 35 ? ' gold' : n === 100 ? ' green' : '') + cant('gem', c) + '" data-act="summon" data-arg="' + k + ':' + n + '"' + need('gem', c) + '><small>' + n + '회 소환</small>' + cost('ic_gem', c) + '</button>';
         });
-        h += '</div>';
+        h += '</div>' + G.Ads.btn('summon', k, '11회 무료 소환 (오늘 ' + G.Ads.left('summon') + '번)', 'wide');
       }
       h += (unlocked ? '' : lockOver(D.stageLabel(def.unlock) + ' 클리어 시 열림')) + '</div>';
     });
@@ -1539,9 +1539,8 @@
   UI.showOffline = function (r, onClaim) {
     if (!(r.gold > 0)) return;
     UI.offlineClaim = function (x2) {
-      // 2배: 광고 제거를 샀으면 바로, 아니면 광고를 본 뒤 (광고가 붙기 전까지는 G.showAd가 바로 넘어간다)
-      if (x2 && !G.owns('noAds') && !UI.offlineAdDone) { G.showAd(() => { UI.offlineAdDone = true; if (UI.offlineClaim) UI.offlineClaim(true); }); return; }
-      UI.offlineAdDone = false;
+      // 2배는 늘 무료, 3배는 광고를 본 뒤 (js/ads.js의 offline 자리)
+      const mul = x2 === 3 ? 3 : 2;
       const done = () => {
         // 보상을 넣고 받을 몫을 비우는 것(onClaim)을 한 번에 먼저 한다. 주워 둔 분실물의 다이아도 받을 때 넣는다
         G.gain(r);
@@ -1556,11 +1555,11 @@
       UI.offlineClaim = null;
       if (!x2) { done(); return; }
       // 2배: 숫자가 두 배로 차오르는 걸 보여 준 뒤 받는다
-      r = { sec: r.sec, gold: r.gold * 2, exp: r.exp * 2, stone: r.stone * 2, dust: (r.dust || 0) * 2 };
-      UI.toast('방치 보상 2배!', 'good'); sfx('coin');
+      r = { sec: r.sec, gold: r.gold * mul, exp: r.exp * mul, stone: r.stone * mul, dust: (r.dust || 0) * mul };
+      UI.toast('방치 보상 ' + mul + '배!', 'good'); sfx('coin');
       document.querySelectorAll('#modal-root .mfoot .btn').forEach((b) => { b.disabled = true; });
       const els = document.querySelectorAll('#modal-root .rw b[data-n]');
-      els.forEach((el) => { el.dataset.from = el.dataset.n; el.dataset.n = +el.dataset.n * 2; el.closest('.rw').classList.add('x2'); });
+      els.forEach((el) => { el.dataset.from = el.dataset.n; el.dataset.n = +el.dataset.n * mul; el.closest('.rw').classList.add('x2'); });
       countUp(els, true);
       setTimeout(done, 900); };
     const s = S(), found = lostAway(r.sec);
@@ -1584,6 +1583,7 @@
         (r.stone ? '<div class="rw">' + ibox('ic_stone', 42, 2) + '<b data-n="' + r.stone + '">' + U.fmt(r.stone) + '</b><span>강화석</span></div>' : '') +
         (r.dust ? '<div class="rw"><span class="ibox" style="width:42px;height:42px">' + starIco('#bfe3ff', 30) + '</span><b data-n="' + r.dust + '">' + U.fmt(r.dust) + '</b><span>별가루</span></div>' : '') + '</div>',
       foot: G.owns('noAds') ? '<button class="btn gold" data-act="offlineX2">2배로 받기</button>'
+        : G.Ads.ready('offline') ? '<button class="btn gray" data-act="offlineX2"><small>무료</small><b>2배로 받기</b></button>' + G.Ads.btn('offline', '', '3배로 받기')
         : '<button class="btn gray" data-act="offlineClaim">받기</button><button class="btn gold" data-act="offlineX2"><small>무료</small><b>2배로 받기</b></button>' });
     countUp(document.querySelectorAll('#modal-root .rw b[data-n]'));
     sfx('welcome');
@@ -2059,7 +2059,8 @@
     // 오늘 처음 들어오면 (편지, 이름 짓기가 끝난 뒤) 출석부를 한 번 펼친다.
     // 켜 둔 채 날이 바뀌어 다시 펼칠 때는 손을 뗀 지 1.5초가 지난 뒤에 (두드리는 손가락에 바로 닫히지 않게).
     // 보상 카드와 배너(재소환 축하의 본부 증축 줄 같은 것)가 사라진 뒤에
-    if (!UI.attendShown && G.attendCan() && !UI.modalKey && !UI.sleeping && !lateStory() && !story && s.introSeen && s.named && B.mode === 'stage' &&
+    // 처음 시작한 날은 첫 싸움부터 보여 주고, 몇 스테이지 지난 뒤에 펼친다
+    if (!UI.attendShown && G.attendCan() && (G.unlocked(4) || U.today(s.created) !== U.today()) && !UI.modalKey && !UI.sleeping && !lateStory() && !story && s.introSeen && s.named && B.mode === 'stage' &&
         !document.querySelector('.claimpop') && !(UI.attendDay && performance.now() - UI.lastInput < 1500)) {
       UI.attendT = (UI.attendT || 0) + dt;
       // 배너는 펼치는 순간에만 본다 (배속으로 빠르게 오를 때는 클리어 배너와 다음 보스 경고 사이가 3초보다 짧다)
@@ -2413,7 +2414,7 @@
       const n = G.cheerStep(), c = D.CHEER;
       UI.modal({ key: 'cheer', title: '여신의 응원', body: '<p class="mtext" style="padding:8px 0">지금 <b>' + n + '단계</b>: 공격력과 체력 +' + U.pct(n * c.per) + '<br><br>이번 원정의 최고 기록 근처에서 오래 막혀 있으면<br>' + (c.step / 60) + '분마다 한 단계씩 올라요. (최대 ' + c.max + '단계)<br>기록을 넘을 때마다 ' + c.clear + '단계씩 줄어들어요.</p>', foot: '<button class="btn gray" data-act="close">확인</button>' });
     },
-    buff(k) { if (G.owns('noAds')) return UI.toast('가호가 늘 켜져 있어요', 'good'); if (!G.buffOn(k) && G.buffLeft(k) <= 0) { if (offer('noAds')) return; return fail('오늘 가호는 다 받았어요. 내일 다시 채워져요'); } if (A.buff(k)) { sfx('buff'); B.emote(B.hero, 'hearts', 1.4); UI.toast('여신의 가호: ' + (k === 'atk' ? '공격력 2배' : '골드 획득 2배') + ' (' + (D.BUFF_DUR / 60) + '분, 오늘 ' + G.buffLeft(k) + '번 남음)', 'good'); } },
+    buff(k) { if (G.owns('noAds')) return UI.toast('가호가 늘 켜져 있어요', 'good'); if (!G.buffOn(k) && G.buffLeft(k) <= 0) { if (G.Ads.offerBuff(k)) return; if (offer('noAds')) return; return fail('오늘 가호는 다 받았어요. 내일 다시 채워져요'); } if (A.buff(k)) { sfx('buff'); B.emote(B.hero, 'hearts', 1.4); UI.toast('여신의 가호: ' + (k === 'atk' ? '공격력 2배' : '골드 획득 2배') + ' (' + (D.BUFF_DUR / 60) + '분, 오늘 ' + G.buffLeft(k) + '번 남음)', 'good'); } },
     bless(arg, el, ev) { const r = el.getBoundingClientRect(), R = G.R; B.bless(R.worldX(ev.clientX - r.left), R.worldY(ev.clientY - r.top)); },
     slot(i) {
       const s = S(), key = s.skills.slots[+i];
@@ -2550,7 +2551,7 @@
       if (k === 'gem') bump('cur-gem');
       UI.dirty = true; updateDots();
       openAttend(res.idx);
-      $('mfoot').innerHTML = '<button class="btn gray" data-act="close">확인</button>';
+      $('mfoot').innerHTML = '<button class="btn gray" data-act="close">확인</button>' + G.Ads.btn('attend', res.idx, '한 번 더 받기');
       // 7일차: 상자가 덜컹거리다 열리며 빛이 터진다
       if (res.idx === D.ATTEND.length - 1) {
         const c = document.querySelector('#modal-root .acell.d7');
@@ -2571,14 +2572,14 @@
       if (B.enterDungeon('trial', S().rank + 1)) { UI.dirty = true; } else fail(busyMsg('도전'));
     },
     rebirth() {
-      const gain = G.rebirthGain();
+      const gain = G.rebirthGain(), s0 = S();
       if (!G.rebirthOpen()) return fail(lockText(D.REBIRTH.unlock));
       if (gain <= 0) return fail('더 멀리 가야 증표를 받을 수 있어요');
       if (B.mode !== 'stage') return fail('전투가 끝난 뒤에 재소환할 수 있어요');
       UI.modal({ key: 'rebirth', title: '재소환', body: '<div class="rays">' + spr(G.heroSkin() + '_idle_f0', 3) + '</div>' +
         '<p class="mtext">스테이지, 골드, 능력치 강화가 처음으로 돌아가요.<br>대신 <b>' + tki() + '여신의 증표 +' + U.comma(gain) + '</b>' + U.josa(String(gain), '을/를').slice(String(gain).length) + ' 받아요.</p>' +
         '<p class="mtext"><small>레벨, 특성, 장비, 스킬, 동료, 다이아, 본부는 그대로예요.' + (G.hqCan() ? '<br>남은 골드는 본부 증축에 써요.' : '') + '</small></p>',
-        foot: '<button class="btn gray" data-act="close">조금 더 갈래요</button><button class="btn gold" data-act="rebirthYes">재소환!</button>',
+        foot: '<button class="btn gold" data-act="rebirthYes">재소환!' + (s0.rbBonus ? '<small>증표 +30%</small>' : '') + '</button>' + (s0.rbBonus ? '' : G.Ads.btn('rebirth', '', '증표 +' + U.comma(Math.ceil(gain * 0.3)) + ' 더 받기')),
         onClose: () => { UI.rbAfterAway = false; } });      // 일지를 기다리는 사이 이 창을 다시 열어 닫으면 마음을 바꾼 것으로 본다
     },
     rebirthYes() {
@@ -3061,7 +3062,7 @@
       const sb = $('stagebox'), minY = sb.offsetTop + sb.offsetHeight + el.offsetHeight + 8;
       if (boss) {
         // 보스 머리 위. 오른쪽 버튼 줄 밑으로 들어가지 않게 안쪽으로 당기고, 꼬리는 보스 쪽에 둔다
-        const br = Math.max(4, fw - R.cssX(ent.x) - 28), rx = Math.max(br, SIDEW);
+        const br = Math.max(4, fw - R.cssX(ent.x) - 28), rx = Math.max(SIDEW, Math.min(br, fw - SIDEW - el.offsetWidth));
         el.style.left = 'auto'; el.style.right = rx + 'px'; el.style.setProperty('--tx', Math.max(8, 14 - (rx - br)) + 'px');
         el.style.bottom = (fh - Math.max(minY, R.cssY(ent.y - ent.h * ent.scale - 3) - 6)) + 'px';
       } else {
