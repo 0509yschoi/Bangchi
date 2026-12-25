@@ -76,11 +76,9 @@ document.addEventListener('click', (e) => {   // 방치 보상을 받은 직후�
 
 def abyss(src):
     s = pathlib.Path(src).read_text(encoding='utf-8')
-    # 광고 보상은 하루 횟수 제한 그대로 두고 바로 준다 (보상형 광고는 서버가 있어야 붙일 수 있다)
-    s = swap(s, '  const br = window.AbyssAds;\n', '  onReward(); return;\n  const br = null;\n')
-    s = swap(s, 'function adTag() { return S.noAds ?', 'function adTag() { return true ?')
-    s = swap(s, '광고를 끝까지 보면 보상을 받습니다.', '하루 정해진 횟수만큼 보상을 받습니다.')
-    s = swap(s, '광고로 ${roulAdLe', '추가로 ${roulAdLe')
+    # 광고 방식은 게임(fun/30-ads.js)이 config.js 를 보고 정한다. rewarded ID가 없으면 혜택을 하루 횟수만큼 그냥 준다.
+    # 미리보기용 가짜 광고는 스토어판에서 켤 수 없게 한다
+    s = swap(s, 'const demoAds = () => window.ABYSS_DEMO_ADS === true || /[?&]ads=demo\\b/.test(location.search);', 'const demoAds = () => false;')
     # 결제가 없으므로 루비 충전과 광고 제거를 숨긴다. 루비는 플레이 보상으로만 얻는다
     i = s.index('  { k: "rNoAds"'); s = s[:i] + s[s.index('\n', i) + 1:]
     s = swap(s, 'const RUBY_PACKS = [', 'const RUBY_PACKS = []; const RUBY_PACKS_OFF = [')
@@ -94,10 +92,12 @@ for (const c of CHANGELOG) c.items = c.items.filter((t) => !/광고|유료|개�
 for (let i = CHANGELOG.length - 1; i >= 0; i--) if (!CHANGELOG[i].items.length) CHANGELOG.splice(i, 1);
 window.OSGame = {
   save() { save(); },
-  back() { if (!MODAL || MODAL.locked) return false; closeModal(); return true; },
+  pause() { adPause(true); },
+  resume() { adPause(false); },
+  back() { if (AD.busy) return true; if (!MODAL || MODAL.locked) return false; closeModal(); return true; },
 };
 document.addEventListener('click', (e) => {
-  if (e.target.closest('#claimBtn, #claim2Btn')) setTimeout(() => { if (!MODAL && window.OSAds) window.OSAds.break(); }, 900);
+  if (e.target.closest('#claimBtn, #claim2Btn')) adBreak(900);   // 미궁 결과를 닫은 뒤와 환생한 뒤는 게임 안에서 부른다
 });
 """) + '</body>')
     write('abyss', {'index.html': s})
