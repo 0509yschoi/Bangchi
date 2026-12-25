@@ -181,8 +181,8 @@ function genDeco(pts, lakes) {
 // ---------- 새 게임 ----------
 const DIFFS = {
   easy:   { name: '순한 맛', desc: '이웃이 늦게 움직이고 우리 생산 +20%', grace: 130, prod: 0.2, atk: 0.08, foe: -0.12, hold: 80 },
-  normal: { name: '보통', desc: '알맞은 긴장감', grace: 90, prod: 0.08, atk: 0, foe: 0, hold: 60 },
-  hard:   { name: '매운맛', desc: '이웃이 강하고 빠르다. 명성 +50%', grace: 50, prod: 0, atk: 0, foe: 0.18, hold: 45 },
+  normal: { name: '보통', desc: '알맞은 긴장감', grace: 90, prod: 0.08, atk: 0, foe: 0.1, hold: 60 },
+  hard:   { name: '매운맛', desc: '이웃이 강하고 빠르다. 명성 +50%', grace: 50, prod: 0, atk: 0, foe: 0.3, hold: 45 },
 };
 const diff = () => DIFFS[G.diff] || DIFFS.normal;
 function newGame(setup) {
@@ -656,20 +656,20 @@ const EVENTS = {
   throneOpen() {
     const v = G.villages[G.throne];
     return { icon: '👑', title: '왕도의 문이 열리다',
-      text: `백 년 동안 닫혀 있던 옛 왕도 ${v.name}의 성문이 열렸습니다. 지도 한가운데 왕관이 떠 있는 곳입니다.\n\n그곳을 차지하고 영지 ${CROWN_NEED}곳 이상을 ${CROWN_DAYS}일 동안 지키면 왕관을 씁니다. 다른 가문도 같은 꿈을 꿉니다.`,
+      text: `백 년 동안 닫혀 있던 옛 왕도 ${v.name}의 성문이 열렸습니다. 지도 한가운데 왕관이 떠 있는 곳입니다.\n\n그곳을 차지하고 영지 ${crownNeed()}곳 이상을 ${CROWN_DAYS}일 동안 지키면 왕관을 씁니다. 다른 가문도 같은 꿈을 꿉니다.`,
       choices: [{ label: '왕관을 향해', fn() {} }] };
   },
   throneFoe(d) {
     const t = T(d.from);
     if (!t.alive || G.villages[G.throne].owner !== d.from) return null;
     return { portrait: t, title: '왕관에 손을 뻗은 자',
-      text: `${j(tribeLabel(t), '이')} 옛 왕도를 차지했습니다. 영지 ${CROWN_NEED}곳을 거느린 채 ${diff().hold}일을 버티면 그들이 왕이 되고, 우리의 연대기는 거기서 끝납니다.\n\n왕도를 빼앗거나, 그들의 영지를 줄이십시오.`,
+      text: `${j(tribeLabel(t), '이')} 옛 왕도를 차지했습니다. 영지 ${crownNeed()}곳을 거느린 채 ${diff().hold}일을 버티면 그들이 왕이 되고, 우리의 연대기는 거기서 끝납니다.\n\n왕도를 빼앗거나, 그들의 영지를 줄이십시오.`,
       choices: [{ label: '두고 볼 수 없다', fn() {} }] };
   },
   intro() {
     const p = player();
     return { portrait: p, title: `${p.name}의 연대기`,
-      text: `영주 ${leaderTitle(p)}, 왕관이 사라진 땅에 오신 것을 환영합니다.\n\n· 건물을 올려 목재, 석재, 식량을 모으고 병사를 훈련하십시오.\n· 점선 테두리의 영지는 주인 없는 땅입니다. 병력을 보내 차지할 수 있습니다.\n· 다른 가문의 영주들은 저마다 성정이 있어 스스로 동맹을 맺고, 배신하고, 전쟁을 일으킵니다. 관계가 깊어지면 동맹에 초대받기도 합니다.\n· 영주는 나이를 먹고 언젠가 세상을 떠납니다. 후계자의 성정은 선대와 다를 수 있습니다.\n\n왕이 되는 길은 셋입니다.\n· 3년 차에 열리는 옛 왕도를 차지해 30일 지키기\n· 지도의 영지 절반을 차지하기\n· 살아남은 모든 가문을 우리 동맹 아래 모으기`,
+      text: `영주 ${leaderTitle(p)}, 왕관이 사라진 땅에 오신 것을 환영합니다.\n\n붉은 칼 표시가 붙은 이웃 땅부터 차지하고, 위쪽의 목표를 따라가 보십시오. 이웃 영주들은 저마다 성정이 있어 스스로 동맹을 맺고 배신합니다.\n\n왕이 되는 길은 셋입니다.\n· 3년 차에 열리는 옛 왕도를 차지해 30일 지키기\n· 지도의 영지 60%를 차지하기\n· 살아남은 모든 가문을 우리 동맹 아래 모으기`,
       choices: [{ label: '연대기를 시작한다', fn() {} }] };
   },
   allianceInvite(d) {
@@ -1007,7 +1007,7 @@ function aiDiplomacy(t) {
     let best = null;
     for (const o of G.tribes) {
       if (!o.alive || o.id === me || atWar(me, o.id) || sameAlliance(me, o.id)) continue;
-      if (o.isPlayer && G.day < diff().grace) continue;
+      if (o.isPlayer && G.day < Math.max(diff().grace, G.windUntil || 0)) continue;
       if (minVillageDist(me, o.id) > 380) continue;
       const ratio = myB / Math.max(1, blocStrength(o.id));
       if (ratio < 0.9) continue;
@@ -1077,7 +1077,7 @@ function flavorEvent() {
   const p = player();
   if (!p.alive) return;
   const pool = STORIES.filter(s => !(G.storySeen || {})[s.id] && (!s.when || guard('when.' + s.id, () => s.when({}), false)));
-  if (pool.length && chance(0.85)) {
+  if (pool.length && chance(0.96)) {
     const s = weightedPick(pool.map(x => [x, x.weight || 1]));
     G.storySeen[s.id] = G.day;
     queueEvent('story', { id: s.id });
@@ -1094,12 +1094,46 @@ function flavorEvent() {
   else queueEvent('festival', { cost: 80 });
 }
 
+// ---------- 집사: 남는 자원으로 알아서 짓습니다 ----------
+function stewardTick() {
+  if (!G.steward) return;
+  const t = player();
+  if (!t.alive) return;
+  let best = null;
+  for (const v of tribeVillages(t.id)) for (const k of BUILD_ORDER) {
+    if (v.b[k] >= MAX_LEVEL) continue;
+    const c = buildCost(k, v.b[k], t.id), sum = RES.reduce((s, r) => s + c[r], 0) * (k === 'wall' ? 1.6 : k === 'barracks' ? 1.1 : 1);
+    if (!best || sum < best.sum) best = { v, k, sum, c };
+  }
+  // 병사를 뽑을 몫은 남겨 둡니다
+  if (best && RES.every(r => t.res[r] >= best.c[r] * 2)) { pay(t.res, best.c); best.v.b[best.k]++; markDirty(); }
+}
+// ---------- 장터: 가장 남는 자원의 셋 중 하나를 가장 모자란 자원으로 (절반 값) ----------
+function tradeOffer() {
+  const s = player().res, o = RES.slice().sort((a, b) => s[b] - s[a]), give = o[0], get = o[2];
+  if (s[give] < 300 || s[give] < s[get] * 3) return null;
+  const n = Math.floor(s[give] / 3);
+  return { give, get, n, m: Math.floor(n / 2) };
+}
+// ---------- 병력 모으기: 다른 영지의 병사를 한곳으로 (영지마다 셋은 남김) ----------
+function gatherTo(vid) {
+  let n = 0;
+  for (const v of tribeVillages(G.playerId)) {
+    if (v.id === vid || (v.id === G.throne && throneOpen())) continue;
+    const u = { ...v.units }; let keep = 3;
+    for (const k of UNIT_KEYS) { const s = Math.min(keep, u[k]); u[k] -= s; keep -= s; }
+    if (sumUnits(u) && sendArmy(G.playerId, v.id, vid, u, 'move')) n += sumUnits(u);
+  }
+  return n;
+}
+
 // ---------- 시간 흐름 ----------
 function dailyTick() {
   for (const t of G.tribes) if (t.alive) { const pr = tribeProd(t); for (const r of RES) t.res[r] += pr[r]; }
   for (const t of G.tribes) if (t.alive && !t.isPlayer && (G.day + t.id) % 3 === 0) aiAct(t);
   if (G.day % MONTH_DAYS === 0) monthlyTick();
   if (G.day % YEAR_DAYS === 0) yearlyTick();
+  stewardTick();
   throneTick();
   emit('day', { day: G.day });
   checkVictory();
@@ -1108,7 +1142,9 @@ function dailyTick() {
 }
 
 // ---------- 옛 왕도와 왕관 ----------
-const CROWN_NEED = 7, CROWN_DAYS = 30;
+const CROWN_DAYS = 30;
+// 필요한 영지. 세월이 길어지면 지친 땅이 왕을 바라게 되어 조건이 느슨해집니다 (끝나지 않는 판을 막음)
+const crownNeed = () => clamp(7 - Math.floor((G.day - 240) / 60), 4, 7);
 registerDefaults(g => {
   g.battles = g.battles || [];
   g.storySeen = g.storySeen || {};
@@ -1137,7 +1173,7 @@ function throneTaken(t) {
 // 왕도 주인의 대관식까지 남은 날. 조건이 안 되면 null
 function crownLeft() {
   const o = G.villages[G.throne].owner;
-  if (!throneOpen() || o < 0 || tribeVillages(o).length < CROWN_NEED) return null;
+  if (!throneOpen() || o < 0 || tribeVillages(o).length < crownNeed()) return null;
   return Math.max(0, (T(o).isPlayer ? CROWN_DAYS : diff().hold) - (G.day - G.throneSince));
 }
 function throneTick() {
@@ -1148,7 +1184,7 @@ function throneTick() {
     queueEvent(v.owner > 0 ? 'throneFoe' : 'throneOpen', v.owner > 0 ? { from: v.owner } : {});
   }
   if (!throneOpen() || v.owner < 0) return;
-  if (tribeVillages(v.owner).length < CROWN_NEED) { G.throneSince = G.day; return; }   // 영지가 모자라면 처음부터 다시 셉니다
+  if (tribeVillages(v.owner).length < crownNeed()) { G.throneSince = G.day; return; }   // 영지가 모자라면 처음부터 다시 셉니다
   const left = crownLeft();
   if (left === 15) log('⏳', `${T(v.owner).isPlayer ? '우리' : T(v.owner).name}의 대관식까지 보름이 남았다.`, 'war', 3, [G.playerId]);
 }
@@ -1190,8 +1226,8 @@ function checkVictory() {
     return;
   }
   const mine = tribeVillages(p.id).length;
-  if (mine >= Math.ceil(G.villages.length * 0.5)) {
-    log('🏆', `${j(tribeLabel(p), '이')} 이 땅의 절반을 손에 넣었다. 새로운 왕조의 시작이었다.`, 'story', 3, [p.id]);
+  if (mine >= Math.ceil(G.villages.length * 0.6)) {
+    log('🏆', `${j(tribeLabel(p), '이')} 이 땅의 대부분을 손에 넣었다. 새로운 왕조의 시작이었다.`, 'story', 3, [p.id]);
     end({ win: true, kind: 'conquest' }); return;
   }
   const al = allianceOf(p.id);

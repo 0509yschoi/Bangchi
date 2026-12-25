@@ -1,0 +1,125 @@
+/* 왕관 없는 땅 - 목표 띠, 가문의 유산, 명성 셈 (legacy.js) */
+
+/* ---------- 목표 띠 (자원 바 아래) ---------- */
+.gl-strip { display: flex; gap: 6px; width: 100%; min-width: 0; }
+.gl-main, .gl-side, .gl-row {
+  position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer;
+  background: linear-gradient(#33281d, #261d14); color: var(--ink); font-family: inherit; min-height: 44px; margin: 0;
+}
+.gl-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 3px 9px 4px; text-align: left; }
+.gl-ic { flex: none; width: 24px; text-align: center; font-size: 18px; line-height: 1; }
+.gl-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.gl-tx b { font-family: var(--font-display); font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-tx small { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-n { flex: none; font-family: var(--font-display); font-size: 13px; color: var(--gold-hi); font-variant-numeric: tabular-nums; }
+.gl-bar { position: absolute; left: 0; bottom: 0; height: 3px; max-width: 100%; background: var(--gold); transition: width .4s; }
+.gl-claim {
+  flex: none; background: linear-gradient(#e0bb66, #a9832f); color: #1e150b; font-weight: 700; font-size: 13px; font-family: var(--font-display);
+  padding: 5px 11px; border-radius: 3px; box-shadow: 0 1px 0 #5a4313;
+}
+.gl-main.done, .gl-row.done { border-color: var(--gold-hi); background: linear-gradient(#4d3a1b, #35270f); }
+.gl-main.done { animation: gl-glow 1.4s ease-in-out infinite; }
+.gl-main:active, .gl-side:active, .gl-row:active { transform: translateY(1px); }
+.gl-side { flex: none; width: 44px; padding: 0; display: grid; place-items: center; font-size: 18px; line-height: 1; }
+.gl-side::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); background: var(--good); }
+.gl-side.done { border-color: var(--gold-hi); background: linear-gradient(#4d3a1b, #35270f); align-content: center; gap: 2px; }
+.gl-side.done span { font-size: 14px; }
+.gl-side em { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--gold-hi); }
+@keyframes gl-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(230, 198, 116, 0); } 50% { box-shadow: 0 0 0 3px rgba(230, 198, 116, .35); } }
+
+.gl-card h3 { display: flex; justify-content: space-between; align-items: baseline; }
+.gl-card h3 small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.gl-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 9px; text-align: left; }
+
+/* ---------- 보급 수레 ---------- */
+.lg-supply { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.lg-supply > div { flex: 1; min-width: 120px; display: flex; flex-direction: column; line-height: 1.35; }
+.lg-supply b { font-family: var(--font-display); color: var(--gold-hi); }
+.lg-supply small { color: var(--muted); font-size: 12.5px; }
+.lg-supply .btn { min-height: 42px; }
+.toast.lg-toast { border-left-color: var(--gold-hi); background: rgba(58, 44, 21, .96); }
+
+/* ---------- 첫 화면: 가문의 유산 (양피지 위) ---------- */
+.lg-box { border: 1px solid #8a6a3c; border-radius: var(--r); background: rgba(255, 250, 235, .4); text-align: left; color: var(--parch-ink); }
+.lg-head { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 7px 10px; background: none; border: 0; cursor: pointer; text-align: left; }
+.lg-seal {
+  flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; color: #f6e6d3;
+  background: radial-gradient(circle at 35% 35%, #c0453a, #7c2219); box-shadow: 0 1px 3px rgba(0, 0, 0, .4), inset 0 0 0 2px rgba(255, 220, 190, .18);
+}
+.lg-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+.lg-tx b { font-family: var(--font-display); font-size: 15px; color: #2a1d0f; }
+.lg-tx small { font-size: 12.5px; color: #6b5233; }
+.lg-pts { flex: none; text-align: right; display: flex; flex-direction: column; line-height: 1.1; }
+.lg-pts b { font-family: var(--font-display); font-size: 21px; color: #7c2219; font-variant-numeric: tabular-nums; }
+.lg-pts small { font-size: 11px; color: #6b5233; }
+.lg-arrow { flex: none; color: #6b5233; font-size: 13px; }
+.lg-daily { padding: 5px 12px; font-size: 12.5px; background: rgba(168, 131, 47, .22); border-top: 1px dashed #b89a68; color: #4f3510; }
+.lg-cats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid #b89a68; border-bottom: 1px solid #b89a68; }
+.lg-cats button { position: relative; min-height: 42px; border: 0; background: rgba(120, 80, 30, .1); font-family: var(--font-display); font-size: 14px; color: #6b5233; cursor: pointer; }
+.lg-cats button + button { border-left: 1px solid #cdb385; }
+.lg-cats button.on { background: #3a2a18; color: #f1dfae; }
+.lg-dot { position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #c0453a; }
+.lg-body { padding: 2px 10px 6px; }
+.lg-ic { flex: none; width: 28px; text-align: center; font-size: 20px; line-height: 1; filter: sepia(.35); }
+.lg-up { display: flex; align-items: center; gap: 9px; padding: 8px 0; border-bottom: 1px dashed #cdb385; min-height: 58px; }
+.lg-up:last-child { border-bottom: 0; }
+.lg-up .lg-tx b { font-size: 14.5px; }
+.lg-up em { font-style: normal; color: #7c2219; white-space: nowrap; }
+.lg-pips { display: flex; gap: 4px; margin: 3px 0; }
+.lg-pips i { width: 8px; height: 8px; transform: rotate(45deg); border: 1px solid #8a6a3c; }
+.lg-pips i.on { background: #9b2d24; border-color: #7c2219; }
+.lg-pips { padding-left: 2px; }
+.modal-card .lg-buy { flex: none; min-width: 66px; min-height: 42px; font-family: var(--font-display); font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; opacity: .55; }
+.modal-card .lg-buy.can { opacity: 1; background: linear-gradient(#a8362c, #7c2219); color: #f8ead6; border-color: #5a1810; box-shadow: 0 2px 0 #4a140d; }
+.modal-card .lg-buy.can:hover:not(:disabled) { color: #fff; }
+.lg-full { flex: none; min-width: 66px; text-align: center; font-family: var(--font-display); font-size: 13px; color: #7c2219; }
+.modal-card .lg-note { font-size: 13px; line-height: 1.6; color: #5a4428; margin: 4px 0; }
+.lg-rec { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 0 2px; text-align: center; }
+.lg-rec div { border: 1px solid #cdb385; padding: 6px 2px; background: rgba(255, 250, 235, .5); display: flex; flex-direction: column; }
+.lg-rec b { font-family: var(--font-display); font-size: 18px; color: #7c2219; }
+.lg-rec span { font-size: 11.5px; color: #6b5233; }
+.lg-run { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px dashed #cdb385; }
+.lg-run > div { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.4; }
+.lg-run b { font-family: var(--font-display); font-size: 14.5px; color: #2a1d0f; }
+.lg-run small { font-size: 12.5px; color: #6b5233; }
+.lg-run:not(.win) .shield { filter: grayscale(.6) opacity(.75); }
+.lg-crown { flex: none; font-size: 22px; color: #a07a1e; }
+
+/* ---------- 메뉴: 업적 ---------- */
+.lg-ach { text-align: left; border: 1px solid #b89a68; border-radius: var(--r); background: rgba(255, 250, 235, .35); }
+.lg-ach summary { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 4px 12px; cursor: pointer; font-family: var(--font-display); list-style: none; }
+.lg-ach summary::-webkit-details-marker { display: none; }
+.lg-ach summary span { color: #7c2219; }
+.lg-ach summary span::after { content: ' ▾'; color: #6b5233; }
+.lg-ach[open] summary span::after { content: ' ▴'; }
+.lg-ach > div { padding: 0 10px 6px; }
+.lg-a { display: flex; align-items: center; gap: 9px; padding: 6px 0; border-top: 1px dashed #cdb385; }
+.lg-a:not(.got) .lg-ic { filter: grayscale(1); opacity: .5; }
+.lg-a .lg-tx b { font-size: 14px; }
+.lg-f { flex: none; font-size: 12.5px; color: #6b5233; }
+.lg-a.got .lg-f { color: #7c2219; font-weight: 700; }
+
+/* ---------- 결과 화면 ---------- */
+.lg-tally { border: 1px solid #8a6a3c; border-radius: var(--r); padding: 10px 13px 12px; background: rgba(255, 250, 235, .5); text-align: left; display: flex; flex-direction: column; gap: 8px; }
+.modal-card .lg-tally h3 { text-align: center; margin: 0; padding-bottom: 6px; border-bottom: 3px double #b89a68; }
+.lg-rows { display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
+.lg-rows div { display: flex; align-items: baseline; gap: 6px; }
+.lg-rows i { flex: 1; border-bottom: 1px dotted #a88a58; transform: translateY(-4px); }
+.lg-rows b { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+.lg-sum { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #8a6a3c; padding-top: 6px; font-family: var(--font-display); }
+.lg-sum span { font-size: 16px; font-weight: 700; }
+.lg-sum b { font-size: 32px; line-height: 1.1; color: #7c2219; font-variant-numeric: tabular-nums; }
+.lg-tally.anim .lg-rows div, .lg-tally.anim .lg-sum { animation: lg-in .35s ease-out backwards; }
+.lg-tally .btn, .lg-wind .btn { min-height: 46px; width: 100%; font-size: 15px; }
+.lg-new { display: flex; align-items: center; gap: 10px; border: 1px solid #a8842c; background: rgba(201, 162, 74, .25); border-radius: 3px; padding: 7px 10px; }
+.lg-new span { display: flex; flex-direction: column; line-height: 1.4; }
+.lg-new b { font-family: var(--font-display); }
+.lg-new small { font-size: 12.5px; color: #5a4428; }
+.lg-wind { border: 1px solid #7c2219; border-radius: var(--r); background: rgba(155, 45, 36, .1); padding: 11px 13px 13px; text-align: left; display: flex; flex-direction: column; gap: 7px; }
+.lg-wind > b { font-family: var(--font-display); font-size: 16px; color: #7c2219; text-align: center; }
+.modal-card .lg-wind p { font-size: 14px; line-height: 1.6; }
+@keyframes lg-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .gl-main.done, .lg-tally.anim .lg-rows div, .lg-tally.anim .lg-sum { animation: none; }
+  .gl-bar { transition: none; }
+}

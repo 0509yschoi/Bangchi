@@ -4,6 +4,7 @@
 // =====================================================
 
 const UI = {
+  sheet: true, shownTab: null, zoom: 1, demoTip: false,
   inGame: false, tab: 'village', sel: null, from: null,
   send: { spear: 0, archer: 0, cav: 0 }, mission: 'conquer',
   modal: null, confirmFn: null, logFilter: 'all', setup: null, prevSpeed: 1,
@@ -13,6 +14,7 @@ const $ = s => document.querySelector(s);
 const NS = 'http://www.w3.org/2000/svg';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Math.floor(n).toLocaleString('ko-KR');
+const fmtS = n => (n >= 10000 ? (Math.floor(n / 1000) / 10).toLocaleString('ko-KR') + '만' : fmt(n));   // 좁은 자원 칸용
 const costHtml = c => RES.filter(r => c[r]).map(r => `<span class="cost">${RES_INFO[r].icon}${c[r]}</span>`).join('');
 const nl = s => esc(s).replace(/\n/g, '<br>');
 const TXT = '︎'; // 문장 기호를 이모지가 아닌 글자 모양으로 표시
@@ -30,7 +32,7 @@ function toast(text, cls) {
   d.className = 'toast ' + (cls || '');
   d.textContent = text;
   box.appendChild(d);
-  while (box.children.length > 3) box.firstChild.remove();
+  while (box.children.length > 2) box.firstChild.remove();
   setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, 4500);
 }
 onLog = e => { if (UI.inGame && (e.imp >= 2 || e.mine)) toast(e.text, e.mine ? 'mine' : ''); };
@@ -68,6 +70,7 @@ function buildMap() {
   h += `<g id="L-lines"></g><g id="L-vil"></g><g id="L-army"></g>`;
   h += `<rect x="0" y="0" width="${MAP_W}" height="${MAP_H}" fill="url(#vignette)" pointer-events="none"/>`;
   svg.innerHTML = h;
+  UI.lastVil = '';
   UI.armyEls.clear();
   UI.lastVil = '';
 }
@@ -76,6 +79,15 @@ const TOWER = 'M-6,10 V-6 H-8 V-12 H-5 V-9 H-2 V-12 H2 V-9 H5 V-12 H8 V-6 H6 V10
 const CASTLE = 'M-13,10 V-3 H-15 V-9 H-12 V-6 H-10 V-9 H-7 V-3 H-5 V-1 H5 V-3 H7 V-9 H10 V-6 H12 V-9 H15 V-3 H13 V10 Z';
 const KEEP = 'M-4,10 V-9 H-6 V-15 H-3 V-12 H-1 V-15 H1 V-12 H3 V-15 H6 V-9 H4 V10 Z';
 const DOOR = 'M-2.5,10 V5 A2.5,2.5 0 0 1 2.5,5 V10 Z';
+// 지금 보낼 수 있는 병력으로 넉넉히 이길 수 있는 곳인지 (지도의 칼 표시)
+function canTake(v) {
+  if (v.owner === G.playerId || (v.owner >= 0 && !atWar(G.playerId, v.owner)) || (v.id === G.throne && !throneOpen())) return false;
+  return tribeVillages(G.playerId).some(s => {
+    if (sumUnits(s.units) < 4) return false;
+    const m = baseMul(G.playerId, v.owner, v, { owner: G.playerId, units: s.units, type: 'conquer', officer: null });
+    return armyPower(s.units, v.units, 'atk') * m.att > defensePower(v.units, s.units, v.b.wall) * m.def * 1.15;
+  });
+}
 function renderVillages() {
   const incoming = new Set(G.armies.filter(a => a.type !== 'return' && a.type !== 'move' && a.owner !== G.playerId &&
     G.villages[a.to].owner === G.playerId).map(a => a.to));
@@ -96,8 +108,10 @@ function renderVillages() {
     vil += `<circle r="23" class="v-base${t ? '' : ' barb'}" style="${t ? `stroke:${t.color}` : ''}"/>`;
     vil += `<g transform="translate(0,1)">${icon}<path class="v-door" d="${DOOR}"/></g>`;
     if (t) vil += `<g transform="translate(13,-34) scale(.55)"><path d="${SHIELD_PATH}" fill="${t.color}" class="v-shield"/><text x="20" y="22" class="v-sigil">${t.emoji}${TXT}</text></g>`;
+    if (v.id === G.throne) vil += `<g class="v-throne${throneOpen() ? ' open' : ''}"><circle r="29"/><path transform="translate(0,-33)" d="M-12,6 L-14,-7 L-6,-1 L0,-10 L6,-1 L14,-7 L12,6 Z"/></g>`;
+    else if (canTake(v)) vil += `<g class="v-can" transform="translate(-19,-19)"><circle r="10"/><path d="M0,-7 L1.8,-4 V2 H4.5 V4 H1.2 V7 H-1.2 V4 H-4.5 V2 H-1.8 V-4 Z"/></g>`;
     if (v.capital && t) vil += `<text class="v-crown" x="-17" y="-20">♛${TXT}</text>`;
-    const label = v.name + (mine ? ` · ${sumUnits(v.units)}` : '');
+    const label = v.name + ` · ${sumUnits(v.units)}`;
     const w = label.length * 12.5 + 18;
     vil += `<g transform="translate(0,39)"><rect class="v-label-bg" x="${-w / 2}" y="-10" width="${w}" height="20" rx="3"/><text class="v-label" y="1">${esc(label)}</text></g></g>`;
   }
@@ -141,11 +155,21 @@ function renderArmies() {
 // ---------- 상단 바 ----------
 function renderTop() {
   const p = player(), pr = tribeProd(p);
-  $('#res').innerHTML = RES.map(r => `<div class="res" title="${RES_INFO[r].name}"><span class="ri">${RES_INFO[r].icon}</span><span class="rn">${RES_INFO[r].name}</span><b>${fmt(p.res[r])}</b><small>+${Math.round(pr[r])}</small></div>`).join('');
+  $('#res').innerHTML = RES.map(r => `<div class="res" title="${RES_INFO[r].name}"><span class="ri">${RES_INFO[r].icon}</span><span class="rn">${RES_INFO[r].name}</span><b>${fmtS(p.res[r])}</b><small>+${Math.round(pr[r])}</small></div>`).join('');
   const s = Math.floor((G.day % YEAR_DAYS) / SEASON_DAYS);
-  $('#date').innerHTML = `<small>왕관 없는 시대</small> ${Math.floor(G.day / YEAR_DAYS) + 1}년 ${SEASONS[s]} ${(G.day % SEASON_DAYS) + 1}일`;
+  $('#date').innerHTML = `${Math.floor(G.day / YEAR_DAYS) + 1}년 ${SEASONS[s]} ${(G.day % SEASON_DAYS) + 1}일`;
   document.querySelectorAll('#speed button').forEach(b => b.classList.toggle('on', +b.dataset.s === G.speed));
+  setHtml('#goals', Goals.stripHtml());
+  // 왕도 띠: 열리기 전 카운트다운, 열린 뒤에는 누가 왕관에 가까운지
+  const v = G.villages[G.throne], left = crownLeft(), o = v.owner, mineT = o === p.id;
+  let c = '';
+  if (!throneOpen()) { if (G.throneDay - G.day <= 45) c = `<button class="crownbar" data-act="sel" data-vid="${v.id}">👑 옛 왕도의 문이 열리기까지 <b>${G.throneDay - G.day}일</b></button>`; }
+  else if (left !== null) c = `<button class="crownbar ${mineT ? 'mine' : 'foe'}" data-act="sel" data-vid="${v.id}">👑 ${mineT ? '우리의 대관식까지' : esc(T(o).name) + '의 대관식까지'} <b>${left}일</b></button>`;
+  else if (mineT) c = `<button class="crownbar" data-act="sel" data-vid="${v.id}">👑 대관식을 열려면 영지 <b>${tribeVillages(o).length}/${crownNeed()}곳</b></button>`;
+  else c = `<button class="crownbar" data-act="sel" data-vid="${v.id}">👑 ${o < 0 ? '옛 왕도가 비어 있습니다' : `옛 왕도의 주인은 ${esc(T(o).name)}`}</button>`;
+  setHtml('#crown', c);
 }
+function setHtml(sel, h) { const el = $(sel); if (el && el.lastH !== h) { el.lastH = h; el.innerHTML = h; el.hidden = !h; } }
 
 // ---------- 공통 조각 ----------
 const traitChips = ts => ts.map(k => `<span class="chip" title="${esc(TRAITS[k].desc)}">${TRAITS[k].name}</span>`).join('');
@@ -170,8 +194,8 @@ function panelVillage() {
 }
 function panelOverview() {
   const p = player(), vs = tribeVillages(p.id);
-  let h = leaderCard(p);
-  h += `<div class="card"><h3>영지 ${vs.length}곳</h3><div class="list">`;
+  let h = '';
+  h += `<div class="card"><div class="chead"><h3>영지 ${vs.length}곳</h3><button class="btn xs${G.steward ? ' primary' : ''}" data-act="steward" aria-pressed="${!!G.steward}">집사 자동 건설 ${G.steward ? '켜짐' : '꺼짐'}</button></div><div class="list">`;
   for (const v of vs) h += `<button class="row-btn" data-act="sel" data-vid="${v.id}"><span>${v.capital ? '♛' + TXT + ' ' : ''}${esc(v.name)}</span><span class="muted small">병력 ${sumUnits(v.units)} / ${villageCap(v)}</span></button>`;
   h += `</div></div>`;
   const threats = G.armies.filter(a => a.owner !== p.id && a.type !== 'return' && a.type !== 'move' && G.villages[a.to].owner === p.id);
@@ -187,7 +211,10 @@ function panelOverview() {
     for (const a of mine) h += `<div class="small">[${label[a.type]}] ${esc(G.villages[a.to].name)} · ${unitsStr(a.units)} · ${Math.max(0, Math.ceil(a.arrive - G.time))}일 후</div>`;
     h += `</div>`;
   }
-  h += `<p class="hint">지도에서 영지를 선택하십시오. 점선 테두리의 영지는 주인 없는 땅이라 병력을 보내 차지할 수 있습니다.</p>`;
+  const tr = tradeOffer();
+  if (tr) h += `<div class="card trade"><div><b>장터</b><div class="muted small">남는 ${j(RES_INFO[tr.give].name, '을')} 모자란 ${j(RES_INFO[tr.get].name, '으로')} 바꿉니다</div></div><button class="btn" data-act="trade">${RES_INFO[tr.give].icon}${fmtS(tr.n)} → ${RES_INFO[tr.get].icon}${fmtS(tr.m)}</button></div>`;
+  h += cards('overview');
+  h += `<p class="hint">지도에서 붉은 칼 표시가 붙은 곳은 지금 병력으로 이길 수 있는 곳입니다.</p>`;
   return h;
 }
 function panelMyVillage(v) {
@@ -196,7 +223,7 @@ function panelMyVillage(v) {
     <div class="muted small">병력 ${sumUnits(v.units)} / ${villageCap(v)} · 성벽 ${v.b.wall}단계</div></div>`;
   h += `<div class="card"><h3>건물</h3>`;
   for (const k of BUILD_ORDER) {
-    const b = BUILDINGS[k], lvl = v.b[k], max = lvl >= MAX_LEVEL, c = buildCost(k, lvl), ok = !max && canAfford(t.res, c);
+    const b = BUILDINGS[k], lvl = v.b[k], max = lvl >= MAX_LEVEL, c = buildCost(k, lvl, t.id), ok = !max && canAfford(t.res, c);
     const eff = b.res ? `하루 +${prodRate(lvl)}${max ? '' : ` → ${prodRate(lvl + 1)}`}` : k === 'barracks' ? `주둔 한도 ${villageCap(v)}` : `방어 +${lvl * 12}%`;
     h += `<div class="brow"><div class="bicon">${b.icon}</div><div class="binfo"><b>${b.name}</b> <span class="lv">${lvl}단계</span>
       <div class="muted small">${b.desc} · ${eff}</div></div>
@@ -206,13 +233,13 @@ function panelMyVillage(v) {
   for (const k of UNIT_KEYS) {
     const u = UNITS[k], locked = v.b.barracks < u.req, m = maxTrainable(t, v, k);
     h += `<div class="brow${locked ? ' locked' : ''}"><div class="bicon">${u.icon}</div><div class="binfo"><b>${u.name}</b> <span class="lv">${v.units[k]}명</span>
-      <div class="muted small">공격 ${u.atk} · 방어 ${u.def} · ${u.desc}</div><div class="small">${costHtml(u.cost)}</div></div>`;
+      <div class="muted small">공격 ${u.atk} · 방어 ${u.def} · ${u.desc}</div><div class="small">${costHtml(unitCost(k, t.id))}</div></div>`;
     if (locked) h += `<div class="muted small lockmsg">병영 ${u.req}단계 필요</div>`;
     else h += `<div class="tbtns"><button class="btn xs" data-act="train" data-k="${k}" data-n="1" ${m >= 1 ? '' : 'disabled'}>+1</button><button class="btn xs" data-act="train" data-k="${k}" data-n="5" ${m >= 1 ? '' : 'disabled'}>+5</button><button class="btn xs" data-act="train" data-k="${k}" data-n="max" ${m >= 1 ? '' : 'disabled'}>최대 ${m}</button></div>`;
     h += `</div>`;
   }
   h += `</div>`;
-  if (tribeVillages(t.id).length > 1) h += sendForm(v, 'move');
+  if (tribeVillages(t.id).length > 1) h += `<button class="btn gather" data-act="gather">다른 영지의 병력을 이곳으로 모으기</button>` + sendForm(v, 'move');
   h += `<p class="hint">다른 영지를 선택해 공격하거나, 주인 없는 땅을 차지하십시오.</p>`;
   return h;
 }
@@ -223,43 +250,54 @@ function panelTarget(v) {
   h += `</div><div class="card"><h3>정찰 보고</h3><div class="intel">${UNIT_KEYS.map(k => `<span>${UNITS[k].icon} ${UNITS[k].name} <b>${v.units[k]}</b></span>`).join('')}<span>🏰 성벽 <b>${v.b.wall}</b>단계</span></div></div>`;
   if (t) h += `<div class="card leader-mini">${shieldSvg(t, 'sm')}<div><div><b>${esc(leaderTitle(t))}</b> <span class="muted small">${t.leader.age}세</span></div><div class="traits">${traitChips(t.leader.traits)}</div></div><button class="btn xs" data-act="tab" data-tab="diplo">외교 →</button></div>`;
   if (t && sameAlliance(p.id, t.id)) h += `<div class="card note">같은 동맹의 가문이라 공격할 수 없습니다.</div>`;
+  else if (v.id === G.throne && !throneOpen()) h += `<div class="card note">옛 왕도의 성문은 아직 굳게 닫혀 있습니다. ${G.throneDay - G.day}일 뒤에 열립니다.</div>`;
   else if (t && !atWar(p.id, t.id)) h += `<div class="card note"><p>지금은 평화 상태입니다. 공격하려면 먼저 선전포고해야 합니다.</p><button class="btn danger sm" data-act="war" data-tid="${t.id}">선전포고</button></div>`;
   else h += sendForm(v, 'attack');
-  return h;
+  return h + cards('target', v);
 }
+const sendMul = (target, units) => baseMul(G.playerId, target.owner, target, { owner: G.playerId, units, type: UI.mission, officer: Officers.pick });
 function sendForm(target, mode) {
   const p = player();
   const srcs = tribeVillages(p.id).filter(x => x.id !== target.id).sort((a, b) => dist(a, target) - dist(b, target));
   if (!srcs.length) return `<div class="card note">병력을 보낼 영지가 없습니다.</div>`;
-  if (UI.from == null || !srcs.some(s => s.id === UI.from)) UI.from = srcs[0].id;
+  if (UI.from == null || !srcs.some(s => s.id === UI.from)) {
+    // 가깝고 병력이 많은 곳을 먼저 고르고, 공격이면 병력도 미리 채워 둡니다
+    UI.from = srcs.slice().sort((a, b) => sumUnits(b.units) / (150 + dist(b, target)) - sumUnits(a.units) / (150 + dist(a, target)))[0].id;
+    if (mode === 'attack') UI.send = { ...G.villages[UI.from].units };
+  }
   const src = G.villages[UI.from];
   for (const k of UNIT_KEYS) UI.send[k] = clamp(UI.send[k], 0, src.units[k]);
   let h = `<div class="card send"><h3>${mode === 'move' ? '이 영지로 병력 이동' : '출정'}</h3>`;
-  h += `<div class="label">출발 영지</div><div class="srcs">` + srcs.map(s => `<button class="src${s.id === UI.from ? ' on' : ''}" data-act="from" data-vid="${s.id}">${esc(s.name)}<small>병력 ${sumUnits(s.units)} · ${Math.ceil(dist(s, target) / 45)}일 거리</small></button>`).join('') + `</div>`;
+  h += `<div class="label">출발 영지</div><div class="srcs">` + srcs.map(s => `<button class="src${s.id === UI.from ? ' on' : ''}" data-act="from" data-vid="${s.id}">${esc(s.name)}<small>병력 ${sumUnits(s.units)} · ${Math.ceil(travelDays(s, target, { spear: 1 }, p.id))}일 거리</small></button>`).join('') + `</div>`;
+  h += `<div class="presets"><button class="btn xs" data-act="preset" data-n="1">전부</button><button class="btn xs" data-act="preset" data-n=".5">절반</button>${mode === 'attack' ? '<button class="btn xs" data-act="preset" data-n="win">이길 만큼</button>' : ''}<button class="btn xs" data-act="preset" data-n="0">비우기</button></div>`;
   for (const k of UNIT_KEYS) {
+    if (!src.units[k]) continue;
     h += `<div class="srow"><span class="sname">${UNITS[k].icon} ${UNITS[k].name}<small> / ${src.units[k]}</small></span>
       <span class="stepper"><button class="btn xs" data-act="cnt" data-k="${k}" data-d="-5">-5</button><button class="btn xs" data-act="cnt" data-k="${k}" data-d="-1">−</button><b class="cnt">${UI.send[k]}</b><button class="btn xs" data-act="cnt" data-k="${k}" data-d="1">+</button><button class="btn xs" data-act="cnt" data-k="${k}" data-d="all">전부</button></span></div>`;
   }
+  let word = null;
+  h += cards('sendform', { target, mode });
   const total = sumUnits(UI.send);
   if (mode === 'attack') {
     h += `<div class="label">임무</div><div class="seg"><button class="${UI.mission === 'conquer' ? 'on' : ''}" data-act="mission" data-m="conquer">점령</button><button class="${UI.mission === 'raid' ? 'on' : ''}" data-act="mission" data-m="raid">약탈</button></div>`;
     h += `<div class="muted small">${UI.mission === 'conquer' ? '승리하면 영지를 차지하고 살아남은 병력이 그곳에 주둔합니다.' : '승리하면 물자를 빼앗아 귀환합니다.'}</div>`;
     if (total) {
-      const r = battle(UI.send, target.units, target.b.wall), ratio = r.A / r.D;
-      const f = ratio > 1.5 ? ['good', '승리가 확실합니다'] : ratio > 1.1 ? ['good', '우세합니다'] : ratio > 0.9 ? ['warn', '승패를 알 수 없습니다'] : ['bad', '패배할 것입니다'];
+      const r = battle(UI.send, target.units, target.b.wall, sendMul(target, UI.send)), ratio = r.A / r.D;
+      const f = ratio > 1.5 ? ['good', '승리가 확실합니다'] : ratio > 1.1 ? ['good', '우세합니다'] : ratio > 0.9 ? ['warn', '승패를 알 수 없습니다'] : ['bad', '불리합니다'];
+      word = ratio > 1.5 ? ['good', '승리 확실'] : ratio > 1.1 ? ['good', '우세'] : ratio > 0.9 ? ['warn', '막상막하'] : ['bad', '열세'];
       const loss = r.attWin ? Math.round(Math.pow(r.D / r.A, 1.5) * 100) : 100;
       h += `<div class="forecast ${f[0]}"><b>참모의 판단: ${f[1]}</b><span class="small">공격력 ${Math.round(r.A)} 대 방어력 ${Math.round(r.D)} · 예상 손실 ${loss}%</span></div>`;
     }
   }
-  const days = total ? Math.ceil(travelDays(src, target, UI.send)) : 0;
-  h += `<div class="sendbar"><span class="small">${total ? `행군 ${days}일` : '보낼 병력을 정하십시오'}</span><button class="btn primary" data-act="go" data-mode="${mode}" ${total ? '' : 'disabled'}>${mode === 'move' ? '이동 명령' : '출정 명령'}</button></div></div>`;
+  const days = total ? Math.ceil(travelDays(src, target, UI.send, p.id)) : 0;
+  h += `<div class="sendbar"><span class="small">${total ? `${word ? `<b class="${word[0]}">${word[1]}</b><br>` : ''}병력 ${total} · 행군 ${days}일` : '보낼 병력을 정하십시오'}</span><button class="btn primary" data-act="go" data-mode="${mode}" ${total ? '' : 'disabled'}>${mode === 'move' ? '이동 명령' : '출정 명령'}</button></div></div>`;
   return h;
 }
 
 // ---------- 패널: 외교 ----------
 function panelDiplo() {
   const p = player();
-  let h = leaderCard(p);
+  let h = '';
   const others = G.tribes.filter(t => !t.isPlayer).sort((a, b) => (b.alive - a.alive) || getRel(p.id, b.id) - getRel(p.id, a.id));
   for (const t of others) {
     if (!t.alive) { h += `<div class="card tribe dead">${shieldSvg(t, 'sm')}<div><b>${esc(t.name)}</b><div class="muted small">멸문한 가문</div></div></div>`; continue; }
@@ -275,7 +313,7 @@ function panelDiplo() {
       <div class="chips">${relStatus(t)}${al ? `<span class="chip">${al.emblem}${TXT} ${esc(al.name)}${al.leader === t.id ? ' 맹주' : ''}</span>` : ''}${foes ? `<span class="chip bad">교전: ${esc(foes)}</span>` : ''}</div>
       <div class="dactions">${diploButtons(t)}</div></div>`;
   }
-  return h;
+  return h + panelAlliance();
 }
 function diploButtons(t) {
   const p = player(), war = atWar(p.id, t.id);
@@ -334,11 +372,15 @@ function panelChron() {
   return h + `</div>`;
 }
 
+const housePerkText = i => (HOUSE_PERKS[i] ? `가문의 전통 「${HOUSE_PERKS[i].name}」: ${HOUSE_PERKS[i].desc}` : '');
 function renderPanel() {
   const box = $('#panel');
+  if (UI.tab === 'alliance') UI.tab = 'diplo';
+  if (UI.shownTab !== UI.tab) { UI.shownTab = UI.tab; UI.sheet = true; }
+  $('#app').classList.toggle('closed', !UI.sheet);
   let h;
   if (UI.tab === 'diplo') h = panelDiplo();
-  else if (UI.tab === 'alliance') h = panelAlliance();
+  else if (UI.tab === 'house') h = leaderCard(player()) + `<p class="hint perk">${esc(housePerkText(G.house))}</p>` + cards('house');
   else if (UI.tab === 'chron') h = panelChron();
   else h = panelVillage();
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === UI.tab));
@@ -371,53 +413,62 @@ function confirmBox(title, text, yesLabel, fn) {
 function showNextEvent() {
   while (G.events.length) {
     const ev = G.events[0];
-    const def = EVENTS[ev.type] ? EVENTS[ev.type](ev.data) : null;
+    const def = EVENTS[ev.type] ? guard('event.' + ev.type, () => EVENTS[ev.type](ev.data), null) : null;
     if (!def) { G.events.shift(); continue; }
     UI.curEvent = def;
-    const head = def.portrait ? shieldSvg(def.portrait, 'lg') : `<div class="ev-icon">${def.icon}</div>`;
-    openModal(`${head}<div class="eyebrow">${dateStr(G.day)}</div><h2>${esc(def.title)}</h2><p>${nl(def.text)}</p><div class="choices">${def.choices.map((c, i) => `<button class="btn${i === 0 ? ' primary' : ''}" data-act="choice" data-i="${i}" ${c.disabled ? 'disabled' : ''}>${esc(c.label)}</button>`).join('')}</div>`, 'event');
+    const head = def.portrait ? shieldSvg(def.portrait, 'lg') : `<div class="ev-icon">${def.icon || '📜'}</div>`;
+    const btn = (c, i) => `<button class="btn choice${i === 0 && !def.cls ? ' primary' : ''} ${c.cls || ''}" data-act="choice" data-i="${i}" ${c.disabled ? 'disabled' : ''}>${c.iconHtml || c.icon ? `<span class="ci">${c.iconHtml || esc(c.icon)}</span>` : ''}<span class="cl">${esc(c.label)}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</span></button>`;
+    openModal(`${head}<div class="eyebrow">${dateStr(G.day)}</div><h2>${esc(def.title)}</h2>${def.text ? `<p>${nl(def.text)}</p>` : ''}${def.html || ''}<div class="choices">${def.choices.map(btn).join('')}</div>${def.adSlot ? `<div class="adrow">${adBtn(def.adSlot)}</div>` : ''}`, 'event');
+    if (def.cls) $('#modal-card').classList.add(...def.cls.split(' '));
+    UI.evType = ev.type; UI.evAt = performance.now();
     return;
   }
 }
 function howToHtml() {
   return `<details class="howto"><summary>통치의 기본</summary><ul>
-    <li>목재, 석재, 식량은 매일 모입니다. 벌목장, 채석장, 농지를 올리면 생산이 늘어납니다.</li>
-    <li>병영을 올리면 궁병(2단계)과 기병(3단계)을 징집할 수 있습니다.</li>
-    <li>상성: 창병은 기병에, 기병은 궁병에, 궁병은 창병에 강합니다.</li>
-    <li>다른 영지를 선택해 병력을 보내 점령하거나 약탈하십시오. 행군에는 며칠이 걸립니다.</li>
-    <li>관계가 깊어지면 맹약을 맺을 수 있습니다. 맹우가 공격받으면 원군 요청이 옵니다.</li>
-    <li>영주는 늙고 죽습니다. 후계자의 성정에 따라 가문의 앞날이 달라집니다.</li>
-    <li>정지 버튼으로 시간을 멈추고, 속도 버튼으로 빠르게 할 수 있습니다. 진행 상황은 자동 저장됩니다.</li></ul></details>`;
+    <li>영지를 넓히고, 3년 차에 열리는 옛 왕도를 차지해 영지 7곳 이상으로 30일을 지키면 왕이 됩니다. 다른 가문이 먼저 왕관을 쓰면 집니다.</li>
+    <li>지도에서 붉은 칼 표시가 붙은 곳은 지금 이길 수 있는 곳입니다.</li>
+    <li>전투에서는 돌격이 사격을, 사격이 방진을, 방진이 돌격을 이깁니다. 적의 움직임을 보고 고르십시오.</li>
+    <li>병종 상성은 창병이 기병에, 기병이 궁병에, 궁병이 창병에 강합니다.</li>
+    <li>위세가 오르면 칙령을 한 장 고릅니다. 가신은 전투와 살림을 돕습니다.</li>
+    <li>져도 명성이 남아 다음 연대기를 더 강하게 시작합니다.</li>
+    <li>정지 버튼으로 시간을 멈추고, 속도 버튼으로 빠르게 할 수 있습니다.</li></ul></details>`;
 }
 function showStart() {
   UI.inGame = false;
-  if (!UI.setup) UI.setup = { mascot: Math.floor(Math.random() * TRIBE_TEMPLATES.length), leader: makeLeader({}) };
+  if (!UI.setup) UI.setup = { mascot: pick(TRIBE_TEMPLATES.map((_, i) => i).filter(i => Legacy.houseOpen(i))), leader: makeLeader({}), diff: 'normal' };
   const s = UI.setup, tp = TRIBE_TEMPLATES[s.mascot];
   const fake = { color: tp.color, emoji: tp.sigil };
   let h = `<div class="start-hero">${shieldSvg(fake, 'lg')}<h1>왕관 없는 땅</h1>
     <p class="lead">왕관이 사라진 지 백 년. 일곱 가문이 패권을 다툰다.<br>영주는 늙고, 후계자는 다른 꿈을 꾼다. 당신 가문의 연대기를 써 내려가십시오.</p></div>`;
-  h += `<h3>가문 선택</h3><div class="houses">` + TRIBE_TEMPLATES.map((t, i) => `<button class="house${i === s.mascot ? ' on' : ''}" data-act="mascot" data-i="${i}">${shieldSvg({ color: t.color, emoji: t.sigil }, 'sm')}<small>${t.name}</small></button>`).join('') + `</div>`;
+  h += `<h3>가문 선택</h3><div class="houses">` + TRIBE_TEMPLATES.map((t, i) => `<button class="house${i === s.mascot ? ' on' : ''}${Legacy.houseOpen(i) ? '' : ' locked'}" data-act="mascot" data-i="${i}">${shieldSvg({ color: t.color, emoji: t.sigil }, 'sm')}<small>${Legacy.houseOpen(i) ? t.name : '잠김'}</small></button>`).join('') + `</div><p class="perk">${esc(housePerkText(s.mascot))}</p>`;
+  h += `<h3>난이도</h3><div class="seg diffs">` + Object.keys(DIFFS).map(k => `<button class="${s.diff === k ? 'on' : ''}" data-act="diff" data-k="${k}">${DIFFS[k].name}</button>`).join('') + `</div><p class="perk">${esc(DIFFS[s.diff].desc)}</p>`;
   h += `<h3>초대 영주</h3><div class="card leader start-leader"><div class="linfo"><div class="eyebrow">${tp.name} 가문</div><div class="lname">${TRAITS[s.leader.traits[0]].adj} ${esc(s.leader.name)} <span class="muted">${s.leader.age}세</span></div>
     <div class="traits">${traitChips(s.leader.traits)}</div><div class="small muted">${s.leader.traits.map(k => `${TRAITS[k].name}: ${TRAITS[k].desc}`).join(' · ')}</div></div>
     <button class="btn sm" data-act="reroll">다른 후보</button></div>`;
   h += `<div class="startbtns">${hasSave() ? '<button class="btn" data-act="continue">이어서 하기</button>' : ''}<button class="btn primary big" data-act="start">연대기를 시작한다</button></div>`;
-  h += howToHtml();
+  h += cards('start') + howToHtml();
+  const st = UI.modal === 'start' ? $('#modal-card').scrollTop : 0;
   openModal(h, 'start');
+  $('#modal-card').scrollTop = st;
 }
 function showMenu() {
-  openModal(`<h2>메뉴</h2>${howToHtml()}<div class="choices"><button class="btn primary" data-act="no">계속하기</button><button class="btn danger" data-act="newgame">새 연대기 시작</button></div><p class="muted small">진행 상황은 5일마다 이 브라우저에 자동 저장됩니다.</p>`, 'menu');
+  openModal(`<h2>메뉴</h2>${cards('menu')}${howToHtml()}<div class="choices"><button class="btn primary" data-act="no">계속하기</button><button class="btn danger" data-act="newgame">새 연대기 시작</button></div><p class="muted small">진행 상황은 이 기기에 자동으로 저장됩니다.</p>`, 'menu');
 }
 function showGameOver() {
   const o = G.over, p = player();
   const story = G.log.filter(e => e.mine && e.imp >= 2).slice(-8);
-  const title = o.win ? (o.kind === 'alliance' ? '동맹의 평화' : '새로운 왕조') : '가문의 몰락';
+  const title = { crown: '왕관을 쓰다', alliance: '동맹의 평화', conquest: '새로운 왕조', other: '다른 왕의 시대' }[o.kind] || '가문의 몰락';
   const lead = o.win
     ? `${j(p.name, '이')} ${dateStr(o.day)}에 연대기의 마지막 장을 썼습니다.`
+    : o.kind === 'other' ? `${dateStr(o.day)}, ${j(T(o.by).name, '이')} 왕관을 썼습니다. ${j(p.name, '은')} 새 왕의 신하가 되었습니다.`
     : `${j(p.name, '은')} ${dateStr(o.day)}에 마지막 영지를 잃었습니다. 그러나 그 이름은 연대기에 남았습니다.`;
   let h = `${shieldSvg(p, 'lg')}<h2>${title}</h2><p>${esc(lead)}</p>
     <div class="stats"><div><b>${tribeVillages(p.id).length}</b><span>영지</span></div><div><b>${G.stats.won}</b><span>승리한 전투</span></div><div><b>${G.stats.lost}</b><span>패배한 전투</span></div><div><b>${G.stats.conquered}</b><span>점령</span></div></div>`;
   if (story.length) h += `<h3>${esc(p.name)}의 연대기</h3><div class="log">${story.map(e => `<div class="logitem"><div class="ldate">${dateStr(e.day)}</div><div>${esc(e.text)}</div></div>`).join('')}</div>`;
   h += `<div class="choices"><button class="btn primary" data-act="newgame">새 연대기 시작</button></div>`;
+  h = h.replace('<h3>' + esc(p.name) + '의 연대기', cards('over') + '<h3>' + esc(p.name) + '의 연대기');
+  if (!story.length) h = h.replace('<div class="choices">', cards('over') + '<div class="choices">');
   openModal(h, 'over');
 }
 
@@ -428,24 +479,54 @@ function enterGame() {
   UI.send = { spear: 0, archer: 0, cav: 0 };
   closeModal();
   renderAll();
-  // 좁은 화면에서는 지도를 우리 수도 쪽으로 스크롤
-  const sc = $('.mapscroll'), c = capital(G.playerId);
-  if (sc && c && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = c.x / MAP_W * sc.scrollWidth - sc.clientWidth / 2;
+  requestAnimationFrame(() => centerOn(capital(G.playerId), false));
+}
+// 지도를 그 영지가 보이는 곳으로 옮깁니다
+function centerOn(v, smooth = true) {
+  const sc = $('.mapscroll'), m = $('#map');
+  if (!v || !sc || !m) return;
+  const w = m.clientWidth || m.getBoundingClientRect().width, h = m.getBoundingClientRect().height;
+  sc.scrollTo({ left: v.x / MAP_W * w - sc.clientWidth / 2, top: v.y / MAP_H * h - sc.clientHeight / 2, behavior: smooth ? 'smooth' : 'auto' });
+}
+function setZoom(z) {
+  const sc = $('.mapscroll'), w = $('#map').getBoundingClientRect().width || 1;
+  const at = { x: (sc.scrollLeft + sc.clientWidth / 2) / w * MAP_W, y: (sc.scrollTop + sc.clientHeight / 2) / w * MAP_W };
+  UI.zoom = clamp(z, 0.55, 1.7);
+  $('#map').style.setProperty('--z', UI.zoom);
+  centerOn(at, false);
 }
 function selectVillage(id) {
   if (UI.sel !== id) {
     UI.sel = id; UI.from = null; UI.send = { spear: 0, archer: 0, cav: 0 };
     UI.mission = 'conquer';
   }
-  if (UI.tab !== 'village') { UI.tab = 'village'; $('#panel').scrollTop = 0; }
-  markDirty();
+  UI.tab = 'village'; UI.sheet = true; $('#panel').scrollTop = 0;
+  renderAll();
+  requestAnimationFrame(() => centerOn(G.villages[id]));
 }
 
 // ---------- 입력 ----------
 function handle(act, ds) {
   const p = G ? player() : null;
   switch (act) {
-    case 'tab': UI.tab = ds.tab; $('#panel').scrollTop = 0; break;
+    case 'tab':
+      if (UI.tab === ds.tab && UI.sheet && UI.sel == null) { UI.sheet = false; break; }   // 같은 탭을 다시 누르면 접어서 지도를 넓게
+      if (ds.tab === 'village') UI.sel = null;
+      UI.tab = ds.tab; UI.sheet = true; $('#panel').scrollTop = 0; break;
+    case 'zoom': setZoom(UI.zoom * +ds.z); break;
+    case 'home': centerOn(capital(p.id)); break;
+    case 'trade': { const o = tradeOffer(); if (o) { p.res[o.give] -= o.n; p.res[o.get] += o.m; Sfx.play('coin'); toast(`${j(RES_INFO[o.get].name, '을')} ${fmt(o.m)}만큼 들여왔습니다.`, 'mine'); } break; }
+    case 'steward': G.steward = !G.steward; toast(G.steward ? '집사가 남는 자원으로 알아서 건물을 올립니다.' : '이제 건물은 직접 올립니다.'); break;
+    case 'gather': { const n = gatherTo(UI.sel); toast(n ? `병력 ${n}명이 ${j(G.villages[UI.sel].name, '으로')} 모입니다.` : '보낼 만한 병력이 없습니다.', n ? 'mine' : ''); break; }
+    case 'preset': {
+      const have = G.villages[UI.from].units, tg = G.villages[UI.sel];
+      if (ds.n !== 'win') { for (const k of UNIT_KEYS) UI.send[k] = Math.floor(have[k] * +ds.n); break; }
+      let f = 0.1;
+      for (; f < 1; f += 0.05) { const u = {}; for (const k of UNIT_KEYS) u[k] = Math.ceil(have[k] * f); const r = battle(u, tg.units, tg.b.wall, sendMul(tg, u)); if (r.A > r.D * 1.4) break; }
+      for (const k of UNIT_KEYS) UI.send[k] = Math.min(have[k], Math.ceil(have[k] * Math.min(1, f)));
+      break;
+    }
+    case 'diff': UI.setup.diff = ds.k; showStart(); return;
     case 'sel': selectVillage(+ds.vid); break;
     case 'desel': UI.sel = null; break;
     case 'up': { const r = upgradeBuilding(p.id, UI.sel, ds.k); if (r !== true) toast(r); break; }
@@ -455,7 +536,7 @@ function handle(act, ds) {
       if (!trainUnits(p.id, UI.sel, ds.k, n)) toast('자원이 부족하거나 주둔 한도가 찼습니다.');
       break;
     }
-    case 'from': UI.from = +ds.vid; UI.send = { spear: 0, archer: 0, cav: 0 }; break;
+    case 'from': UI.from = +ds.vid; UI.send = { ...G.villages[UI.from].units }; break;
     case 'cnt': {
       const have = G.villages[UI.from].units[ds.k];
       UI.send[ds.k] = ds.d === 'all' ? have : clamp(UI.send[ds.k] + +ds.d, 0, have);
@@ -465,9 +546,10 @@ function handle(act, ds) {
     case 'go': {
       const target = G.villages[UI.sel];
       if (ds.mode === 'attack' && target.owner >= 0 && (!atWar(p.id, target.owner) || sameAlliance(p.id, target.owner))) { toast('이 가문과는 전쟁 중이 아닙니다.'); break; }
-      const a = sendArmy(p.id, UI.from, UI.sel, UI.send, ds.mode === 'move' ? 'move' : UI.mission);
+      const a = sendArmy(p.id, UI.from, UI.sel, UI.send, ds.mode === 'move' ? 'move' : UI.mission, { officer: Officers.take() });
       if (a) {
-        toast(`병력 ${sumUnits(a.units)}이 ${target.name}${ds.mode === 'move' ? '(으)로 이동합니다' : '(으)로 출정했습니다'}. ${Math.ceil(a.arrive - G.time)}일 뒤 도착합니다.`, 'mine');
+        if (a.officer == null) delete a.officer;
+        toast(`병력 ${sumUnits(a.units)}명이 ${j(target.name, '으로')} ${ds.mode === 'move' ? '이동합니다' : '출정했습니다'}. ${Math.ceil(a.arrive - G.time)}일 뒤 도착합니다.`, 'mine');
         UI.send = { spear: 0, archer: 0, cav: 0 };
       }
       break;
@@ -490,18 +572,26 @@ function handle(act, ds) {
     case 'no': closeModal(); break;
     case 'speed': { const s = +ds.s; if (s === 0 && G.speed > 0) UI.prevSpeed = G.speed; G.speed = s; break; }
     case 'choice': {
-      const def = UI.curEvent; G.events.shift(); closeModal();
-      const c = def && def.choices[+ds.i];
-      if (c && !c.disabled) c.fn();
+      const def = UI.curEvent, c = def && def.choices[+ds.i];
+      if (UI.modal !== 'event' || performance.now() - UI.evAt < 250 || !c || c.disabled) return;   // 갑자기 뜬 창을 잘못 누르지 않도록
+      G.events.shift(); closeModal();
+      const msg = guard('choice', () => c.fn());
+      if (typeof msg === 'string') toast(msg, 'mine');
+      saveGame();
+      if (UI.evType === 'succession') adBreak();
       break;
     }
     case 'filter': UI.logFilter = ds.f; break;
     case 'menu': if (UI.inGame && !UI.modal) showMenu(); return;
-    case 'newgame': UI.setup = null; closeModal(); showStart(); return;
-    case 'mascot': UI.setup.mascot = +ds.i; showStart(); return;
+    case 'newgame':
+      if (UI.modal === 'over') adBreak();
+      else if (UI.modal === 'menu') { confirmBox('새 연대기를 시작하시겠습니까?', '첫 화면으로 돌아갑니다. 새 연대기를 시작하기 전까지는 지금 판을 이어서 할 수 있습니다.', '첫 화면으로', () => { saveGame(); UI.setup = null; showStart(); }); return; }
+      UI.setup = null; closeModal(); showStart(); return;
+    case 'mascot': if (!Legacy.houseOpen(+ds.i)) { toast(Legacy.houseHint(+ds.i)); return; } UI.setup.mascot = +ds.i; showStart(); return;
     case 'reroll': UI.setup.leader = makeLeader({}); showStart(); return;
     case 'start': clearSave(); newGame(UI.setup); enterGame(); return;
     case 'continue': if (loadGame()) enterGame(); else toast('저장된 연대기를 불러오지 못했습니다.'); return;
+    default: if (ACTS[act]) guard('act.' + act, () => ACTS[act](ds));
   }
   markDirty();
 }
@@ -532,16 +622,18 @@ function loop(now) {
   const dt = Math.min(0.2, (now - lastT) / 1000);
   lastT = now;
   if (G && UI.inGame) {
-    if (!G.over && !UI.modal && G.speed > 0) {
+    adsSync();
+    if (!G.over && !UI.modal && !ADS.busy && G.speed > 0) {
       G.time += dt * G.speed;
       processArrivals();
-      while (G.day < Math.floor(G.time) && !G.over) { G.day++; dailyTick(); }
+      while (G.day < Math.floor(G.time) && !G.over && !G.battles.length) { G.day++; dailyTick(); }
     }
     renderArmies();
     if (DIRTY && !UI.ptr) { DIRTY = false; renderAll(); }
-    if (!UI.modal) { if (G.over) showGameOver(); else if (G.events.length) showNextEvent(); }
+    if (!UI.modal && !ADS.busy) { if (!G.over && G.battles.length) Battle.open(G.battles[0]); else if (G.over) showGameOver(); else if (G.events.length) showNextEvent(); }
   }
   requestAnimationFrame(loop);
 }
 showStart();
 requestAnimationFrame(loop);
+if (demoAds()) document.body.classList.add('demo');

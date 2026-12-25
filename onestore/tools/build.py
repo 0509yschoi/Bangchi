@@ -125,15 +125,20 @@ def crownless(folder):
     files = page(folder, """
 window.OSGame = {
   save() { saveGame(); },
-  pause() { if (G && G.speed > 0) { UI.osSpeed = G.speed; G.speed = 0; markDirty(); } },
-  resume() { if (G && UI.osSpeed) { G.speed = UI.osSpeed; UI.osSpeed = 0; markDirty(); } },
-  back() { if (!UI.modal || /^(start|event|over|end)$/.test(UI.modal)) return false; closeModal(); return true; },
+  pause() { Sfx.pause(); if (G && G.speed > 0) { UI.osSpeed = G.speed; G.speed = 0; markDirty(); } },
+  resume() { Sfx.resume(); if (G && UI.osSpeed) { G.speed = UI.osSpeed; UI.osSpeed = 0; markDirty(); } },
+  back() {
+    if (ADS.busy) return true;
+    if (UI.modal) { if (/^(start|event|over|battle)$/.test(UI.modal)) return false; closeModal(); return true; }
+    if (UI.inGame && (UI.sel != null || UI.tab !== 'village')) { UI.sel = null; UI.tab = 'village'; markDirty(); return true; }
+    return false;
+  },
 };
-document.addEventListener('click', (e) => {   // 사건을 처리한 직후가 쉬는 순간
-  if (e.target.closest('[data-act="choice"]')) setTimeout(() => { if (!UI.modal && window.OSAds) window.OSAds.break(); }, 400);
-});
-""", [('js/ui.js', '<li>스페이스바로 시간을 멈추고, 속도 버튼으로 빠르게 할 수 있습니다.', '<li>정지 버튼으로 시간을 멈추고, 속도 버튼으로 빠르게 할 수 있습니다.')])
+""", [('js/ui.js', '<li>스페이스바로 시간을 멈추고, 속도 버튼으로 빠르게 할 수 있습니다.', '<li>정지 버튼으로 시간을 멈추고, 속도 버튼으로 빠르게 할 수 있습니다.'),
+      ('js/ads.js', "const demoAds = () => typeof window !== 'undefined' && (window.CROWN_DEMO_ADS === true || /[?&]ads=demo\\b/.test(location.search));", "const demoAds = () => false;")])
     files['icons.css'] = (pathlib.Path(folder) / 'icons.css').read_text(encoding='utf-8')
+    for p in sorted((pathlib.Path(folder) / 'css').glob('*.css')):
+        files['css/' + p.name] = p.read_text(encoding='utf-8')
     write('crownless', files)
 
 

@@ -11,54 +11,72 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600;700&family=Gowun+Batang:wght@400;700&display=swap">
 <link rel="stylesheet" href="icons.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/juice.css">
+<link rel="stylesheet" href="css/battle.css">
+<link rel="stylesheet" href="css/officers.css">
+<link rel="stylesheet" href="css/legacy.css">
+<link rel="stylesheet" href="css/layout.css">
 </head>
 <body>
 <div id="app">
-  <header class="top framed">
-    <div class="brand"><span class="brand-mark">♛&#xFE0E;</span><span>왕관 없는 땅</span></div>
-    <div id="res" class="resbar"></div>
-    <div class="topright">
+  <header class="top">
+    <div class="toprow">
+      <div id="res" class="resbar"></div>
+      <button class="btn sm menu" data-act="menu" aria-label="메뉴">메뉴</button>
+    </div>
+    <div class="toprow">
       <div id="date" class="date"></div>
       <div class="speed" id="speed" role="group" aria-label="게임 속도">
-        <button data-act="speed" data-s="0" title="멈춤 (스페이스바)">정지</button>
-        <button data-act="speed" data-s="1" title="보통 속도">1×</button>
-        <button data-act="speed" data-s="2" title="2배 속도">2×</button>
-        <button data-act="speed" data-s="4" title="4배 속도">4×</button>
+        <button data-act="speed" data-s="0" title="멈춤">정지</button>
+        <button data-act="speed" data-s="1" title="보통 속도">1배</button>
+        <button data-act="speed" data-s="2" title="2배 속도">2배</button>
+        <button data-act="speed" data-s="4" title="4배 속도">4배</button>
       </div>
-      <button class="btn sm" data-act="menu">메뉴</button>
     </div>
+    <div id="goals" hidden></div>
   </header>
   <main class="layout">
-    <section class="mapwrap framed">
+    <section class="mapwrap">
+      <div id="crown" hidden></div>
       <div class="mapscroll"><svg id="map" viewBox="0 0 1100 760" role="img" aria-label="영지 지도"></svg></div>
+      <div class="mapbtns"><button data-act="zoom" data-z="1.25" aria-label="지도 크게">+</button><button data-act="zoom" data-z="0.8" aria-label="지도 작게">−</button><button data-act="home" aria-label="우리 수도로">♜&#xFE0E;</button></div>
       <div id="toasts" aria-live="polite"></div>
     </section>
-    <aside class="side framed">
+    <aside class="side">
+      <div id="panel" class="panel"></div>
       <nav class="tabs">
         <button class="tab" data-act="tab" data-tab="village">영지</button>
+        <button class="tab" data-act="tab" data-tab="house">가문</button>
         <button class="tab" data-act="tab" data-tab="diplo">외교</button>
-        <button class="tab" data-act="tab" data-tab="alliance">동맹</button>
         <button class="tab" data-act="tab" data-tab="chron">연대기</button>
       </nav>
-      <div id="panel" class="panel"></div>
     </aside>
   </main>
 </div>
 <div id="modal" class="modal" hidden><div class="modal-card" id="modal-card"></div></div>
 <script src="js/data.js"></script>
+<script src="js/core.js"></script>
 <script src="js/game.js"></script>
+<script src="js/sfx.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/stories.js"></script>
+<script src="js/officers.js"></script>
+<script src="js/legacy.js"></script>
+<script src="js/ads.js"></script>
 <script src="js/ui.js"></script>
 <script src="config.js"></script>
 <script>
 window.OSGame = {
   save() { saveGame(); },
-  pause() { if (G && G.speed > 0) { UI.osSpeed = G.speed; G.speed = 0; markDirty(); } },
-  resume() { if (G && UI.osSpeed) { G.speed = UI.osSpeed; UI.osSpeed = 0; markDirty(); } },
-  back() { if (!UI.modal || /^(start|event|over|end)$/.test(UI.modal)) return false; closeModal(); return true; },
+  pause() { Sfx.pause(); if (G && G.speed > 0) { UI.osSpeed = G.speed; G.speed = 0; markDirty(); } },
+  resume() { Sfx.resume(); if (G && UI.osSpeed) { G.speed = UI.osSpeed; UI.osSpeed = 0; markDirty(); } },
+  back() {
+    if (ADS.busy) return true;
+    if (UI.modal) { if (/^(start|event|over|battle)$/.test(UI.modal)) return false; closeModal(); return true; }
+    if (UI.inGame && (UI.sel != null || UI.tab !== 'village')) { UI.sel = null; UI.tab = 'village'; markDirty(); return true; }
+    return false;
+  },
 };
-document.addEventListener('click', (e) => {   // 사건을 처리한 직후가 쉬는 순간
-  if (e.target.closest('[data-act="choice"]')) setTimeout(() => { if (!UI.modal && window.OSAds) window.OSAds.break(); }, 400);
-});
 </script>
 <script type="module" src="../sdk.js"></script>
 </body>
