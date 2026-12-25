@@ -140,3 +140,4 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   .mapbtns { flex-direction: row; }
 }
 @media (min-width: 900px) { #toasts { bottom: 12px; max-width: 420px; } #crown { flex-basis: 100%; } }
+.panel .chip { white-space: normal; max-width: 100%; }
