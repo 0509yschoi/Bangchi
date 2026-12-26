@@ -87,9 +87,6 @@ def abyss(src):
     s = s[:i] + '루비는 퀘스트와 순위 보상으로 얻습니다' + s[j:]
     s = swap(s, "결제는 정식 출시 때 열립니다", "지금은 열 수 없습니다")
     s = swap(s, '</body>', glue("""
-// 업데이트 소식에서 이 판에 없는 광고, 결제, 개발자 버전 이야기를 뺀다
-for (const c of CHANGELOG) c.items = c.items.filter((t) => !/광고|유료|개발자/.test(t));
-for (let i = CHANGELOG.length - 1; i >= 0; i--) if (!CHANGELOG[i].items.length) CHANGELOG.splice(i, 1);
 window.OSGame = {
   save() { save(); },
   pause() { adPause(true); },
