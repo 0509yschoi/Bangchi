@@ -613,7 +613,7 @@ var Juice = (function () {
     if (left == null || left > 5 || left < 1) return;
     const o = G.villages[G.throne].owner, us = o === mineId();
     Sfx.play('tick'); Juice.mapFx('tick', G.throne, left); Juice.edge(!us);
-    if (left === 5) Juice.banner('대관식까지 닷새', us ? '옛 왕도를 끝까지 지키십시오' : `${j(T(o).name, '이')} 왕관을 쓰려 합니다`, '👑', us ? 'crown' : 'bad');
+    if (left === 5) Juice.banner('대관식까지 5일', us ? '옛 왕성을 끝까지 지키세요' : `${j(T(o).name, '이')} 곧 왕이 됩니다. 막으세요`, '👑', us ? 'crown' : 'bad');
   });
   on('built', ({ v }) => { Sfx.play('build'); Juice.mapFx('build', v.id); });
   on('trained', () => Sfx.play('train'));
@@ -637,21 +637,21 @@ var Juice = (function () {
       else if (b.loot) { Juice.mapFx('raid', id); if (b.win) Sfx.play('coin'); }
     }, 420);
     if (!b.conquered) return;
-    if (!attack) { Juice.banner(`${b.v.name} 함락`, `${T(b.attId).name}의 깃발이 올랐습니다`, '🏴', 'bad'); return; }
+    if (!attack) { Juice.banner(`${b.v.name} 빼앗김`, `${T(b.attId).name}의 영지가 되었습니다`, '🏴', 'bad'); return; }
     if (id === G.throne && throneOpen()) {
-      Juice.banner(`${b.v.name} 입성`, `영지 ${crownNeed()}곳을 거느리고 ${CROWN_DAYS}일을 지키십시오`, '👑', 'crown');
+      Juice.banner(`${b.v.name} 점령`, `영지 ${crownNeed()}곳 이상으로 ${CROWN_DAYS}일을 지키면 왕이 됩니다`, '👑', 'crown');
       setTimeout(() => Juice.mapFx('crown', id), 1300);
       return;
     }
-    Juice.banner(`${b.v.name} 점령`, `${b.defId >= 0 ? `${T(b.defId).name}의 땅을 얻어 ` : ''}영지가 ${tribeVillages(mineId()).length}곳이 되었습니다`, '🚩', 'good');
+    Juice.banner(`${b.v.name} 점령`, `${b.defId >= 0 ? `${T(b.defId).name}의 땅을 빼앗아 ` : ''}우리 영지가 ${tribeVillages(mineId()).length}곳이 되었습니다`, '🚩', 'good');
   });
-  on('allied', ({ al }) => { Sfx.play('good'); Juice.banner('맹약이 맺어지다', al ? `「${al.name}」의 이름으로` : '', '🤝', 'good'); });
+  on('allied', ({ al }) => { Sfx.play('good'); Juice.banner('동맹을 맺었습니다', al ? `「${al.name}」의 동맹원입니다` : '', '🤝', 'good'); });
   on('goal', () => {
     const e = G.log[G.log.length - 1], t = e && e.day === G.day && /목표.*「(.+)」/.exec(e.text); // 방금 적힌 목표 이름
-    Sfx.play('good'); Juice.banner('목표를 이루다', t ? t[1] : '가문의 이름이 한층 높아졌습니다', '📜', 'good');
+    Sfx.play('good'); Juice.banner('목표 달성', t ? t[1] : '가문 목표를 하나 달성했습니다', '📜', 'good');
   });
-  on('decree', () => { Sfx.play('page'); Juice.banner('칙령 반포', '새 법이 온 영지에 전해졌습니다', '📜', 'good'); });
-  on('succession', () => { Sfx.play('lose'); Juice.banner('새 영주의 즉위', leaderTitle(player()), typeof shieldSvg === 'function' ? shieldSvg(player(), 'sm') : '👑', 'crown'); });
+  on('decree', () => { Sfx.play('page'); Juice.banner('새 정책 시작', '모든 영지에 적용됩니다', '📜', 'good'); });
+  on('succession', () => { Sfx.play('lose'); Juice.banner('새 영주가 뒤를 이었습니다', leaderTitle(player()), typeof shieldSvg === 'function' ? shieldSvg(player(), 'sm') : '👑', 'crown'); });
   on('over', o => { Juice.clear(); Sfx.mood('peace'); was = 'peace'; Sfx.play(o.win ? 'crown' : 'lose'); });
 
   // 단추 누르는 소리. 그 단추가 이미 제 소리를 냈으면 겹쳐 내지 않는다

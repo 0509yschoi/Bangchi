@@ -7,16 +7,16 @@
 // ---------- 가문마다 하나뿐인 특기 (TRIBE_TEMPLATES 순서) ----------
 // mod(key, ctx): 0.1 은 +10%
 const HOUSE_PERKS = [
-  { name: '옛 왕가의 땅', desc: '모든 생산 +6%', mod: k => (k === 'prod' ? 0.06 : 0) },
-  { name: '달밤의 행군', desc: '행군 속도 +15%', mod: k => (k === 'speed' ? 0.15 : 0) },
-  { name: '꽃을 든 사절', desc: '예물 효과 +40%', mod: k => (k === 'rel' ? 0.4 : 0) },
-  { name: '왕관의 기억', desc: '위세 획득 +25%, 징집비 -5%', mod: k => (k === 'xp' ? 0.25 : k === 'train.cost' ? -0.05 : 0) },
-  { name: '물러서지 않는 방패', desc: '방어력 +10%', mod: k => (k === 'def' ? 0.1 : 0) },
-  { name: '별빛 상단', desc: '건축비 -8%', mod: k => (k === 'build.cost' ? -0.08 : 0) },
-  { name: '첫 번째 칼날', desc: '공격력 +8%', mod: k => (k === 'atk' ? 0.08 : 0) },
-  { name: '맹약의 수호자', desc: '모든 가문과 관계 +12로 시작', rel: 12, mod: () => 0 },
-  { name: '너른 들', desc: '식량 생산 +18%', mod: k => (k === 'prod.food' ? 0.18 : 0) },
-  { name: '성채의 가문', desc: '주둔 한도 +20%', mod: k => (k === 'cap' ? 0.2 : 0) },
+  { name: '비옥한 땅', desc: '모든 자원 생산량 +6%', mod: k => (k === 'prod' ? 0.06 : 0) },
+  { name: '빠른 행군', desc: '행군 속도 +15%', mod: k => (k === 'speed' ? 0.15 : 0) },
+  { name: '선물 잘하는 가문', desc: '선물로 오르는 관계 +40%', mod: k => (k === 'rel' ? 0.4 : 0) },
+  { name: '왕가의 후손', desc: '가문 경험치 획득량 +25%, 병사 모집 비용 -5%', mod: k => (k === 'xp' ? 0.25 : k === 'train.cost' ? -0.05 : 0) },
+  { name: '튼튼한 방패', desc: '방어력 +10%', mod: k => (k === 'def' ? 0.1 : 0) },
+  { name: '솜씨 좋은 목수', desc: '건설 비용 -8%', mod: k => (k === 'build.cost' ? -0.08 : 0) },
+  { name: '날카로운 칼', desc: '공격력 +8%', mod: k => (k === 'atk' ? 0.08 : 0) },
+  { name: '사이좋은 이웃', desc: '시작할 때 모든 가문과의 관계 +12', rel: 12, mod: () => 0 },
+  { name: '넓은 논밭', desc: '식량 생산량 +18%', mod: k => (k === 'prod.food' ? 0.18 : 0) },
+  { name: '큰 성채', desc: '영지마다 병사 한도 +20%', mod: k => (k === 'cap' ? 0.2 : 0) },
 ];
 
 // =====================================================
@@ -61,22 +61,22 @@ const Goals = (() => {
   // k: 며칠치 자원을 주는지. opt: 45일 안에 못 하면 넘어감. old: 옛 저장에서 이미 지난 일로 볼지
   const past = () => G.day > 25;
   const MAIN = [
-    { id: 'build', icon: '🔨', text: '건물 하나 올리기', k: 4, need: 1, have: () => cnt('built'), old: past, hint: atCap, tip: '수도에서 벌목장이나 농지를 한 단계 올리십시오.' },
-    { id: 'spear', icon: '🛡️', text: '창병 5명 징집하기', k: 4, need: 5, have: () => cnt('spear'), old: past, hint: atCap, tip: '수도의 병력 징집에서 창병을 모으십시오.' },
-    { id: 'land', icon: '🚩', text: '주인 없는 땅 차지하기', k: 5, need: 2, have: () => mine().length, n: h => [Math.min(1, h - 1), 1], hint: landHint, tip: '점선 테두리의 영지로 병력을 보내 점령하십시오.' },
-    { id: 'eco', icon: '🌾', text: '생산 건물 셋 모두 2단계', k: 5, need: 3, have: () => Math.max(0, ...mine().map(v => ['lumber', 'quarry', 'farm'].filter(k => v.b[k] >= 2).length)), hint: atCap, tip: '한 영지에서 벌목장, 채석장, 농지를 모두 2단계로 올리십시오.' },
-    { id: 'land3', icon: '🚩', text: '영지 3곳 거느리기', k: 5, need: 3, have: () => mine().length, hint: landHint, tip: '가까운 주인 없는 땅부터 넓혀 가십시오.' },
-    { id: 'barracks', icon: '⚔️', text: '병영 2단계로 올리기', k: 5, need: 2, have: () => maxLvl('barracks'), hint: () => atBest('barracks'), tip: '병영을 올리면 궁병을 부릴 수 있고 주둔 한도도 늘어납니다.' },
-    { id: 'gift', opt: true, icon: '🎁', text: '이웃에 예물 보내기', k: 6, need: 1, have: () => cnt('gift'), old: () => Object.keys(G.cooldowns).some(k => k.startsWith('gift')), hint: diplo, tip: '외교 화면에서 마음이 맞는 가문에 예물을 보내십시오.' },
-    { id: 'officer', opt: true, icon: '🎖️', text: '가신과 함께 승리하기', k: 5, need: 1, when: hasOfficers, have: () => cnt('officerWin'), hint: landHint, tip: '출정할 때 가신을 앞세워 이기십시오.' },
-    { id: 'wall', opt: true, icon: '🏰', text: '성벽 2단계 쌓기', k: 5, need: 2, have: () => maxLvl('wall'), hint: atCap, tip: '수도에 성벽을 쌓아 다가올 전쟁에 대비하십시오.' },
-    { id: 'land5', icon: '🚩', text: '영지 5곳 거느리기', k: 6, need: 5, have: () => mine().length, hint: landHint, tip: '빈 땅이 없다면 약한 이웃을 노려 보십시오.' },
-    { id: 'rival', opt: true, icon: '⚔️', text: '이웃 가문의 영지 빼앗기', k: 7, need: 1, have: () => cnt('rival'), hint: rivalHint, tip: '흰 칼 표시는 선전포고하면 이길 수 있는 이웃의 영지입니다.' },
-    { id: 'army', icon: '⚔️', text: '병력 80명 모으기', k: 6, need: 80, have: troops, hint: () => atBest('barracks'), tip: '병영을 올리고 병력을 모으십시오. 행군 중인 병력도 셉니다.' },
-    { id: 'land7', icon: '🚩', text: '영지 7곳 거느리기', k: 6, need: 7, have: () => mine().length, hint: landHint, tip: '왕관을 쓰려면 영지 7곳이 필요합니다.' },
-    { id: 'throne', icon: '👑', text: '옛 왕도 차지하기', k: 7, need: 1, have: () => (G.villages[G.throne].owner === me() ? 1 : 0), wait: () => Math.max(0, G.throneDay - G.day), hint: () => ({ act: 'target', vid: G.throne }), tip: '지도 가운데 옛 왕도에 대군을 보내십시오.' },
-    { id: 'hold', icon: '👑', text: '왕도를 15일 지키기', k: 7, need: 15, have: held, hint: holdHint, tip: '왕도를 쥔 채 영지 7곳을 지켜야 날수가 셈에 듭니다.' },
-    { id: 'crown', icon: '👑', text: '30일을 지켜 왕관 쓰기', k: 7, need: CROWN_DAYS, have: held, hint: holdHint, tip: '남은 날을 버티면 왕관은 우리 것입니다.' },
+    { id: 'build', icon: '🔨', text: '건물 1번 올리기', k: 4, need: 1, have: () => cnt('built'), old: past, hint: atCap, tip: '수도에서 벌목장이나 농지를 한 단계 올리세요.' },
+    { id: 'spear', icon: '🛡️', text: '창병 5명 모집하기', k: 4, need: 5, have: () => cnt('spear'), old: past, hint: atCap, tip: '수도 화면의 병사 모집에서 창병을 모집하세요.' },
+    { id: 'land', icon: '🚩', text: '빈 땅 차지하기', k: 5, need: 2, have: () => mine().length, n: h => [Math.min(1, h - 1), 1], hint: landHint, tip: '테두리가 점선인 곳이 빈 땅입니다. 병사를 보내 점령하세요.' },
+    { id: 'eco', icon: '🌾', text: '생산 건물 3개를 2단계로', k: 5, need: 3, have: () => Math.max(0, ...mine().map(v => ['lumber', 'quarry', 'farm'].filter(k => v.b[k] >= 2).length)), hint: atCap, tip: '한 영지에서 벌목장, 채석장, 농지를 모두 2단계로 올리세요.' },
+    { id: 'land3', icon: '🚩', text: '영지 3곳 갖기', k: 5, need: 3, have: () => mine().length, hint: landHint, tip: '가까운 빈 땅부터 차지하세요.' },
+    { id: 'barracks', icon: '⚔️', text: '병영 2단계로 올리기', k: 5, need: 2, have: () => maxLvl('barracks'), hint: () => atBest('barracks'), tip: '병영을 올리면 궁병을 모집할 수 있고 병사 한도도 늘어납니다.' },
+    { id: 'gift', opt: true, icon: '🎁', text: '다른 가문에 선물 보내기', k: 6, need: 1, have: () => cnt('gift'), old: () => Object.keys(G.cooldowns).some(k => k.startsWith('gift')), hint: diplo, tip: '외교 화면에서 친해지고 싶은 가문에 선물을 보내세요.' },
+    { id: 'officer', opt: true, icon: '🎖️', text: '가신과 함께 이기기', k: 5, need: 1, when: hasOfficers, have: () => cnt('officerWin'), hint: landHint, tip: '공격할 때 가신을 함께 보내 이기세요.' },
+    { id: 'wall', opt: true, icon: '🏰', text: '성벽 2단계로 올리기', k: 5, need: 2, have: () => maxLvl('wall'), hint: atCap, tip: '수도의 성벽을 올리면 적의 공격을 막기 쉬워집니다.' },
+    { id: 'land5', icon: '🚩', text: '영지 5곳 갖기', k: 6, need: 5, have: () => mine().length, hint: landHint, tip: '빈 땅이 없으면 약한 가문을 공격하세요.' },
+    { id: 'rival', opt: true, icon: '⚔️', text: '다른 가문의 영지 빼앗기', k: 7, need: 1, have: () => cnt('rival'), hint: rivalHint, tip: '흰 칼 표시가 있는 곳은 선전포고하면 이길 수 있는 영지입니다.' },
+    { id: 'army', icon: '⚔️', text: '병사 80명 모으기', k: 6, need: 80, have: troops, hint: () => atBest('barracks'), tip: '병영을 올리고 병사를 모집하세요. 행군 중인 병사도 포함됩니다.' },
+    { id: 'land7', icon: '🚩', text: '영지 7곳 갖기', k: 6, need: 7, have: () => mine().length, hint: landHint, tip: '왕이 되려면 영지가 7곳 이상 필요합니다.' },
+    { id: 'throne', icon: '👑', text: '옛 왕성 차지하기', k: 7, need: 1, have: () => (G.villages[G.throne].owner === me() ? 1 : 0), wait: () => Math.max(0, G.throneDay - G.day), hint: () => ({ act: 'target', vid: G.throne }), tip: '지도 가운데 있는 옛 왕성에 병사를 많이 보내세요.' },
+    { id: 'hold', icon: '👑', text: '옛 왕성을 15일 지키기', k: 7, need: 15, have: held, hint: holdHint, tip: '옛 왕성을 포함해 영지 7곳 이상을 계속 지키세요. 모자라면 처음부터 다시 셉니다.' },
+    { id: 'crown', icon: '👑', text: '옛 왕성을 30일 지키기', k: 7, need: CROWN_DAYS, have: held, hint: holdHint, tip: '남은 날 동안 옛 왕성을 지키면 이깁니다.' },
   ];
   function rivalHint() {
     const v = G.villages.filter(x => x.owner >= 0 && x.owner !== me() && !sameAlliance(me(), x.owner) && x.id !== G.throne).sort((a, b) => sumUnits(a.units) + a.b.wall * 5 - sumUnits(b.units) - b.b.wall * 5)[0];
@@ -96,40 +96,40 @@ const Goals = (() => {
   const hname = id => T(id).name.replace(' 가문', '');
   const near = f => G.tribes.filter(t => t.alive && !t.isPlayer && !sameAlliance(me(), t.id) && f(t));
   const SIDE = {
-    win: { icon: '⚔️', k: 4, make: () => ({ need: 2, base: cnt('won') }), text: () => '전투에서 2번 이기기', have: s => cnt('won') - s.base, hint: landHint, tip: () => '공격이든 방어든 이기면 셈에 듭니다.' },
+    win: { icon: '⚔️', k: 4, make: () => ({ need: 2, base: cnt('won') }), text: () => '전투에서 2번 이기기', have: s => cnt('won') - s.base, hint: landHint, tip: () => '공격과 방어 모두 포함됩니다.' },
     from: {
       icon: '🚩', k: 6, make() {
         const ok = near(t => tribeVillages(t.id).length && minVillageDist(me(), t.id) < 420);
         const war = ok.filter(t => atWar(me(), t.id)), t = (war.length ? war : G.day > 60 ? ok : []).sort((a, b) => tribeStrength(a.id) - tribeStrength(b.id))[0];
         return t ? { tid: t.id, need: 1, base: cnt('from' + t.id) } : null;
       },
-      ok: s => T(s.tid).alive && !sameAlliance(me(), s.tid), text: s => `${hname(s.tid)}의 영지 하나 빼앗기`, have: s => cnt('from' + s.tid) - s.base,
-      hint: s => easiest(tribeVillages(s.tid)), tip: s => `${hname(s.tid)} 가문의 영지를 점령하십시오.`,
+      ok: s => T(s.tid).alive && !sameAlliance(me(), s.tid), text: s => `${hname(s.tid)} 가문의 영지 빼앗기`, have: s => cnt('from' + s.tid) - s.base,
+      hint: s => easiest(tribeVillages(s.tid)), tip: s => `${hname(s.tid)} 가문의 영지를 점령하세요.`,
     },
     rel: {
       icon: '🎁', k: 4, make() {
         const l = near(t => !atWar(me(), t.id) && getRel(me(), t.id) < 24 && getRel(me(), t.id) > -20).sort((a, b) => getRel(me(), b.id) - getRel(me(), a.id));
         return l.length ? { tid: l[0].id, need: 30 } : null;
       },
-      ok: s => T(s.tid).alive && !atWar(me(), s.tid), text: s => `${j(hname(s.tid), '과')} 관계 30 쌓기`, have: s => Math.round(getRel(me(), s.tid)),
-      hint: diplo, tip: s => `${hname(s.tid)} 가문에 예물이나 혼약을 청하십시오.`,
+      ok: s => T(s.tid).alive && !atWar(me(), s.tid), text: s => `${hname(s.tid)} 가문과 관계 30 만들기`, have: s => Math.round(getRel(me(), s.tid)),
+      hint: diplo, tip: s => `${hname(s.tid)} 가문에 선물을 보내거나 혼인을 제안하세요.`,
     },
     store: {
       icon: '🪵', k: 3, make() {
         const pr = tribeProd(player()), r = pick(RES);
         return { r, need: Math.max(200, Math.ceil((player().res[r] + pr[r] * 6) / 50) * 50) };
       },
-      text: s => `${RES_INFO[s.r].name} ${s.need} 쌓아 두기`, have: s => Math.floor(player().res[s.r]), iconOf: s => RES_INFO[s.r].icon,
-      hint: atCap, tip: s => `쓰지 않고 ${j(RES_INFO[s.r].name, '을')} 모으십시오.`,
+      text: s => `${RES_INFO[s.r].name} ${s.need} 모으기`, have: s => Math.floor(player().res[s.r]), iconOf: s => RES_INFO[s.r].icon,
+      hint: atCap, tip: s => `${j(RES_INFO[s.r].name, '을')} 쓰지 말고 모으세요.`,
     },
-    train: { icon: '🛡️', k: 4, make: () => { const need = Math.max(10, Math.round(troops() * 0.25 / 5) * 5); return { need, base: cnt('trained') }; }, text: s => `병사 ${s.need}명 징집하기`, have: s => cnt('trained') - s.base, hint: () => atBest('barracks'), tip: () => '어느 영지, 어느 병종이든 좋습니다.' },
-    build: { icon: '🔨', k: 4, make: () => ({ need: 4, base: cnt('built') }), text: () => '건물 4번 올리기', have: s => cnt('built') - s.base, hint: atCap, tip: () => '새로 얻은 영지의 낮은 건물부터 올리면 값이 쌉니다.' },
+    train: { icon: '🛡️', k: 4, make: () => { const need = Math.max(10, Math.round(troops() * 0.25 / 5) * 5); return { need, base: cnt('trained') }; }, text: s => `병사 ${s.need}명 모집하기`, have: s => cnt('trained') - s.base, hint: () => atBest('barracks'), tip: () => '어느 영지에서 어떤 병사를 모집해도 됩니다.' },
+    build: { icon: '🔨', k: 4, make: () => ({ need: 4, base: cnt('built') }), text: () => '건물 4번 올리기', have: s => cnt('built') - s.base, hint: atCap, tip: () => '단계가 낮은 건물일수록 비용이 적게 듭니다.' },
     level: {
       icon: '🏰', k: 5, make() { const k = pick(BUILD_ORDER), l = maxLvl(k) + 1; return l < MAX_LEVEL && l > 2 ? { b: k, need: l } : null; },
-      text: s => `${BUILDINGS[s.b].name} ${s.need}단계 이루기`, have: s => maxLvl(s.b), iconOf: s => BUILDINGS[s.b].icon, hint: s => atBest(s.b), tip: s => `한 영지의 ${j(BUILDINGS[s.b].name, '을')} 끝까지 키워 보십시오.`,
+      text: s => `${BUILDINGS[s.b].name} ${s.need}단계로 올리기`, have: s => maxLvl(s.b), iconOf: s => BUILDINGS[s.b].icon, hint: s => atBest(s.b), tip: s => `한 영지에서 ${j(BUILDINGS[s.b].name, '을')} 계속 올리세요.`,
     },
-    raid: { icon: '💰', k: 4, make: () => (near(t => atWar(me(), t.id)).length ? { need: 1, base: cnt('raid') } : null), text: () => '한 번 약탈하기', have: s => cnt('raid') - s.base, hint: () => easiest(G.villages.filter(v => atWar(me(), v.owner))) || landHint(), tip: () => '출정 임무를 약탈로 바꾸면 물자를 빼앗아 돌아옵니다.' },
-    ally: { icon: '🤝', k: 6, make: () => (G.day > 50 && player().allianceId == null ? { need: 1 } : null), text: () => '동맹에 들기', have: () => (player().allianceId != null ? 1 : 0), hint: diplo, tip: () => '관계가 깊은 가문에 맹약을 제안하십시오.' },
+    raid: { icon: '💰', k: 4, make: () => (near(t => atWar(me(), t.id)).length ? { need: 1, base: cnt('raid') } : null), text: () => '약탈 1번 성공하기', have: s => cnt('raid') - s.base, hint: () => easiest(G.villages.filter(v => atWar(me(), v.owner))) || landHint(), tip: () => '공격할 때 "약탈"을 고르면 자원을 빼앗아 돌아옵니다.' },
+    ally: { icon: '🤝', k: 6, make: () => (G.day > 50 && player().allianceId == null ? { need: 1 } : null), text: () => '동맹 맺기', have: () => (player().allianceId != null ? 1 : 0), hint: diplo, tip: () => '관계가 좋은 가문에 동맹을 제안하세요.' },
   };
   const SIDE_LIFE = 70;
 
@@ -154,7 +154,7 @@ const Goals = (() => {
   });
 
   function finish(text, id, quiet) {
-    if (!quiet) log('📜', `가문의 목표를 이루었다. 「${text}」`, 'story', 1, []);
+    if (!quiet) log('📜', `목표를 달성했다. 「${text}」`, 'story', 1, []);
     sfx('good');
     emit('goal', { id });
     markDirty();
@@ -247,7 +247,7 @@ const Goals = (() => {
     if (tip) say(tip, 'mine');
     markDirty();
   }
-  const short = n => (n >= 10000 ? Math.floor(n / 1000) + '천' : n);
+  const short = n => (n >= 10000 ? Math.floor(n / 1000) / 10 + '만' : n);
   function prog(g, have) {
     const [h, n] = g.n ? g.n(have) : [have, g.need];
     return [clamp(Math.floor(h), 0, n), n];
@@ -262,7 +262,7 @@ const Goals = (() => {
     let h = '';
     if (g) {
       const r = row(g);
-      h += `<button class="gl-main${s.done ? ' done' : ''}" data-act="goals:go" aria-label="${esc(g.text)} ${s.done ? '보상 받기' : r.side}"><span class="gl-ic">${g.icon}</span><span class="gl-tx"><b>${esc(g.text)}</b><small>${g.id === 'crown' ? '왕이 되는 마지막 길' : '보상 ' + resStr(reward(g.k))}</small></span>` +
+      h += `<button class="gl-main${s.done ? ' done' : ''}" data-act="goals:go" aria-label="${esc(g.text)} ${s.done ? '보상 받기' : r.side}"><span class="gl-ic">${g.icon}</span><span class="gl-tx"><b>${esc(g.text)}</b><small>${g.id === 'crown' ? '달성하면 게임에서 승리' : '보상 ' + resStr(reward(g.k))}</small></span>` +
         (s.done ? '<span class="gl-claim">받기</span>' : `<span class="gl-n">${r.side}</span>`) + `<i class="gl-bar" style="width:${r.pct}%"></i></button>`;
     }
     s.side.forEach((x, i) => {
@@ -278,7 +278,7 @@ const Goals = (() => {
     const line = (icon, text, k, have, need, done, act, i, label) => `<button class="gl-row${done ? ' done' : ''}" data-act="${act}" data-i="${i}"><span class="gl-ic">${icon}</span><span class="gl-tx"><b>${esc(text)}</b><small>보상 ${resStr(reward(k))}</small></span>${done ? '<span class="gl-claim">받기</span>' : `<span class="gl-n">${label || short(have) + '/' + short(need)}</span>`}</button>`;
     if (g) { const r = row(g); out.push(line(g.icon, g.text, g.k, r.h, r.n, s.done, 'goals:go', 0, r.side)); }
     s.side.forEach((x, i) => out.push(line(sideIcon(x), sideText(x), SIDE[x.type].k, clamp(SIDE[x.type].have(x), 0, x.need), x.need, x.done, 'goals:side', i)));
-    return `<div class="card gl-card"><h3>가문의 목표 <small>${s.mainN + s.sideN}개 이룸</small></h3>${out.join('')}</div>`;
+    return `<div class="card gl-card"><h3>목표 <small>${s.mainN + s.sideN}개 달성</small></h3>${out.join('')}</div>`;
   }, 20);
   registerAct('goals:go', () => {
     if (!G || G.over) return;
@@ -306,30 +306,30 @@ const Legacy = (() => {
 
   // ---------- 유산 나무 ----------
   const TREE = [
-    { id: 'store', cat: 'home', icon: '📦', name: '가문의 곳간', cost: [12, 30, 55], desc: l => `시작 자원 +${60 * l}` },
-    { id: 'prod', cat: 'home', icon: '🌾', name: '대를 이은 관리', cost: [15, 40, 75, 120], desc: l => `생산 +${3 * l}%` },
-    { id: 'build', cat: 'home', icon: '🔨', name: '석공 길드', cost: [14, 38, 70, 110], desc: l => `건축비 -${3 * l}%` },
-    { id: 'train', cat: 'home', icon: '📜', name: '군역 대장', cost: [14, 38, 70], desc: l => `징집비 -${3 * l}%` },
-    { id: 'speed', cat: 'home', icon: '🐎', name: '옛 가도의 지도', cost: [10, 26, 48], desc: l => `행군 속도 +${4 * l}%` },
-    { id: 'guard', cat: 'war', icon: '🛡️', name: '가문의 친위대', cost: [12, 32, 58], desc: l => `시작 창병 +${3 * l}명` },
-    { id: 'barracks', cat: 'war', icon: '⚔️', name: '조상의 병영', cost: [50], desc: () => '병영 2단계로 시작' },
-    { id: 'atk', cat: 'war', icon: '🗡️', name: '가전 검술', cost: [20, 52, 95], desc: l => `공격력 +${2 * l}%` },
-    { id: 'def', cat: 'war', icon: '🏯', name: '수성의 비결', cost: [16, 44, 80], desc: l => `방어력 +${2 * l}%` },
-    { id: 'keep', cat: 'war', icon: '🏰', name: '수도의 옛 성벽', cost: [14, 38, 68], desc: l => `수도 방어력 +${6 * l}%` },
-    { id: 'officer', cat: 'court', icon: '🎖️', name: '이름난 가신', cost: [55], desc: () => '첫 가신이 일찍 찾아옴' },
-    { id: 'reroll', cat: 'court', icon: '🃏', name: '조정의 원로', cost: [25, 70], desc: l => `칙령 다시 뽑기 +${l}번` },
-    { id: 'envoy', cat: 'court', icon: '🕊️', name: '대를 이은 우의', cost: [12, 32, 60], desc: l => `모든 가문과 관계 +${4 * l}` },
-    { id: 'loot', cat: 'court', icon: '💰', name: '전리품 장부', cost: [10, 26, 48], desc: l => `약탈 물자 +${10 * l}%` },
-    { id: 'fame', cat: 'court', icon: '🖋️', name: '가문의 사관', cost: [20, 45, 80, 125], desc: l => `얻는 명성 +${5 * l}%` },
+    { id: 'store', cat: 'home', icon: '📦', name: '시작 자원', cost: [12, 30, 55], desc: l => `목재, 석재, 식량 각각 +${60 * l}` },
+    { id: 'prod', cat: 'home', icon: '🌾', name: '자원 생산', cost: [15, 40, 75, 120], desc: l => `모든 자원 생산량 +${3 * l}%` },
+    { id: 'build', cat: 'home', icon: '🔨', name: '건설 할인', cost: [14, 38, 70, 110], desc: l => `건물 짓는 비용 -${3 * l}%` },
+    { id: 'train', cat: 'home', icon: '📜', name: '모집 할인', cost: [14, 38, 70], desc: l => `병사 모집 비용 -${3 * l}%` },
+    { id: 'speed', cat: 'home', icon: '🐎', name: '빠른 행군', cost: [10, 26, 48], desc: l => `병사 이동 속도 +${4 * l}%` },
+    { id: 'guard', cat: 'war', icon: '🛡️', name: '시작 병사', cost: [12, 32, 58], desc: l => `창병 +${3 * l}명을 데리고 시작` },
+    { id: 'barracks', cat: 'war', icon: '⚔️', name: '시작 병영', cost: [50], desc: () => '수도의 병영이 2단계인 상태로 시작' },
+    { id: 'atk', cat: 'war', icon: '🗡️', name: '공격력', cost: [20, 52, 95], desc: l => `모든 병사의 공격력 +${2 * l}%` },
+    { id: 'def', cat: 'war', icon: '🏯', name: '방어력', cost: [16, 44, 80], desc: l => `모든 영지의 방어력 +${2 * l}%` },
+    { id: 'keep', cat: 'war', icon: '🏰', name: '수도 방어', cost: [14, 38, 68], desc: l => `수도의 방어력 +${6 * l}% 추가` },
+    { id: 'officer', cat: 'court', icon: '🎖️', name: '빠른 첫 가신', cost: [55], desc: () => '첫 가신이 더 일찍 찾아옴' },
+    { id: 'reroll', cat: 'court', icon: '🃏', name: '정책 바꾸기', cost: [25, 70], desc: l => `정책 후보를 무료로 바꾸기 +${l}번` },
+    { id: 'envoy', cat: 'court', icon: '🕊️', name: '좋은 첫인상', cost: [12, 32, 60], desc: l => `시작할 때 모든 가문과의 관계 +${4 * l}` },
+    { id: 'loot', cat: 'court', icon: '💰', name: '전리품 늘리기', cost: [10, 26, 48], desc: l => `약탈로 얻는 전리품 +${10 * l}%` },
+    { id: 'fame', cat: 'court', icon: '🖋️', name: '명성 보너스', cost: [20, 45, 80, 125], desc: l => `한 판이 끝날 때 받는 명성 +${5 * l}%` },
   ];
   const UP = {}; for (const u of TREE) UP[u.id] = u;
-  const CATS = { home: '살림', war: '군문', court: '조정', book: '보관함' };
+  const CATS = { home: '자원', war: '군대', court: '가문', book: '지난 판' };
   // 처음에는 닫혀 있는 가문
   const LOCKS = {
-    3: { feat: 'win', hint: '한 번 왕이 되면 열립니다' },
-    6: { feat: 'hard', hint: '매운맛에서 이기면 열립니다' },
-    7: { feat: 'alliance', hint: '동맹의 평화로 이기면 열립니다' },
-    9: { feat: 'v10', hint: '영지 10곳을 거느리면 열립니다' },
+    3: { feat: 'win', hint: '게임에서 한 번 이기면 열립니다' },
+    6: { feat: 'hard', hint: '어려움 난이도에서 이기면 열립니다' },
+    7: { feat: 'alliance', hint: '모든 가문과 동맹을 맺어 이기면 열립니다' },
+    9: { feat: 'v10', hint: '한 판에서 영지 10곳을 가지면 열립니다' },
   };
 
   // ---------- 보관 ----------
@@ -360,30 +360,30 @@ const Legacy = (() => {
   const lvMax = k => Math.max(0, ...tribeVillages(G.playerId).map(v => (k ? v.b[k] : Math.max(...BUILD_ORDER.map(b => v.b[b])))));
   const overIs = f => !!(G.over && f(G.over));
   const ACH = [
-    { id: 'land', icon: '🚩', name: '첫 개척', desc: '영지를 2곳으로 늘린다', f: 3, t: () => vN() >= 2 },
-    { id: 'win1', icon: '⚔️', name: '첫 승전', desc: '전투에서 이긴다', f: 3, t: () => G.stats.won >= 1 },
-    { id: 'v5', icon: '🚩', name: '다섯 깃발', desc: '영지 5곳을 거느린다', f: 5, t: () => vN() >= 5 },
-    { id: 'v10', icon: '🏯', name: '열 성의 주인', desc: '영지 10곳을 거느린다', f: 10, t: () => vN() >= 10 },
-    { id: 'win20', icon: '⚔️', name: '백전노장', desc: '한 판에서 20번 이긴다', f: 8, t: () => G.stats.won >= 20 },
-    { id: 'def5', icon: '🛡️', name: '무너지지 않는 성', desc: '한 판에서 5번 막아낸다', f: 5, t: () => c('defended') >= 5 },
-    { id: 'raid5', icon: '💰', name: '두둑한 전리품', desc: '한 판에서 5번 약탈한다', f: 4, t: () => c('raid') >= 5 },
-    { id: 'end1', icon: '🏴', name: '저무는 가문', desc: '다른 가문의 마지막 성을 차지한다', f: 6, t: () => c('ended') >= 1 },
-    { id: 'ally', icon: '🤝', name: '맹약의 밤', desc: '동맹을 맺는다', f: 4, t: () => player().allianceId != null },
-    { id: 'lead', icon: '🏵️', name: '맹주', desc: '세 가문 이상의 동맹을 이끈다', f: 6, t: () => { const a = allianceOf(G.playerId); return !!a && a.leader === G.playerId && a.members.length >= 3; } },
-    { id: 'love', icon: '🕊️', name: '모두의 벗', desc: '네 가문과 관계 30을 넘긴다', f: 8, t: () => G.tribes.filter(t => t.alive && !t.isPlayer && getRel(G.playerId, t.id) >= 30).length >= 4 },
-    { id: 'gift8', icon: '🎁', name: '넉넉한 손', desc: '한 판에서 예물을 8번 보낸다', f: 4, t: () => c('gift') >= 8 },
-    { id: 'wall5', icon: '🏰', name: '하늘에 닿은 성벽', desc: '성벽 5단계를 쌓는다', f: 4, t: () => lvMax('wall') >= 5 },
-    { id: 'lv8', icon: '🔨', name: '장인의 도시', desc: '건물 하나를 8단계로 올린다', f: 6, t: () => lvMax() >= 8 },
-    { id: 'army', icon: '🎖️', name: '대군', desc: '병력 200명을 거느린다', f: 6, t: () => Goals.troops() >= 200 },
-    { id: 'lord3', icon: '🕯️', name: '삼대의 기록', desc: '한 판에서 영주를 두 번 잇는다', f: 5, t: () => c('lords') >= 2 },
-    { id: 'day240', icon: '⏳', name: '긴 겨울을 넘어', desc: '4년을 버틴다', f: 5, t: () => G.day >= 240 },
-    { id: 'throne', icon: '👑', name: '왕도에 꽂은 깃발', desc: '열린 옛 왕도를 차지한다', f: 6, t: () => throneOpen() && G.villages[G.throne].owner === G.playerId },
-    { id: 'crown', icon: '👑', name: '왕관을 쓰다', desc: '왕도를 지켜 왕이 된다', f: 15, t: () => overIs(o => o.win && o.kind === 'crown') },
-    { id: 'conq', icon: '🗺️', name: '온 땅의 주인', desc: '영지 60%를 차지해 이긴다', f: 15, t: () => overIs(o => o.win && o.kind === 'conquest') },
-    { id: 'peace', icon: '🕊️', name: '긴 평화', desc: '모든 가문을 한 동맹으로 묶는다', f: 15, t: () => overIs(o => o.win && o.kind === 'alliance') },
-    { id: 'hard', icon: '🔥', name: '험한 길', desc: '매운맛에서 이긴다', f: 20, t: () => overIs(o => o.win && G.diff === 'hard') },
-    { id: 'fast', icon: '🐎', name: '젊은 왕', desc: '3년이 끝나기 전에 이긴다', f: 12, t: () => overIs(o => o.win && o.day < 180) },
-    { id: 'five', icon: '📚', name: '여러 가문의 사관', desc: '다섯 가문의 연대기를 마친다', f: 10, t: () => data().rec.houses.length >= 5 },
+    { id: 'land', icon: '🚩', name: '첫 땅', desc: '영지를 2곳으로 늘리기', f: 3, t: () => vN() >= 2 },
+    { id: 'win1', icon: '⚔️', name: '첫 승리', desc: '전투에서 1번 이기기', f: 3, t: () => G.stats.won >= 1 },
+    { id: 'v5', icon: '🚩', name: '영지 다섯 곳', desc: '영지 5곳 갖기', f: 5, t: () => vN() >= 5 },
+    { id: 'v10', icon: '🏯', name: '영지 열 곳', desc: '영지 10곳 갖기', f: 10, t: () => vN() >= 10 },
+    { id: 'win20', icon: '⚔️', name: '백전노장', desc: '한 판에서 전투 20번 이기기', f: 8, t: () => G.stats.won >= 20 },
+    { id: 'def5', icon: '🛡️', name: '철벽 수비', desc: '한 판에서 적의 공격 5번 막기', f: 5, t: () => c('defended') >= 5 },
+    { id: 'raid5', icon: '💰', name: '약탈 전문가', desc: '한 판에서 5번 약탈하기', f: 4, t: () => c('raid') >= 5 },
+    { id: 'end1', icon: '🏴', name: '마지막 성', desc: '다른 가문의 마지막 영지 빼앗기', f: 6, t: () => c('ended') >= 1 },
+    { id: 'ally', icon: '🤝', name: '첫 동맹', desc: '동맹 맺기', f: 4, t: () => player().allianceId != null },
+    { id: 'lead', icon: '🏵️', name: '동맹의 대표', desc: '세 가문 이상 모인 동맹의 맹주 되기', f: 6, t: () => { const a = allianceOf(G.playerId); return !!a && a.leader === G.playerId && a.members.length >= 3; } },
+    { id: 'love', icon: '🕊️', name: '모두의 친구', desc: '네 가문과 관계 30 이상 만들기', f: 8, t: () => G.tribes.filter(t => t.alive && !t.isPlayer && getRel(G.playerId, t.id) >= 30).length >= 4 },
+    { id: 'gift8', icon: '🎁', name: '선물 부자', desc: '한 판에서 선물 8번 보내기', f: 4, t: () => c('gift') >= 8 },
+    { id: 'wall5', icon: '🏰', name: '높은 성벽', desc: '성벽 5단계 만들기', f: 4, t: () => lvMax('wall') >= 5 },
+    { id: 'lv8', icon: '🔨', name: '건축의 달인', desc: '건물 하나를 8단계로 올리기', f: 6, t: () => lvMax() >= 8 },
+    { id: 'army', icon: '🎖️', name: '대군', desc: '병사 200명 모으기', f: 6, t: () => Goals.troops() >= 200 },
+    { id: 'lord3', icon: '🕯️', name: '삼대째', desc: '한 판에서 영주가 두 번 바뀌기', f: 5, t: () => c('lords') >= 2 },
+    { id: 'day240', icon: '⏳', name: '4년 생존', desc: '4년 버티기', f: 5, t: () => G.day >= 240 },
+    { id: 'throne', icon: '👑', name: '옛 왕성 점령', desc: '성문이 열린 옛 왕성 차지하기', f: 6, t: () => throneOpen() && G.villages[G.throne].owner === G.playerId },
+    { id: 'crown', icon: '👑', name: '왕이 되다', desc: '옛 왕성을 지켜 승리하기', f: 15, t: () => overIs(o => o.win && o.kind === 'crown') },
+    { id: 'conq', icon: '🗺️', name: '천하 통일', desc: '전체 영지의 60%를 차지해 승리하기', f: 15, t: () => overIs(o => o.win && o.kind === 'conquest') },
+    { id: 'peace', icon: '🕊️', name: '모두가 동맹', desc: '모든 가문과 한 동맹이 되어 승리하기', f: 15, t: () => overIs(o => o.win && o.kind === 'alliance') },
+    { id: 'hard', icon: '🔥', name: '어려움 정복', desc: '어려움 난이도에서 승리하기', f: 20, t: () => overIs(o => o.win && G.diff === 'hard') },
+    { id: 'fast', icon: '🐎', name: '빠른 승리', desc: '3년이 지나기 전에 승리하기', f: 12, t: () => overIs(o => o.win && o.day < 180) },
+    { id: 'five', icon: '📚', name: '다섯 가문 체험', desc: '서로 다른 다섯 가문으로 게임 끝까지 하기', f: 10, t: () => data().rec.houses.length >= 5 },
   ];
   function checkAch() {
     const l = data(), got = [];
@@ -393,7 +393,7 @@ const Legacy = (() => {
     G.achFame = (G.achFame || 0) + got.reduce((s, a) => s + a.f, 0);
     save(); sfx('card');
     const f = got.reduce((s, a) => s + a.f, 0);
-    say(got.length === 1 ? `업적 달성: 「${got[0].name}」 명성 +${f}` : `업적 ${got.length}개를 이루었습니다. 명성 +${f}`, 'lg-toast');
+    say(got.length === 1 ? `업적 달성: 「${got[0].name}」 명성 +${f}` : `업적 ${got.length}개를 달성했습니다. 명성 +${f}`, 'lg-toast');
   }
   const opened = i => { say(`이제 ${TRIBE_TEMPLATES[i].name} 가문을 고를 수 있습니다.`, 'lg-toast'); if (G && G.over) (G.over.opened = G.over.opened || []).push(i); };
   on('battle', () => { if (!G.over) checkAch(); });
@@ -436,22 +436,22 @@ const Legacy = (() => {
   });
 
   // ---------- 명성 계산 ----------
-  const KINDS = { crown: ['왕관을 쓰다', 60], conquest: ['온 땅을 얻다', 50], alliance: ['동맹의 평화를 이루다', 45] };
+  const KINDS = { crown: ['왕이 되어 승리', 60], conquest: ['땅을 넓혀 승리', 50], alliance: ['동맹으로 승리', 45] };
   function fame(entry) {
     const g = G.goals, rows = [
-      ['연대기를 남김', 10],
+      ['한 판을 끝냄', 10],
       [`버틴 날 ${G.day}일`, Math.min(40, Math.floor(G.day / 8))],
-      [`가장 넓었을 때 영지 ${g.maxV}곳`, 2 * Math.min(14, g.maxV)],
+      [`가장 많았을 때 영지 ${g.maxV}곳`, 2 * Math.min(14, g.maxV)],
       [`이긴 전투 ${G.stats.won}번`, Math.min(25, G.stats.won)],
-      [`이룬 목표 ${g.mainN + g.sideN}개`, 2 * g.mainN + Math.min(15, g.sideN)],
+      [`달성한 목표 ${g.mainN + g.sideN}개`, 2 * g.mainN + Math.min(15, g.sideN)],
     ];
     const o = G.over || {};
     if (o.win && KINDS[o.kind]) rows.push(KINDS[o.kind]);
     let sum = rows.reduce((s, r) => s + r[1], 0);
     const times = (name, x) => { const add = Math.round(sum * x); if (add) { rows.push([name, add]); sum += add; } };
-    if (G.diff === 'hard') times('매운맛 +50%', 0.5);
-    times(`가문의 사관 +${5 * level('fame')}%`, 0.05 * level('fame'));
-    if (entry.daily) times('오늘의 첫 연대기 +50%', 0.5);
+    if (G.diff === 'hard') times('어려움 난이도 +50%', 0.5);
+    times(`명성 보너스 강화 +${5 * level('fame')}%`, 0.05 * level('fame'));
+    if (entry.daily) times('오늘 첫 판 +50%', 0.5);
     return { rows: rows.filter(r => r[1] > 0), sum };
   }
   // 한 판(runId)에 준 명성을 장부에 적어 두고, 언제나 모자란 만큼만 더 줍니다.
@@ -511,7 +511,7 @@ const Legacy = (() => {
   registerAct('legacy:open', () => { view.open = !isOpen(); sfx('page'); redraw(); });
   registerAct('legacy:cat', ds => { if (CATS[ds.c]) view.cat = ds.c; sfx('tap'); redraw(); });
   registerAct('legacy:buy', ds => {
-    if (buy(ds.id)) { sfx('coin'); say(`다음 연대기부터 물려받습니다: ${UP[ds.id].name}`, 'mine'); } else say('명성이 모자랍니다. 연대기를 하나 더 써 보십시오.');
+    if (buy(ds.id)) { sfx('coin'); say(`강화했습니다. 다음 판부터 적용됩니다: ${UP[ds.id].desc(level(ds.id))}`, 'mine'); } else say('명성이 부족합니다. 한 판을 끝내면 명성을 받습니다.');
     redraw();
   });
   const isOpen = () => (view.open == null ? data().rec.runs > 0 && buyable().length > 0 : view.open);
@@ -519,28 +519,31 @@ const Legacy = (() => {
   function treeHtml(cat) {
     return TREE.filter(u => u.cat === cat).map(u => {
       const n = level(u.id), cost = costOf(u), can = cost != null && cost <= L.pts;
-      return `<div class="lg-up${n ? ' own' : ''}"><span class="lg-ic">${u.icon}</span><div class="lg-tx"><b>${u.name}</b>${pips(n, u.cost.length)}<small>${n ? u.desc(n) : u.desc(1)}${n && cost != null ? ` <em>다음 ${u.desc(n + 1).match(/[+-]?\d+\S*$/) || ''}</em>` : ''}</small></div>` +
-        (cost == null ? '<span class="lg-full">완성</span>' : `<button class="btn lg-buy${can ? ' can' : ''}" data-act="legacy:buy" data-id="${u.id}" aria-label="${u.name}, 명성 ${cost}">⚜&#xFE0E; ${cost}</button>`) + '</div>';
+      return `<div class="lg-up${n ? ' own' : ''}"><span class="lg-ic">${u.icon}</span><div class="lg-tx"><b>${u.name}</b><small>${u.desc(n || 1)}${n && cost != null ? ` <em>→ ${u.desc(n + 1).match(/[+-]\d+[%명번]*/) || ''}</em>` : ''}</small><span class="lg-lv">${pips(n, u.cost.length)}${n}/${u.cost.length}단계</span></div>` +
+        (cost == null ? '<span class="lg-full">최고 단계</span>' : `<button class="btn lg-buy${can ? ' can' : ''}" data-act="legacy:buy" data-id="${u.id}" aria-label="${u.name} 강화, 명성 ${cost} 필요"><small>${can ? '강화하기' : '명성 부족'}</small>명성 ${cost}</button>`) + '</div>';
     }).join('');
   }
-  const RESULT = { crown: '왕관을 씀', conquest: '온 땅을 얻음', alliance: '동맹의 평화', fall: '마지막 성을 잃음', other: '다른 가문이 왕이 됨' };
+  const RESULT = { crown: '왕이 되어 승리', conquest: '땅을 넓혀 승리', alliance: '동맹으로 승리', fall: '패배: 영지를 모두 잃음', other: '패배: 다른 가문이 왕이 됨' };
   function bookHtml() {
     const r = L.rec, w = r.wins, wins = w.easy + w.normal + w.hard;
-    let h = `<div class="lg-rec"><div><b>${r.runs}</b><span>끝맺은 연대기</span></div><div><b>${wins}</b><span>왕이 된 횟수</span></div><div><b>${r.best ? r.best + '일' : '없음'}</b><span>가장 빠른 승리</span></div></div>
-      <p class="lg-note">난이도별 승리: 순한 맛 ${w.easy} · 보통 ${w.normal} · 매운맛 ${w.hard}<br>가장 넓은 땅 ${r.maxV}곳 · 업적 ${Object.keys(L.ach).length}/${ACH.length}</p>`;
-    if (!L.runs.length) return h + '<p class="lg-note">아직 끝맺은 연대기가 없습니다.</p>';
+    let h = `<div class="lg-rec"><div><b>${r.runs}</b><span>끝낸 판</span></div><div><b>${wins}</b><span>승리한 판</span></div><div><b>${r.best ? r.best + '일' : '없음'}</b><span>가장 빠른 승리</span></div></div>
+      <p class="lg-note">난이도별 승리: 쉬움 ${w.easy} · 보통 ${w.normal} · 어려움 ${w.hard}<br>가장 많이 가진 영지 ${r.maxV}곳 · 업적 ${Object.keys(L.ach).length}/${ACH.length}</p>`;
+    if (!L.runs.length) return h + '<p class="lg-note">아직 끝낸 판이 없습니다.</p>';
     for (const x of L.runs) {
       const t = TRIBE_TEMPLATES[x.house];
-      h += `<div class="lg-run${x.win ? ' win' : ''}">${shieldSvg({ color: t.color, emoji: t.sigil }, 'sm')}<div><b>${t.name} 가문 ${esc(x.lord)}</b><small>${RESULT[x.kind] || '기록이 흐려짐'}${DIFFS[x.diff] ? ' · ' + DIFFS[x.diff].name : ''}</small><small>${x.day}일 · 영지 ${x.v}곳 · 명성 ${x.fame}</small></div>${x.win ? '<span class="lg-crown">♛&#xFE0E;</span>' : ''}</div>`;
+      h += `<div class="lg-run${x.win ? ' win' : ''}">${shieldSvg({ color: t.color, emoji: t.sigil }, 'sm')}<div><b>${t.name} 가문 ${esc(x.lord)}</b><small>${RESULT[x.kind] || '기록 없음'}${DIFFS[x.diff] ? ' · ' + DIFFS[x.diff].name : ''}</small><small>${x.day}일 · 영지 ${x.v}곳 · 명성 ${x.fame}</small></div>${x.win ? '<span class="lg-crown">♛&#xFE0E;</span>' : ''}</div>`;
     }
     return h;
   }
   registerCard('start', () => {
     data();
+    // 첫 판에는 살 수 있는 것이 없으므로 무엇인지만 한 줄로 알립니다
+    if (!L.rec.runs && !L.pts) return '<p class="lg-first"><b>져도 괜찮습니다.</b> 한 판이 끝날 때마다 명성을 받고, 그 명성으로 다음 판을 더 강하게 시작할 수 있습니다.</p>';
     const op = isOpen(), nb = buyable().length, first = L.daily !== today();
-    const sub = !L.rec.runs && !L.pts ? '이기든 지든 명성이 쌓여 다음 판이 강해집니다' : nb ? `지금 물려받을 유산 ${nb}개` : `지금까지 쌓은 명성 ${fmtN(L.total)}`;
-    let h = `<section class="lg-box${op ? ' open' : ''}"><button class="lg-head" data-act="legacy:open" aria-expanded="${op}"><span class="lg-seal">⚜&#xFE0E;</span><span class="lg-tx"><b>가문의 유산</b><small>${sub}</small></span><span class="lg-pts"><b>${fmtN(L.pts)}</b><small>명성</small></span><span class="lg-arrow">${op ? '▴' : '▾'}</span></button>`;
-    if (first && L.rec.runs) h += '<div class="lg-daily">오늘 처음 끝맺는 연대기는 명성 +50%</div>';
+    const sub = nb ? `지금 할 수 있는 강화 ${nb}개` : '명성이 모이면 강화할 수 있습니다';
+    let h = `<section class="lg-box${op ? ' open' : ''}"><button class="lg-head" data-act="legacy:open" aria-expanded="${op}"><span class="lg-seal">⚜&#xFE0E;</span><span class="lg-tx"><b>다음 판 강화</b><small>${sub}</small></span><span class="lg-pts"><small>가진 명성</small><b>${fmtN(L.pts)}</b></span><span class="lg-arrow">${op ? '▴' : '▾'}</span></button>`;
+    if (first && L.rec.runs) h += '<div class="lg-daily">오늘 처음 끝내는 판은 명성을 50% 더 받습니다</div>';
+    if (op) h += '<p class="lg-how">한 판이 끝나면 이기든 지든 명성을 받습니다. 여기서 강화한 효과는 <b>다음 판부터 계속</b> 적용됩니다.</p>';
     if (op) {
       h += `<div class="lg-cats" role="tablist">${Object.entries(CATS).map(([k, n]) => `<button role="tab" aria-selected="${view.cat === k}" class="${view.cat === k ? 'on' : ''}" data-act="legacy:cat" data-c="${k}">${n}${k !== 'book' && buyable().some(u => u.cat === k) ? '<i class="lg-dot"></i>' : ''}</button>`).join('')}</div>`;
       h += `<div class="lg-body">${view.cat === 'book' ? bookHtml() : treeHtml(view.cat)}</div>`;
@@ -553,7 +556,7 @@ const Legacy = (() => {
   registerCard('menu', () => {
     data();
     const n = Object.keys(L.ach).length;
-    return `<details class="lg-ach"><summary><b>업적</b><span>${n}/${ACH.length}</span></summary><div>${ACH.map(a => `<div class="lg-a${L.ach[a.id] ? ' got' : ''}"><span class="lg-ic">${a.icon}</span><div class="lg-tx"><b>${a.name}</b><small>${a.desc}</small></div><span class="lg-f">${L.ach[a.id] ? '이룸' : '명성 ' + a.f}</span></div>`).join('')}</div></details>`;
+    return `<details class="lg-ach"><summary><b>업적</b><span>${n}/${ACH.length}</span></summary><div>${ACH.map(a => `<div class="lg-a${L.ach[a.id] ? ' got' : ''}"><span class="lg-ic">${a.icon}</span><div class="lg-tx"><b>${a.name}</b><small>${a.desc}</small></div><span class="lg-f">${L.ach[a.id] ? '달성' : '명성 +' + a.f}</span></div>`).join('')}</div></details>`;
   }, 60);
 
   // ---------- 결과 화면 ----------
@@ -578,7 +581,7 @@ const Legacy = (() => {
     if (!G || !G.over || !canWind()) return '';
     const b = ad('second_wind', { cls: 'primary' });
     if (!b) return '';
-    return `<section class="lg-wind"><b>아직 끝이 아닐지도 모릅니다</b><p>${G.over.kind === 'fall' ? '흩어진 병사들이 깃발 아래 다시 모이고 있습니다. 영지 한 곳에서 새로 시작하고, 싸우던 가문들과 휴전합니다.' : '충성스러운 구원군이 달려왔습니다. 대관식이 미루어지고 왕도의 수비가 절반으로 줄어듭니다.'}</p>${b}</section>`;
+    return `<section class="lg-wind"><b>한 번 더 기회가 있습니다</b><p>${G.over.kind === 'fall' ? '영지 한 곳과 병사를 받아 이어서 합니다. 싸우던 가문들과는 휴전합니다.' : '지원군을 받아 이어서 합니다. 상대의 대관식이 미뤄지고 옛 왕성을 지키는 병사가 절반으로 줄어듭니다.'}</p>${b}</section>`;
   }, 20);
   registerCard('over', () => {   // 명성 셈
     const o = G && G.over, t = o && o.tally;
@@ -586,18 +589,18 @@ const Legacy = (() => {
     const fresh = !o.shown, total = t.before + t.add; o.shown = true;
     const rows = t.rows.slice();
     if (t.dbl) rows.push(['두 배로 받음', t.sum]);
-    if (t.before && !o.doubled) rows.push(['앞서 받은 명성', -t.before]);
+    if (t.before && !o.doubled) rows.push(['이미 받은 명성', -t.before]);
     const dl = i => (fresh ? ` style="animation-delay:${i * 130}ms"` : '');
     const big = o.doubled ? total : t.add;
     if (fresh || o.pulse) countUp(o.pulse ? t.sum : 0, big, fresh ? rows.length * 130 : 0);
     o.pulse = false;
-    const opened = (o.opened || []).map(i => `<div class="lg-new">${shieldSvg({ color: TRIBE_TEMPLATES[i].color, emoji: TRIBE_TEMPLATES[i].sigil }, 'sm')}<span><b>${TRIBE_TEMPLATES[i].name} 가문이 열렸습니다</b><small>${HOUSE_PERKS[i].name}: ${HOUSE_PERKS[i].desc}</small></span></div>`).join('');
+    const opened = (o.opened || []).map(i => `<div class="lg-new">${shieldSvg({ color: TRIBE_TEMPLATES[i].color, emoji: TRIBE_TEMPLATES[i].sigil }, 'sm')}<span><b>${TRIBE_TEMPLATES[i].name} 가문을 고를 수 있게 되었습니다</b><small>${HOUSE_PERKS[i].name}: ${HOUSE_PERKS[i].desc}</small></span></div>`).join('');
     const nb = buyable().length;
-    return `<section class="lg-tally${fresh ? ' anim' : ''}"><h3>이 연대기가 남긴 명성</h3><div class="lg-rows">${rows.map((r, i) => `<div${dl(i)}><span>${r[0]}</span><i></i><b>${r[1] > 0 ? '+' : ''}${r[1]}</b></div>`).join('')}</div>
+    return `<section class="lg-tally${fresh ? ' anim' : ''}"><h3>이번 판에서 받은 명성</h3><div class="lg-rows">${rows.map((r, i) => `<div${dl(i)}><span>${r[0]}</span><i></i><b>${r[1] > 0 ? '+' : ''}${r[1]}</b></div>`).join('')}</div>
       <div class="lg-sum"${dl(rows.length)}><span>명성</span><b id="lg-total">${big}</b></div>
-      ${G.achFame ? `<p class="lg-note">이번 연대기의 업적으로 명성 ${G.achFame}점을 따로 받았습니다.</p>` : ''}${o.record ? '<p class="lg-note"><b>가장 빠른 승리 기록을 새로 썼습니다.</b></p>' : ''}
+      ${G.achFame ? `<p class="lg-note">이번 판에서 업적으로 받은 명성 ${G.achFame}점은 따로 쌓였습니다.</p>` : ''}${o.record ? '<p class="lg-note"><b>가장 빠른 승리 신기록입니다!</b></p>' : ''}
       ${ad('fame_double')}${opened}
-      <p class="lg-note">모은 명성 <b>${fmtN(data().pts)}</b>${nb ? `, 지금 물려받을 수 있는 유산 <b>${nb}개</b>. 새 연대기를 시작할 때 고르십시오.` : '. 새 연대기를 시작할 때 유산을 고를 수 있습니다.'}</p></section>`;
+      <p class="lg-note">가진 명성 <b>${fmtN(data().pts)}</b>. ${nb ? `지금 할 수 있는 강화가 <b>${nb}개</b> 있습니다. 첫 화면의 "다음 판 강화"에서 고르세요.` : '첫 화면의 "다음 판 강화"에서 쓸 수 있습니다.'}</p></section>`;
   }, 30);
   function redrawOver() { if (UI.inGame && typeof showGameOver === 'function' && G && G.over) showGameOver(); markDirty(); }
 
@@ -644,7 +647,7 @@ const Legacy = (() => {
         addRel(p.id, t.id, Math.max(20, -getRel(p.id, t.id)));
       }
       G.battles = []; at = v;
-      log('🚩', `모든 것을 잃었던 ${j(p.name, '이')} ${v.name}에 다시 깃발을 세웠다. 싸우던 가문들은 칼을 거두었다.`, 'story', 3, [p.id]);
+      log('🚩', `${j(p.name, '이')} ${v.name}에서 다시 일어섰다. 싸우던 가문들과 휴전했다.`, 'story', 3, [p.id]);
       // 다른 가문의 대관식이 코앞이면 숨 돌릴 틈을 줍니다
       const left = crownLeft();
       if (left != null && left < 20) G.throneSince += 20 - left;
@@ -653,7 +656,7 @@ const Legacy = (() => {
       G.throneSince = G.day;
       addUnits(at.units, helpers(60));
       if (king !== p.id) for (const k of UNIT_KEYS) s.units[k] = Math.floor(s.units[k] / 2);
-      log('🎺', `대관식 전날 밤, 구원군이 ${at.name}에 이르렀다. 왕도의 병사 절반이 달아나 대관식은 미루어졌다.`, 'story', 3, [p.id]);
+      log('🎺', `지원군이 ${at.name}에 도착했다. 옛 왕성의 병사 절반이 달아나 대관식이 미뤄졌다.`, 'story', 3, [p.id]);
     }
     G.wind = G.day || 1; G.windUntil = G.day + 30;
     G.over = null;
@@ -661,24 +664,24 @@ const Legacy = (() => {
     if (!UI.inGame) enterGame(); else closeModal();
     if (typeof selectVillage === 'function') selectVillage(at.id);
     sfx('horn');
-    say('구원군이 왔습니다. 30일 동안 방어력이 30% 오릅니다.', 'mine');
+    say('지원군이 왔습니다. 30일 동안 방어력이 30% 오릅니다.', 'mine');
     markDirty();
   }
-  registerAd('second_wind', { perGame: 1, label: () => '구원군을 불러 다시 일어서기', can: canWind, reward: revive });
+  registerAd('second_wind', { perGame: 1, label: () => '지원군 받고 이어서 하기', can: canWind, reward: revive });
 
   const supply = () => { const pr = tribeProd(player()), o = {}; for (const r of RES) o[r] = Math.max(60, Math.round(pr[r] * 6)); return o; };
   registerAd('supply', {
-    perGame: 6, cool: 40, label: () => '보급 수레 받기 (6일치 자원)',
+    perGame: 6, cool: 40, label: () => '6일 치 자원 받기',
     can: () => !!(G && !G.over && player().alive),
     reward() {
       const r = supply(), p = player();
       for (const k of RES) p.res[k] += r[k];
-      sfx('coin'); say(`보급 수레가 도착했습니다. ${resStr(r)}`, 'mine'); markDirty();
+      sfx('coin'); say(`자원을 받았습니다. ${resStr(r)}`, 'mine'); markDirty();
     },
   });
   registerCard('overview', () => {
     const b = G && !G.over ? ad('supply') : '';
-    return b ? `<div class="card lg-supply"><div><b>상단의 보급 수레</b><small>${resStr(supply())}</small></div>${b}</div>` : '';
+    return b ? `<div class="card lg-supply"><div><b>자원 보급</b><small>${resStr(supply())}</small></div>${b}</div>` : '';
   }, 90);
 
   return {

@@ -33,10 +33,10 @@ function adBtn(slot, o = {}) {
 }
 
 const AD_MSG = {
-  dismissed: '광고를 끝까지 보아야 받을 수 있습니다. 잃은 것은 없습니다.',
-  no_fill: '지금은 준비된 광고가 없습니다. 조금 뒤에 다시 눌러 주십시오.',
-  failed: '광고를 불러오지 못했습니다. 조금 뒤에 다시 눌러 주십시오.',
-  unconfirmed: '광고를 보았다는 확인이 오지 않아 보상을 드리지 못했습니다.',
+  dismissed: '광고를 끝까지 봐야 보상을 받을 수 있습니다. 횟수는 줄지 않았습니다.',
+  no_fill: '지금은 볼 수 있는 광고가 없습니다. 잠시 뒤 다시 눌러 주세요.',
+  failed: '광고를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.',
+  unconfirmed: '광고를 끝까지 봤는지 확인되지 않아 보상을 드리지 못했습니다.',
 };
 function adVeil(html) {
   let v = document.getElementById('adveil');
@@ -46,7 +46,7 @@ function adVeil(html) {
   return v;
 }
 function waitVeil(msg, quit) {
-  const v = adVeil(`<div class="adload">${msg}<br><br><button class="btn" id="adback">기다리지 않고 돌아가기</button></div>`);
+  const v = adVeil(`<div class="adload">${msg}<br><br><button class="btn" id="adback">게임으로 돌아가기</button></div>`);
   v.querySelector('#adback').onclick = e => { e.stopPropagation(); quit(); };
 }
 async function watchAd(ds) {
@@ -58,20 +58,20 @@ async function watchAd(ds) {
   guard('ad.quiet', () => { Juice.clear(); Sfx.pause(); });
   let left = false, timer = null, quitFn;
   const quit = new Promise(done => { quitFn = () => done('left'); });
-  adVeil('<div class="adload">광고를 불러오는 중…</div>');
+  adVeil('<div class="adload">광고를 불러오고 있습니다…</div>');
   const job = (async () => {
-    try { return demoAds() ? await demoAd() : await window.OSAds.reward(() => { if (!left) waitVeil('보상을 확인하는 중…', quitFn); }); }
+    try { return demoAds() ? await demoAd() : await window.OSAds.reward(() => { if (!left) waitVeil('보상을 확인하고 있습니다…', quitFn); }); }
     catch (e) { return 'failed'; }
   })();
   // 광고 쪽에서 답이 오지 않아도 갇히지 않게 돌아갈 단추를 둡니다. 답이 늦게 오면 그때 보상을 드립니다
-  if (!demoAds()) timer = setTimeout(() => { if (document.getElementById('adveil')) waitVeil('광고의 답을 기다리는 중…', quitFn); }, 25000);
+  if (!demoAds()) timer = setTimeout(() => { if (document.getElementById('adveil')) waitVeil('광고 응답을 기다리고 있습니다…', quitFn); }, 25000);
   let res = await Promise.race([job, quit]);
   left = res === 'left';
   clearTimeout(timer);
   adVeil('');
   ADS.busy = false;
   guard('ad.sound', () => Sfx.resume());
-  if (left) { ADS.late.add(slot); if (window.OSGame && window.OSGame.resume) window.OSGame.resume(); toast('확인이 오는 대로 보상을 드리겠습니다.'); markDirty(); res = await job; ADS.late.delete(slot); if (res !== 'granted') return; }
+  if (left) { ADS.late.add(slot); if (window.OSGame && window.OSGame.resume) window.OSGame.resume(); toast('광고를 끝까지 본 것이 확인되면 바로 보상을 드립니다.'); markDirty(); res = await job; ADS.late.delete(slot); if (res !== 'granted') return; }
   if (G !== game) return;   // 기다리는 사이 새 연대기를 시작했다면 줄 곳이 없습니다
   if (res === 'granted') {
     const u = adUse(slot);
@@ -101,7 +101,7 @@ function demoAd() {
     let left = 3, timer = null;
     const end = r => { clearInterval(timer); done(r); };
     const draw = () => {
-      adVeil(`<div class="addemo"><span class="adtag">미리보기</span><b>여기에 진짜 광고가 나옵니다</b><p>원스토어 앱에서는 이 자리에 15~30초 영상 광고가 나옵니다.</p><div class="adcount">${left}</div><button class="btn" id="adquit">그만 보기</button></div>`)
+      adVeil(`<div class="addemo"><span class="adtag">미리보기</span><b>여기에 진짜 광고가 나옵니다</b><p>원스토어 앱에서는 15~30초 영상 광고가 나옵니다.</p><div class="adcount">${left}</div><button class="btn" id="adquit">그만 보기</button></div>`)
         .querySelector('#adquit').onclick = e => { e.stopPropagation(); end('dismissed'); };
     };
     draw();

@@ -113,9 +113,9 @@
 .modal-card.decree .dcard .dec-ic { width: 50px; height: 50px; padding: 8px; }
 .modal-card.decree .dcard .cl { font-size: 17.5px; padding-right: 34px; }
 .modal-card.decree .dcard .cl small { margin-right: -34px; }
-.modal-card.decree .dcard::after { content: '평범'; position: absolute; top: -2px; right: 12px; padding: 3px 7px 6px; font-size: 11px; line-height: 1.2; color: #fff6e0; background: #87734f; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
+.modal-card.decree .dcard::after { content: '일반'; position: absolute; top: -2px; right: 12px; padding: 3px 7px 6px; font-size: 11px; line-height: 1.2; color: #fff6e0; background: #87734f; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
 .modal-card.decree .btn.dcard.r1 { border-color: #3f76a6; background: linear-gradient(#f6f6ee, #d8e2e4); box-shadow: inset 0 0 0 3px #f6f6ee, inset 0 0 0 4px rgba(63, 118, 166, .55), 0 3px 0 #2b5478; }
-.modal-card.decree .dcard.r1::after { content: '귀한'; background: #336793; }
+.modal-card.decree .dcard.r1::after { content: '희귀'; background: #336793; }
 .modal-card.decree .btn.dcard.r2 { border-color: #c08a14; background: linear-gradient(115deg, #fff3c4, #f3d27a 45%, #fff0b8 55%, #ecc45c); box-shadow: inset 0 0 0 3px #fff3c9, inset 0 0 0 4px #c08a14, 0 3px 0 #8a5f08, 0 0 16px rgba(255, 200, 70, .6); }
 .modal-card.decree .dcard.r2::after { content: '전설'; background: #a8322a; }
 .modal-card.decree .btn.redraw { min-height: 44px; padding: 7px 12px; background: transparent; box-shadow: none; border-style: dashed; }

@@ -67,11 +67,11 @@ function dateStr(day) {
   return `${y}년 ${SEASONS[s]}`;
 }
 function relLabel(r) {
-  if (r <= -50) return { name: '숙적', cls: 'bad' };
+  if (r <= -50) return { name: '원수', cls: 'bad' };
   if (r <= -15) return { name: '적대', cls: 'bad' };
   if (r < 15) return { name: '중립', cls: '' };
   if (r < 50) return { name: '우호', cls: 'good' };
-  return { name: '맹우', cls: 'good' };
+  return { name: '친밀', cls: 'good' };
 }
 
 function log(icon, text, kind, imp, tribes) {
@@ -180,9 +180,9 @@ function genDeco(pts, lakes) {
 
 // ---------- 새 게임 ----------
 const DIFFS = {
-  easy:   { name: '순한 맛', desc: '이웃이 늦게 움직이고 우리 생산 +20%', grace: 130, prod: 0.2, atk: 0.08, foe: -0.12, hold: 80 },
-  normal: { name: '보통', desc: '알맞은 긴장감', grace: 90, prod: 0.08, atk: 0, foe: 0.1, hold: 60 },
-  hard:   { name: '매운맛', desc: '이웃이 강하고 빠르다. 명성 +50%', grace: 50, prod: 0, atk: 0, foe: 0.3, hold: 45 },
+  easy:   { name: '쉬움', desc: '다른 가문이 약하고 늦게 공격합니다. 우리 생산량 +20%', grace: 130, prod: 0.2, atk: 0.08, foe: -0.12, hold: 80 },
+  normal: { name: '보통', desc: '적당히 긴장되는 기본 난이도입니다.', grace: 90, prod: 0.08, atk: 0, foe: 0.1, hold: 60 },
+  hard:   { name: '어려움', desc: '다른 가문이 강하고 일찍 공격합니다. 받는 명성 +50%', grace: 50, prod: 0, atk: 0, foe: 0.3, hold: 45 },
 };
 const diff = () => DIFFS[G.diff] || DIFFS.normal;
 function newGame(setup) {
@@ -224,7 +224,7 @@ function newGame(setup) {
     G.rel[relKey(a, b)] = clamp(rint(-10, 15) + compat(G.tribes[a], G.tribes[b]), -60, 60);
 
   const p = player();
-  log('📜', `왕관이 사라진 지 백 년, 일곱 가문이 이 땅을 나누어 다스리고 있었다. ${j(tribeLabel(p), '은')} 영주 ${j(leaderTitle(p), '이')} 이끌었다.`, 'story', 1, [0]);
+  log('📜', `왕이 사라진 지 100년, 일곱 가문이 이 땅을 나누어 다스리고 있었다. 우리 ${tribeLabel(p)}의 영주는 ${ida(leaderTitle(p), true)}.`, 'story', 1, [0]);
   for (const t of G.tribes) if (!t.isPlayer)
     log(t.emoji, `${t.name}의 영주는 ${leaderTitle(t)}, ${t.leader.age}세였다.`, 'story', 1, []);
   applyDefaults(G);
@@ -358,7 +358,7 @@ function sendArmy(ownerId, fromId, toId, units, type, extra) {
   const a = Object.assign(makeArmy(ownerId, fromId, toId, u, type), extra || {});
   emit('armySent', { a });
   if (to.owner === G.playerId && ownerId !== G.playerId && type !== 'move') {
-    log('🚨', `${tribeLabel(T(ownerId))}의 군대가 ${j(to.name, '을')} 향해 진군하였다. (약 ${Math.ceil(a.arrive - G.time)}일 후 도착, 병력 ${sumUnits(u)})`, 'war', 2, [G.playerId]);
+    log('🚨', `${tribeLabel(T(ownerId))}의 군대가 우리 영지 ${j(to.name, '을')} 공격하러 출발했다. (약 ${Math.ceil(a.arrive - G.time)}일 뒤 도착, 병력 ${sumUnits(u)})`, 'war', 2, [G.playerId]);
   }
   markDirty();
   return a;
@@ -400,7 +400,7 @@ function resolveArmy(a) {
   }
   if (v.owner === a.owner) { addUnits(v.units, a.units); emit('armyHome', { a, v }); return; }
   if (v.owner >= 0 && (!atWar(a.owner, v.owner) || sameAlliance(a.owner, v.owner))) {
-    if (t.isPlayer) log('🕊️', `${v.name}에 이르렀으나 이미 화친이 맺어져 군대가 회군하였다.`, 'war', 1, [t.id]);
+    if (t.isPlayer) log('🕊️', `${v.name}에 도착했지만 전쟁 중이 아니어서 군대가 되돌아갔다.`, 'war', 1, [t.id]);
     sendHome(a, a.units, null, v);
     return;
   }
@@ -433,8 +433,8 @@ function doBattle(a, v, tac) {
   if (!r.attWin) {
     v.units = r.defSurv;
     if (w) w.sc[defT.id] = (w.sc[defT.id] || 0) + 1;
-    if (attP) log('💥', `${j(v.name, '을')} 공격하였으나 우리 군은 전멸하였다. (적 손실 ${unitsStr(r.defLost)})`, 'battle', 2, tribes);
-    else if (defP) log('🛡️', `${v.name}에서 ${tribeLabel(att)}의 공격을 막아내었다. (아군 손실 ${unitsStr(r.defLost)})`, 'battle', 2, tribes);
+    if (attP) log('💥', `${j(v.name, '을')} 공격했지만 우리 군이 전멸했다. (적 손실 ${unitsStr(r.defLost)})`, 'battle', 2, tribes);
+    else if (defP) log('🛡️', `${v.name}에서 ${tribeLabel(att)}의 공격을 막아 냈다. (아군 손실 ${unitsStr(r.defLost)})`, 'battle', 2, tribes);
     return done();
   }
   v.units = { spear: 0, archer: 0, cav: 0 };
@@ -447,14 +447,14 @@ function doBattle(a, v, tac) {
     if (defT) {
       addRel(att.id, defT.id, -20);
       if (w) w.sc[att.id] = (w.sc[att.id] || 0) + 3;
-      if (attP) log('🚩', `${defT.name}의 ${j(v.name, '을')} 함락하였다. (아군 손실 ${unitsStr(r.attLost)})`, 'battle', 2, tribes);
-      else if (defP) log('😭', `${j(v.name, '이')} ${tribeLabel(att)}에게 함락되었다.`, 'battle', 3, tribes);
-      else log('⚔️', `${j(tribeLabel(att), '이')} ${defT.name}의 ${j(v.name, '을')} 함락하였다.`, 'war', 2, tribes);
+      if (attP) log('🚩', `${defT.name}의 ${j(v.name, '을')} 점령했다. (아군 손실 ${unitsStr(r.attLost)})`, 'battle', 2, tribes);
+      else if (defP) log('😭', `${j(v.name, '을')} ${tribeLabel(att)}에 빼앗겼다.`, 'battle', 3, tribes);
+      else log('⚔️', `${j(tribeLabel(att), '이')} ${defT.name}의 ${j(v.name, '을')} 점령했다.`, 'war', 2, tribes);
       if (wasCapital) { const nv = tribeVillages(old)[0]; if (nv) nv.capital = true; }
       checkElimination(defT);
     } else {
-      if (attP) log('🚩', `주인 없는 땅 ${j(v.name, '을')} 손에 넣었다. (아군 손실 ${unitsStr(r.attLost)})`, 'battle', 2, tribes);
-      else log('🚩', `${j(tribeLabel(att), '이')} 주인 없는 땅 ${j(v.name, '을')} 차지하였다.`, 'war', 1, tribes);
+      if (attP) log('🚩', `빈 땅 ${j(v.name, '을')} 점령했다. (아군 손실 ${unitsStr(r.attLost)})`, 'battle', 2, tribes);
+      else log('🚩', `${j(tribeLabel(att), '이')} 빈 땅 ${j(v.name, '을')} 점령했다.`, 'war', 1, tribes);
     }
     if (v.id === G.throne) throneTaken(att);
     return done({ conquered: true });
@@ -472,8 +472,8 @@ function doBattle(a, v, tac) {
   if (chance(0.5)) v.b.wall = Math.max(0, v.b.wall - 1);
   sendHome(a, r.attSurv, loot, v);
   if (defT) { addRel(att.id, defT.id, -8); if (w) w.sc[att.id] = (w.sc[att.id] || 0) + 1; }
-  if (attP) log('💰', `${j(v.name, '을')} 약탈하였다. 전리품 ${resStr(loot)} (아군 손실 ${unitsStr(r.attLost)})`, 'battle', 2, tribes);
-  else if (defP) log('😣', `${j(tribeLabel(att), '이')} ${j(v.name, '을')} 약탈하였다. 빼앗긴 물자 ${resStr(loot)}`, 'battle', 2, tribes);
+  if (attP) log('💰', `${j(v.name, '을')} 약탈했다. 전리품 ${resStr(loot)} (아군 손실 ${unitsStr(r.attLost)})`, 'battle', 2, tribes);
+  else if (defP) log('😣', `${j(tribeLabel(att), '이')} ${j(v.name, '을')} 약탈했다. 빼앗긴 자원 ${resStr(loot)}`, 'battle', 2, tribes);
   return done({ loot });
 }
 function checkElimination(t) {
@@ -482,7 +482,7 @@ function checkElimination(t) {
   if (t.allianceId != null) leaveAlliance(t.id, 'gone', true);
   for (const o of G.tribes) delete G.wars[relKey(t.id, o.id)];
   G.events = G.events.filter(e => !Object.values(e.data || {}).includes(t.id) || t.isPlayer);
-  log('💀', `${tribeLabel(t)}의 마지막 영지가 무너졌다. 가문의 마지막 영주는 ${ida(leaderTitle(t), true)}.`, 'war', 3, [t.id]);
+  log('💀', `${j(tribeLabel(t), '이')} 영지를 모두 잃고 멸망했다. 마지막 영주는 ${ida(leaderTitle(t), true)}.`, 'war', 3, [t.id]);
 }
 
 // ---------- 세력 ----------
@@ -512,8 +512,8 @@ function avgRelMembers(tid, al) {
 }
 
 // ---------- 전쟁과 평화 ----------
-const WAR_REASON = { grudge: '오랜 원한 끝에', land: '영토 확장을 노리고', greed: '재물을 탐하여', ally: '동맹의 의리를 지키고자',
-  betray: '맹약을 저버리고', crown: '왕관을 막고자', tribute: '공물을 거절당하자', leader: '맹주의 뜻에 따라', player: '' };
+const WAR_REASON = { grudge: '오랜 원한 때문에', land: '영지를 넓히려고', greed: '자원을 빼앗으려고', ally: '동맹 가문을 도우려고',
+  betray: '동맹을 배신하고', crown: '우리의 대관식을 막으려고', tribute: '공물을 거절당하자', leader: '맹주를 따라', player: '' };
 function declareWar(a, b, reason, depth = 0) {
   if (a === b || atWar(a, b) || !T(a).alive || !T(b).alive) return false;
   const ta = T(a), tb = T(b);
@@ -521,7 +521,7 @@ function declareWar(a, b, reason, depth = 0) {
   G.wars[relKey(a, b)] = { start: G.day, by: a, sc: { [a]: 0, [b]: 0 } };
   addRel(a, b, -30);
   const why = WAR_REASON[reason] || '';
-  log(reason === 'betray' ? '🗡️' : '⚔️', `${j(tribeLabel(ta), '이')} ${why ? why + ' ' : ''}${tribeLabel(tb)}에 선전포고하였다.`,
+  log(reason === 'betray' ? '🗡️' : '⚔️', `${j(tribeLabel(ta), '이')} ${why ? why + ' ' : ''}${tribeLabel(tb)}에 선전포고했다.`,
     'war', depth === 0 || reason === 'betray' ? 2 : 1, [a, b]);
   if (tb.isPlayer) queueEvent('warDeclared', { from: a, reason });
   if (depth < 2) {
@@ -547,7 +547,7 @@ function callToArms(m, ally, enemy, depth) {
   if (chance(c)) declareWar(m, enemy, 'ally', depth + 1);
   else {
     addRel(m, ally, -20);
-    log('🙈', `${j(tribeLabel(T(m)), '이')} 동맹 ${tribeLabel(T(ally))}의 원군 요청을 외면하였다.`, 'alliance', 1, [m, ally]);
+    log('🙈', `${j(tribeLabel(T(m)), '이')} 동맹 ${tribeLabel(T(ally))}의 지원군 요청을 거절했다.`, 'alliance', 1, [m, ally]);
   }
 }
 function makePeace(a, b, silent) {
@@ -555,7 +555,7 @@ function makePeace(a, b, silent) {
   if (!G.wars[k]) return;
   delete G.wars[k];
   addRel(a, b, 15);
-  if (!silent) log('🕊️', `${j(tribeLabel(T(a)), '과')} ${j(tribeLabel(T(b)), '이')} 화친을 맺었다.`, 'diplo', 2, [a, b]);
+  if (!silent) log('🕊️', `${j(tribeLabel(T(a)), '과')} ${j(tribeLabel(T(b)), '이')} 휴전했다.`, 'diplo', 2, [a, b]);
   markDirty();
 }
 function aiAcceptPeace(t, other) {
@@ -572,7 +572,7 @@ function allianceName() {
     const n = pick(ALLIANCE_ADJ) + ' ' + pick(ALLIANCE_NOUN);
     if (!G.alliances.some(a => a.name === n)) return n;
   }
-  return '이름 없는 맹약';
+  return '이름 없는 동맹';
 }
 function createAlliance(a, b) {
   for (const m of [a, b]) if (T(m).allianceId != null) leaveAlliance(m, 'switch', true);
@@ -583,7 +583,7 @@ function createAlliance(a, b) {
   makePeace(a, b, true);
   addRel(a, b, 10);
   if (a === G.playerId || b === G.playerId) emit('allied', { al });
-  log(al.emblem, `${j(tribeLabel(T(a)), '과')} ${j(tribeLabel(T(b)), '이')} 손을 잡고 「${al.name}」을 선포하였다. 맹주는 ${ida(T(leader).name)}.`, 'alliance', 2, [a, b]);
+  log(al.emblem, `${j(tribeLabel(T(a)), '과')} ${j(tribeLabel(T(b)), '이')} 「${al.name}」을 만들었다. 맹주는 ${ida(T(leader).name)}.`, 'alliance', 2, [a, b]);
   markDirty();
   return al;
 }
@@ -595,7 +595,7 @@ function joinAlliance(tid, alId) {
   for (const m of al.members) { makePeace(tid, m, true); addRel(tid, m, 10); }
   al.members.push(tid); T(tid).allianceId = alId;
   if (al.members.includes(G.playerId)) emit('allied', { al });
-  log(al.emblem, `${j(tribeLabel(T(tid)), '이')} 「${al.name}」에 합류하였다.`, 'alliance', 1, al.members);
+  log(al.emblem, `${j(tribeLabel(T(tid)), '이')} 「${al.name}」에 가입했다.`, 'alliance', 1, al.members);
   markDirty();
   return true;
 }
@@ -606,10 +606,10 @@ function leaveAlliance(tid, why, silent) {
   al.members = al.members.filter(m => m !== tid);
   if (!silent) {
     const msg = {
-      betray: `「${al.name}」의 맹우들을 배신하고 이탈하였다.`,
-      discontent: `「${al.name}」에 불만을 품고 탈퇴하였다.`,
-      succession: `「${al.name}」에서 탈퇴하였다. 새 영주의 뜻은 선대와 달랐다.`,
-    }[why] || `「${al.name}」에서 탈퇴하였다.`;
+      betray: `「${al.name}」의 동맹 가문들을 배신하고 탈퇴했다.`,
+      discontent: `「${al.name}」에 불만을 품고 탈퇴했다.`,
+      succession: `「${al.name}」에서 탈퇴했다. 새 영주가 동맹을 원하지 않았다.`,
+    }[why] || `「${al.name}」에서 탈퇴했다.`;
     log(why === 'betray' ? '🗡️' : '🚪', `${j(tribeLabel(t), '이')} ${msg}`, 'alliance', why === 'betray' ? 2 : 1, [tid, ...al.members]);
   }
   if (why !== 'gone' && why !== 'switch') for (const m of al.members) addRel(tid, m, why === 'betray' ? -40 : -15);
@@ -623,7 +623,7 @@ function leaveAlliance(tid, why, silent) {
 function dissolveAlliance(al) {
   for (const m of al.members) T(m).allianceId = null;
   G.alliances = G.alliances.filter(a => a !== al);
-  log('💔', `${al.emblem} ${j(al.name, '이')} 해체되었다.`, 'alliance', 1, al.members);
+  log('💔', `${al.emblem} ${j(al.name, '이')} 해체됐다.`, 'alliance', 1, al.members);
   markDirty();
 }
 
@@ -632,7 +632,7 @@ function deathChance(age) { return age < 40 ? 0.02 : age < 55 ? 0.06 : age < 65 
 function leaderDies(t, cause) {
   const old = t.leader, oldTitle = leaderTitle(t);
   t.leader = makeLeader(t.names, old);
-  log('🕯️', `${t.name}의 영주 ${j(oldTitle, '이')} ${cause}. 향년 ${old.age}세. 뒤를 이어 ${j(leaderTitle(t), '이')} 영주의 자리에 올랐다.`, 'leader', 2, [t.id]);
+  log('🕯️', `${t.name}의 영주 ${j(oldTitle, '이')} ${cause} 세상을 떠났다. (${old.age}세) ${j(leaderTitle(t), '이')} 새 영주가 되었다.`, 'leader', 2, [t.id]);
   for (const o of G.tribes) if (o.id !== t.id) { const k = relKey(t.id, o.id); G.rel[k] = Math.round((G.rel[k] || 0) * 0.7); }
   if (!t.isPlayer && t.allianceId != null) {
     const p = pers(t), al = getAlliance(t.allianceId);
@@ -663,22 +663,22 @@ const EVENTS = {
   },
   throneOpen() {
     const v = G.villages[G.throne];
-    return { icon: '👑', title: '왕도의 문이 열리다',
-      text: `백 년 동안 닫혀 있던 옛 왕도 ${v.name}의 성문이 열렸습니다. 지도 한가운데 왕관이 떠 있는 곳입니다.\n\n그곳을 차지하고 영지 ${crownNeed()}곳 이상을 ${CROWN_DAYS}일 동안 지키면 왕관을 씁니다. 다른 가문도 같은 꿈을 꿉니다.`,
-      choices: [{ label: '왕관을 향해', fn() {} }] };
+    return { icon: '👑', title: '옛 왕성이 열렸습니다',
+      text: `이제 ${j(v.name, '을')} 공격할 수 있습니다. 지도 가운데 왕관 표시가 있는 곳입니다.\n\n이곳을 점령하고 영지를 ${crownNeed()}곳 이상 가진 채 ${CROWN_DAYS}일을 버티면 왕이 되어 이깁니다. 다른 가문도 이곳을 노립니다.`,
+      choices: [{ label: '확인', fn() {} }] };
   },
   throneFoe(d) {
     const t = T(d.from);
     if (!t.alive || G.villages[G.throne].owner !== d.from) return null;
-    return { portrait: t, title: '왕관에 손을 뻗은 자',
-      text: `${j(tribeLabel(t), '이')} 옛 왕도를 차지했습니다. 영지 ${crownNeed()}곳을 거느린 채 ${diff().hold}일을 버티면 그들이 왕이 되고, 우리의 연대기는 거기서 끝납니다.\n\n왕도를 빼앗거나, 그들의 영지를 줄이십시오.`,
-      choices: [{ label: '두고 볼 수 없다', fn() {} }] };
+    return { portrait: t, title: '왕이 되려는 가문',
+      text: `${j(tribeLabel(t), '이')} 옛 왕성을 차지했습니다. 영지를 ${crownNeed()}곳 이상 가진 채 ${diff().hold}일을 버티면 왕이 되고, 우리는 집니다.\n\n막으려면 옛 왕성을 빼앗거나, 상대 영지를 ${crownNeed()}곳보다 적게 줄이세요.`,
+      choices: [{ label: '확인', fn() {} }] };
   },
   intro() {
     const p = player();
-    return { portrait: p, title: `${p.name}의 연대기`,
-      text: `영주 ${leaderTitle(p)}, 왕관이 사라진 땅에 오신 것을 환영합니다.\n\n붉은 칼 표시가 붙은 이웃 땅부터 차지하고, 위쪽의 목표를 따라가 보십시오. 이웃 영주들은 저마다 성정이 있어 스스로 동맹을 맺고 배신합니다.\n\n왕이 되는 길은 셋입니다.\n· 2년 차 가을에 열리는 옛 왕도를 차지해 30일 지키기\n· 지도의 영지 60%를 차지하기\n· 살아남은 모든 가문을 우리 동맹 아래 모으기`,
-      choices: [{ label: '연대기를 시작한다', fn() {} }] };
+    return { portrait: p, title: `${p.name}의 새 영주`,
+      text: `당신은 ${p.name}의 영주 ${leaderName(p.leader)}입니다. 영지를 넓혀 이 땅의 왕이 되세요.\n\n먼저 지도에서 붉은 칼 표시가 있는 곳을 점령하고, 화면 위쪽의 목표를 따라가세요. 다른 영주들은 성격에 따라 동맹을 맺거나 배신합니다.\n\n셋 중 하나를 이루면 이깁니다.\n· 2년 가을에 열리는 옛 왕성을 점령하고, 영지 ${crownNeed()}곳 이상으로 ${CROWN_DAYS}일 버티기\n· 전체 영지의 60% 점령하기\n· 3년부터, 남은 모든 가문을 우리가 이끄는 동맹에 넣기`,
+      choices: [{ label: '시작하기', fn() {} }] };
   },
   allianceInvite(d) {
     const al = getAlliance(d.al);
@@ -686,26 +686,26 @@ const EVENTS = {
     const lt = T(al.leader), cur = allianceOf(G.playerId);
     if (al.members.some(m => atWar(m, G.playerId))) return null;
     return { portrait: lt, title: '동맹 초대',
-      text: `「${al.name}」의 맹주, ${tribeLabel(lt)}의 영주 ${j(leaderTitle(lt), '이')} 사절을 보내 동맹 가입을 청해 왔습니다.\n\n맹원: ${al.members.map(m => tribeLabel(T(m))).join(', ')}${cur ? `\n\n가입하면 지금의 「${cur.name}」에서 탈퇴하게 됩니다.` : ''}`,
+      text: `「${al.name}」의 맹주, ${tribeLabel(lt)}의 영주 ${j(leaderTitle(lt), '이')} 우리를 동맹에 초대했습니다.\n\n동맹원: ${al.members.map(m => tribeLabel(T(m))).join(', ')}${cur ? `\n\n가입하면 지금 속한 「${cur.name}」에서 탈퇴합니다.` : ''}`,
       choices: [
         { label: '동맹에 가입한다', fn() { joinAlliance(G.playerId, al.id); } },
-        { label: '정중히 거절한다', fn() { addRel(G.playerId, al.leader, -5); } }] };
+        { label: '거절한다', fn() { addRel(G.playerId, al.leader, -5); } }] };
   },
   allianceFound(d) {
     const f = T(d.from);
     if (!f.alive || f.allianceId != null || atWar(f.id, G.playerId)) return null;
     const cur = allianceOf(G.playerId);
-    return { portrait: f, title: '맹약 제안',
-      text: `${tribeLabel(f)}의 영주 ${j(leaderTitle(f), '이')} 사절을 보내왔습니다.\n\n"우리 두 가문이 힘을 합친다면 감히 누구도 넘보지 못할 것이오. 함께 맹약을 맺읍시다."${cur ? `\n\n수락하면 지금의 「${cur.name}」에서 탈퇴하게 됩니다.` : ''}`,
+    return { portrait: f, title: '동맹 제안',
+      text: `${tribeLabel(f)}의 영주 ${j(leaderTitle(f), '이')} 동맹을 제안했습니다.\n\n"우리가 힘을 합치면 아무도 쉽게 덤비지 못할 거요. 동맹을 맺읍시다."${cur ? `\n\n동맹을 맺으면 지금 속한 「${cur.name}」에서 탈퇴합니다.` : ''}`,
       choices: [
-        { label: '맹약을 맺는다', fn() { createAlliance(f.id, G.playerId); } },
+        { label: '동맹을 맺는다', fn() { createAlliance(f.id, G.playerId); } },
         { label: '거절한다', fn() { addRel(G.playerId, f.id, -5); } }] };
   },
   joinRequest(d) {
     const f = T(d.from), al = allianceOf(G.playerId);
     if (!f.alive || !al || al.leader !== G.playerId || al.members.includes(f.id) || al.members.some(m => atWar(m, f.id))) return null;
-    return { portrait: f, title: '동맹 가입 청원',
-      text: `${tribeLabel(f)}의 영주 ${j(leaderTitle(f), '이')} 「${al.name}」에 합류하기를 청합니다.\n\n성정: ${traitList(f.leader)}`,
+    return { portrait: f, title: '동맹 가입 신청',
+      text: `${tribeLabel(f)}의 영주 ${j(leaderTitle(f), '이')} 「${al.name}」에 들어오고 싶어 합니다.\n\n성격: ${traitList(f.leader)}`,
       choices: [
         { label: '받아들인다', fn() { joinAlliance(f.id, al.id); } },
         { label: '거절한다', fn() { addRel(G.playerId, f.id, -10); } }] };
@@ -713,39 +713,39 @@ const EVENTS = {
   callToArms(d) {
     const ally = T(d.ally), enemy = T(d.enemy);
     if (!ally.alive || !enemy.alive || atWar(G.playerId, d.enemy) || sameAlliance(G.playerId, d.enemy) || !sameAlliance(G.playerId, d.ally) || !atWar(d.ally, d.enemy)) return null;
-    return { portrait: ally, title: '원군 요청',
-      text: `동맹 ${tribeLabel(ally)}의 영주 ${j(leaderTitle(ally), '이')} ${j(tribeLabel(enemy), '과')}의 전쟁에 원군을 요청했습니다.\n\n거절하면 맹우들의 신뢰를 잃게 됩니다.`,
+    return { portrait: ally, title: '지원군 요청',
+      text: `동맹 ${tribeLabel(ally)}의 영주 ${j(leaderTitle(ally), '이')} ${j(tribeLabel(enemy), '과')}의 전쟁을 도와 달라고 합니다.\n\n도우면 우리도 ${j(enemy.name, '과')} 전쟁을 시작합니다. 거절하면 동맹 가문들과의 관계가 나빠집니다.`,
       choices: [
-        { label: '출병한다', fn() { addRel(G.playerId, ally.id, 10); declareWar(G.playerId, enemy.id, 'ally', 1); } },
-        { label: '이번에는 외면한다', fn() {
+        { label: '함께 싸운다', fn() { addRel(G.playerId, ally.id, 10); declareWar(G.playerId, enemy.id, 'ally', 1); } },
+        { label: '거절한다', fn() {
           addRel(G.playerId, ally.id, -25);
           const al = allianceOf(G.playerId);
           if (al) for (const m of al.members) if (m !== G.playerId && m !== ally.id) addRel(G.playerId, m, -8);
-          log('🙈', `${j(player().name, '이')} 동맹 ${tribeLabel(ally)}의 원군 요청을 외면하였다.`, 'alliance', 1, [G.playerId]);
+          log('🙈', `${j(player().name, '이')} 동맹 ${tribeLabel(ally)}의 지원군 요청을 거절했다.`, 'alliance', 1, [G.playerId]);
         } }] };
   },
   peaceOffer(d) {
     const f = T(d.from);
     if (!f.alive || !atWar(f.id, G.playerId)) return null;
     const w = G.wars[relKey(f.id, G.playerId)];
-    return { portrait: f, title: '화친 제안',
-      text: `${tribeLabel(f)}의 영주 ${j(leaderTitle(f), '이')} 전쟁을 끝내자는 서신을 보내왔습니다.\n\n전쟁 ${G.day - w.start}일째 · 전과 아군 ${w.sc[G.playerId] || 0} : 적군 ${w.sc[f.id] || 0}`,
+    return { portrait: f, title: '휴전 제안',
+      text: `${tribeLabel(f)}의 영주 ${j(leaderTitle(f), '이')} 전쟁을 끝내자고 합니다.\n\n전쟁 ${G.day - w.start}일째 · 전쟁 점수 우리 ${w.sc[G.playerId] || 0} : 상대 ${w.sc[f.id] || 0}`,
       choices: [
-        { label: '화친을 받아들인다', fn() { makePeace(f.id, G.playerId); } },
-        { label: '끝까지 싸운다', fn() {} }] };
+        { label: '휴전한다', fn() { makePeace(f.id, G.playerId); } },
+        { label: '계속 싸운다', fn() {} }] };
   },
   marriage(d) {
     const f = T(d.from);
     if (!f.alive || atWar(f.id, G.playerId)) return null;
     const ok = player().res.food >= 40;
-    return { portrait: f, title: '혼약 제안',
-      text: `${tribeLabel(f)}의 영주 ${j(leaderTitle(f), '이')} 두 가문의 자제를 혼인시켜 혈맹을 맺자고 청합니다.\n\n혼례에 식량 🌾40이 듭니다.`,
+    return { portrait: f, title: '혼인 제안',
+      text: `${tribeLabel(f)}의 영주 ${j(leaderTitle(f), '이')} 두 가문의 자녀를 혼인시키자고 합니다.\n\n받아들이면 두 가문의 관계가 크게 좋아집니다. 결혼식에 식량 🌾40이 듭니다.`,
       choices: [
-        { label: '혼약을 받아들인다 (🌾40)', disabled: !ok, fn() {
+        { label: '혼인을 받아들인다 (🌾40)', disabled: !ok, fn() {
           player().res.food -= 40; addRel(G.playerId, f.id, 30);
-          log('💍', `${j(player().name, '과')} ${f.name} 사이에 혼약이 맺어졌다. 혼례는 사흘 밤낮 이어졌다.`, 'diplo', 2, [G.playerId, f.id]);
+          log('💍', `${j(player().name, '과')} ${j(f.name, '이')} 혼인을 맺었다. 관계가 크게 좋아졌다.`, 'diplo', 2, [G.playerId, f.id]);
         } },
-        { label: '아직 때가 아니다', fn() { addRel(G.playerId, f.id, -10); } }] };
+        { label: '거절한다', fn() { addRel(G.playerId, f.id, -10); } }] };
   },
   tribute(d) {
     const f = T(d.from);
@@ -753,7 +753,7 @@ const EVENTS = {
     const p = player(), amt = {};
     for (const r of RES) amt[r] = Math.floor(p.res[r] * 0.25);
     return { portrait: f, title: '공물 요구',
-      text: `${tribeLabel(f)}의 영주 ${j(leaderTitle(f), '이')} 사절을 통해 위협해 왔습니다.\n\n"우리 군세가 그대들을 압도한다는 것은 알 것이오. ${resStr(amt)}만 바친다면 그대들의 영지는 건드리지 않겠소."`,
+      text: `${tribeLabel(f)}의 영주 ${j(leaderTitle(f), '이')} 공물을 내놓으라고 합니다.\n\n"우리 군대가 훨씬 강한 것은 알 거요. ${resStr(amt)}만 내놓으면 공격하지 않겠소."\n\n거절하면 관계가 나빠지고 전쟁이 날 수 있습니다.`,
       choices: [
         { label: `공물을 바친다 (${resStr(amt)})`, fn() { pay(p.res, amt); f.res.wood += amt.wood; f.res.stone += amt.stone; f.res.food += amt.food; addRel(G.playerId, f.id, 10); log('💰', `${j(p.name, '이')} ${f.name}에 공물을 바쳤다.`, 'diplo', 1, [p.id, f.id]); } },
         { label: '거절한다', fn() { addRel(G.playerId, f.id, -25); if (chance(0.6)) declareWar(f.id, G.playerId, 'tribute'); } }] };
@@ -763,49 +763,49 @@ const EVENTS = {
     if (!f.alive || !atWar(f.id, G.playerId)) return null;
     const al = allianceOf(f.id);
     return { portrait: f, title: '선전포고',
-      text: `${tribeLabel(f)}의 영주 ${j(leaderTitle(f), '이')} ${WAR_REASON[d.reason] ? WAR_REASON[d.reason] + ' ' : ''}우리에게 선전포고하였습니다.${al ? `\n\n그들은 「${al.name}」에 속해 있습니다.` : ''}\n\n성벽을 보강하고 병력을 모으십시오. 적군의 진군로는 지도에 붉은 선으로 표시됩니다.`,
-      choices: [{ label: '맞서 싸운다', fn() {} }] };
+      text: `${tribeLabel(f)}의 영주 ${j(leaderTitle(f), '이')} ${WAR_REASON[d.reason] ? WAR_REASON[d.reason] + ' ' : ''}우리에게 선전포고했습니다.${al ? `\n\n이 가문은 「${al.name}」의 동맹원입니다. 동맹 가문도 함께 공격할 수 있습니다.` : ''}\n\n성벽을 올리고 병사를 모집하세요. 우리를 공격하러 오는 군대는 지도에 붉은 선으로 보입니다.`,
+      choices: [{ label: '확인', fn() {} }] };
   },
   succession(d) {
     const p = player(), l = p.leader;
-    return { portrait: p, title: '영주의 서거',
-      text: `우리의 영주 ${j(d.old, '이')} ${d.cause}. 향년 ${d.age}세.\n\n${j(leaderTitle(p), '이')} ${l.age}세의 나이로 영주의 자리를 이었습니다.\n성정: ${traitList(l)}\n\n선대와 맺었던 다른 가문들과의 관계가 옅어졌습니다.`,
-      choices: [{ label: '새 시대를 연다', fn() {} }] };
+    return { portrait: p, title: '영주의 죽음',
+      text: `우리 영주 ${j(d.old, '이')} ${d.cause} 세상을 떠났습니다. (${d.age}세)\n\n${l.age}세의 ${j(leaderTitle(p), '이')} 새 영주가 되었습니다.\n성격: ${traitList(l)}\n\n영주가 바뀌면서 다른 가문과의 좋은 관계와 나쁜 관계가 모두 30%씩 약해졌습니다.`,
+      choices: [{ label: '새 영주로 계속하기', fn() {} }] };
   },
   merchant(d) {
     const p = player();
-    return { icon: '⚖️', title: '대상(隊商)',
-      text: '먼 곳에서 온 대상이 물자 교환을 제안합니다.',
+    return { icon: '⚖️', title: '떠돌이 상인',
+      text: '상인이 자원을 바꾸자고 합니다. 무엇을 바꿀까요?',
       choices: d.offers.map(o => ({
         label: `${RES_INFO[o.give].icon}${o.g} → ${RES_INFO[o.get].icon}${o.r}`, disabled: p.res[o.give] < o.g,
-        fn() { p.res[o.give] -= o.g; p.res[o.get] += o.r; } })).concat([{ label: '돌려보낸다', fn() {} }]) };
+        fn() { p.res[o.give] -= o.g; p.res[o.get] += o.r; } })).concat([{ label: '바꾸지 않는다', fn() {} }]) };
   },
   wanderers(d) {
     const p = player(), cap = capital(p.id);
     if (!cap) return null;
-    return { icon: '⚔️', title: '유랑 용병단',
-      text: `주인을 잃은 병사 ${d.n}명이 찾아왔습니다. 식량 🌾${d.cost}만 내어 주면 ${cap.name}에서 창병으로 복무하겠다고 합니다.`,
+    return { icon: '⚔️', title: '떠돌이 병사들',
+      text: `갈 곳 없는 병사 ${d.n}명이 찾아왔습니다. 식량 🌾${d.cost}을 주면 ${cap.name}의 창병이 되겠다고 합니다.`,
       choices: [
         { label: `받아들인다 (🌾${d.cost})`, disabled: p.res.food < d.cost, fn() { p.res.food -= d.cost; cap.units.spear += d.n; } },
         { label: '돌려보낸다', fn() {} }] };
   },
   harvest(d) {
-    return { icon: '🌾', title: '풍년', text: `올해는 날씨가 좋아 수확이 넉넉했습니다. 식량이 🌾${d.n}만큼 늘었습니다.`, choices: [{ label: '확인', fn() {} }] };
+    return { icon: '🌾', title: '풍년', text: `날씨가 좋아 농사가 잘됐습니다. 얻은 식량: 🌾${d.n}`, choices: [{ label: '확인', fn() {} }] };
   },
   storm(d) {
-    return { icon: '🔥', title: '창고 화재', text: `목재 창고에 불이 나 🪵${d.n}만큼을 잃었습니다.`, choices: [{ label: '확인', fn() {} }] };
+    return { icon: '🔥', title: '창고 화재', text: `목재 창고에 불이 났습니다. 잃은 목재: 🪵${d.n}`, choices: [{ label: '확인', fn() {} }] };
   },
   festival(d) {
     const p = player();
     return { icon: '🍷', title: '연회',
-      text: `이웃 가문들을 초대해 성대한 연회를 열까요? 식량 🌾${d.cost}만큼이 들지만, 전쟁 중이 아닌 모든 가문과의 관계가 좋아집니다.`,
+      text: `다른 가문들을 초대해 연회를 열까요? 식량 🌾${d.cost}이 듭니다. 우리와 전쟁 중이 아닌 모든 가문과의 관계가 좋아집니다.`,
       choices: [
         { label: `연회를 연다 (🌾${d.cost})`, disabled: p.res.food < d.cost, fn() {
           p.res.food -= d.cost;
           for (const t of G.tribes) if (t.alive && !t.isPlayer && !atWar(t.id, p.id)) addRel(p.id, t.id, 8);
-          log('🍷', `${j(p.name, '이')} 성대한 연회를 열었다. 이웃 가문들의 사절이 다녀갔다.`, 'diplo', 1, [p.id]);
+          log('🍷', `${j(p.name, '이')} 연회를 열었다. 다른 가문들과의 관계가 좋아졌다.`, 'diplo', 1, [p.id]);
         } },
-        { label: '이번에는 넘어간다', fn() {} }] };
+        { label: '열지 않는다', fn() {} }] };
   },
 };
 
@@ -817,23 +817,23 @@ function setCd(key) { G.cooldowns[key] = G.day; }
 
 function playerGift(tid) {
   const p = player(), t = T(tid);
-  if (!cdReady('gift' + tid, 10)) return { ok: false, msg: `얼마 전에 예물을 보냈습니다. ${cdLeft('gift' + tid, 10)}일 뒤에 다시 보낼 수 있습니다.` };
+  if (!cdReady('gift' + tid, 10)) return { ok: false, msg: `얼마 전에 선물을 보냈습니다. ${cdLeft('gift' + tid, 10)}일 뒤에 다시 보낼 수 있습니다.` };
   if (!canAfford(p.res, GIFT_COST)) return { ok: false, msg: '자원이 부족합니다.' };
   pay(p.res, GIFT_COST); t.res.wood += 60; t.res.food += 60;
   const bonus = Math.round((12 + (pers(t).raid > 0 ? 6 : 0)) * mult('rel', p.id));
   addRel(p.id, tid, bonus); setCd('gift' + tid);
   emit('gift', { tid });
-  log('🎁', `${t.name}에 예물을 보냈다. (관계 +${bonus})`, 'diplo', 1, [p.id, tid]);
-  return { ok: true, msg: `${t.name}에 예물을 보냈습니다.` };
+  log('🎁', `${t.name}에 선물을 보냈다. (관계 +${bonus})`, 'diplo', 1, [p.id, tid]);
+  return { ok: true, msg: `${t.name}에 선물을 보냈습니다.` };
 }
 function playerMarriage(tid) {
   const p = player(), t = T(tid);
-  if (!cdReady('marry' + tid, 120)) return { ok: false, msg: `이미 혼약으로 맺어진 사이입니다. ${cdLeft('marry' + tid, 120)}일 뒤에 다시 청할 수 있습니다.` };
-  if (p.res.food < 80) return { ok: false, msg: '혼례에 쓸 식량 🌾80이 필요합니다.' };
+  if (!cdReady('marry' + tid, 120)) return { ok: false, msg: `얼마 전에 혼인을 제안했습니다. ${cdLeft('marry' + tid, 120)}일 뒤에 다시 제안할 수 있습니다.` };
+  if (p.res.food < 80) return { ok: false, msg: '결혼식에 쓸 식량 🌾80이 필요합니다.' };
   setCd('marry' + tid);
-  if (getRel(p.id, tid) < 10) { addRel(p.id, tid, -3); return { ok: false, msg: `${leaderTitle(t)}: "우리 사이는 아직 그만큼 가깝지 않소." (관계 10 이상 필요)` }; }
+  if (getRel(p.id, tid) < 10) { addRel(p.id, tid, -3); return { ok: false, msg: `${leaderTitle(t)}: "혼인할 만큼 가까운 사이는 아니오." (관계 10 이상 필요)` }; }
   p.res.food -= 80; addRel(p.id, tid, 25);
-  log('💍', `${j(p.name, '과')} ${t.name} 사이에 혼약이 맺어졌다.`, 'diplo', 2, [p.id, tid]);
+  log('💍', `${j(p.name, '과')} ${j(t.name, '이')} 혼인을 맺었다.`, 'diplo', 2, [p.id, tid]);
   return { ok: true };
 }
 function allianceActionKind(tid) {
@@ -853,16 +853,16 @@ function playerAllianceAction(tid) {
   const tp = pers(t), r = getRel(p.id, tid);
   if (kind === 'request') {
     const al = allianceOf(tid);
-    if (al.members.some(m => atWar(m, p.id))) return { ok: false, msg: `「${al.name}」의 맹원과 전쟁 중이라 받아들여지지 않습니다.` };
+    if (al.members.some(m => atWar(m, p.id))) return { ok: false, msg: `「${al.name}」의 동맹원과 전쟁 중이라 가입할 수 없습니다.` };
     const avg = avgRelMembers(p.id, al);
     if (avg >= 15 && getRel(p.id, al.leader) >= 10) { joinAlliance(p.id, al.id); return { ok: true, msg: `「${al.name}」에 가입했습니다.` }; }
-    return { ok: false, msg: `「${al.name}」의 맹원들이 아직 우리를 신뢰하지 않습니다. (맹원 평균 관계 ${Math.round(avg)}, 15 이상 필요)` };
+    return { ok: false, msg: `「${al.name}」에서 거절했습니다. 동맹원과의 평균 관계는 15 이상(지금 ${Math.round(avg)}), 맹주와의 관계는 10 이상이어야 합니다.` };
   }
   const need = 25 - 5 * tp.diplo;
-  if (r < need) return { ok: false, msg: `${leaderTitle(t)}: "더 깊은 신뢰가 쌓인 뒤에 논합시다." (관계 ${Math.round(need)} 이상 필요)` };
-  if (kind === 'found') { const al = createAlliance(p.id, tid); return { ok: true, msg: `「${al.name}」 결성을 선포했습니다.` }; }
+  if (r < need) return { ok: false, msg: `${leaderTitle(t)}: "조금 더 친해진 뒤에 이야기합시다." (관계 ${Math.round(need)} 이상 필요)` };
+  if (kind === 'found') { const al = createAlliance(p.id, tid); return { ok: true, msg: `「${al.name}」을 만들었습니다.` }; }
   joinAlliance(tid, allianceOf(p.id).id);
-  return { ok: true, msg: `${j(t.name, '이')} 우리 동맹에 합류했습니다.` };
+  return { ok: true, msg: `${j(t.name, '이')} 우리 동맹에 가입했습니다.` };
 }
 function peaceChanceLabel(tid) {
   const w = G.wars[relKey(G.playerId, tid)]; if (!w) return '';
@@ -878,13 +878,13 @@ function playerProposePeace(tid) {
   if (!atWar(p.id, tid)) return { ok: false, msg: '전쟁 중이 아닙니다.' };
   if (!cdReady('peace' + tid, 12)) return { ok: false, msg: `얼마 전에 거절당했습니다. ${cdLeft('peace' + tid, 12)}일 뒤에 다시 제안할 수 있습니다.` };
   const w = G.wars[relKey(p.id, tid)];
-  if (G.day - w.start < 15) { setCd('peace' + tid); return { ok: false, msg: `${leaderTitle(t)}: "전쟁은 이제 막 시작되었소."` }; }
+  if (G.day - w.start < 15) { setCd('peace' + tid); return { ok: false, msg: `${leaderTitle(t)}: "전쟁은 이제 막 시작됐소. 벌써 끝낼 수는 없소."` }; }
   const sRatio = blocStrength(tid) / Math.max(1, blocStrength(p.id));
   const score = (w.sc[p.id] || 0) - (w.sc[tid] || 0);
   const c = sRatio < 1.2 || score > 1 ? 0.85 : sRatio < 2 ? 0.45 : 0.15;
-  if (chance(c - 0.05 * pers(t).aggr)) { makePeace(p.id, tid); return { ok: true, msg: `${j(t.name, '과')} 화친을 맺었습니다.` }; }
+  if (chance(c - 0.05 * pers(t).aggr)) { makePeace(p.id, tid); return { ok: true, msg: `${j(t.name, '과')} 휴전했습니다.` }; }
   setCd('peace' + tid);
-  return { ok: false, msg: `${leaderTitle(t)}: "아직 끝나지 않았소."` };
+  return { ok: false, msg: `${leaderTitle(t)}: "아직 전쟁을 끝낼 생각이 없소."` };
 }
 function playerDeclareWar(tid) { declareWar(G.playerId, tid, 'player'); }
 function playerLeaveAlliance() { leaveAlliance(G.playerId, 'player'); }
@@ -1033,7 +1033,7 @@ function aiDiplomacy(t) {
     if (o && t.res.food > 200 && t.res.wood > 200) {
       t.res.food -= 50; t.res.wood -= 50; o.res.food += 50; o.res.wood += 50;
       addRel(me, o.id, 10);
-      if (o.isPlayer) log('🎁', `${tribeLabel(t)}의 영주 ${j(leaderTitle(t), '이')} 예물을 보내왔다. (🪵50 🌾50)`, 'diplo', 2, [me, o.id]);
+      if (o.isPlayer) log('🎁', `${tribeLabel(t)}의 영주 ${j(leaderTitle(t), '이')} 선물을 보냈다. (🪵50 🌾50)`, 'diplo', 2, [me, o.id]);
     }
   }
   // 5) 플레이어에게 오는 제안
@@ -1070,14 +1070,14 @@ function worldEvents() {
     const [a, b] = shuffle(ais);
     if (!atWar(a.id, b.id) && getRel(a.id, b.id) > 10) {
       addRel(a.id, b.id, 30);
-      log('💍', `${j(tribeLabel(a), '과')} ${tribeLabel(b)} 사이에 혼약이 맺어졌다. 혼례는 사흘 밤낮 이어졌다.`, 'diplo', 1, [a.id, b.id]);
+      log('💍', `${j(tribeLabel(a), '과')} ${j(tribeLabel(b), '이')} 혼인을 맺어 가까워졌다.`, 'diplo', 1, [a.id, b.id]);
     }
   }
   if (chance(0.12)) {
     const [a, b] = shuffle(ais);
     if (isNeighbor(a.id, b.id) && !atWar(a.id, b.id)) {
       addRel(a.id, b.id, -30);
-      log('😤', `${pick(FEUDS)} ${j(tribeLabel(a), '과')} ${tribeLabel(b)}의 사이가 험악해졌다.`, 'diplo', 1, [a.id, b.id]);
+      log('😤', `${pick(FEUDS)} ${j(tribeLabel(a), '과')} ${tribeLabel(b)}의 사이가 나빠졌다.`, 'diplo', 1, [a.id, b.id]);
     }
   }
 }
@@ -1178,7 +1178,7 @@ registerDefaults(g => {
     g.throneDay = Math.max(THRONE_DAY, g.day + 30);
     g.throneSince = g.day;
     if (v.owner < 0) {
-      v.name = '옛 왕도';
+      v.name = '옛 왕성';
       v.b = { lumber: 3, quarry: 3, farm: 3, barracks: 3, wall: 4 };
       v.units = { spear: 24, archer: 14, cav: 6 };
     }
@@ -1188,7 +1188,7 @@ const throneOpen = () => G.day >= G.throneDay;
 function throneTaken(t) {
   G.throneSince = G.day;
   if (!throneOpen()) return;
-  log('👑', `${j(tribeLabel(t), '이')} 옛 왕도를 차지하였다. 온 땅의 눈이 그 성벽으로 쏠렸다.`, 'war', 3, [t.id]);
+  log('👑', `${j(tribeLabel(t), '이')} 옛 왕성을 점령했다. 오래 지키면 왕이 된다.`, 'war', 3, [t.id]);
   if (!t.isPlayer) queueEvent('throneFoe', { from: t.id });
   else challengeCrown(2);
 }
@@ -1209,14 +1209,14 @@ function throneTick() {
   const v = G.villages[G.throne];
   if (G.day === G.throneDay) {
     G.throneSince = G.day;
-    log('👑', '옛 왕도의 성문이 백 년 만에 열렸다.', 'story', 3, [G.playerId]);
+    log('👑', '옛 왕성이 100년 만에 열렸다. 이제 공격할 수 있다.', 'story', 3, [G.playerId]);
     if (v.owner >= 0 && !T(v.owner).isPlayer) queueEvent('throneFoe', { from: v.owner }); else if (v.owner < 0) queueEvent('throneOpen', {});
   }
   if (!throneOpen() || v.owner < 0) return;
   if (tribeVillages(v.owner).length < crownNeed()) { G.throneSince = G.day; return; }   // 영지가 모자라면 처음부터 다시 셉니다
   const left = crownLeft();
   if (left === 15 && T(v.owner).isPlayer) challengeCrown(1);
-  if (left === 15) log('⏳', `${T(v.owner).isPlayer ? '우리' : T(v.owner).name}의 대관식까지 보름이 남았다.`, 'war', 3, [G.playerId]);
+  if (left === 15) log('⏳', `${T(v.owner).isPlayer ? '우리' : T(v.owner).name}의 대관식까지 15일 남았다.`, 'war', 3, [G.playerId]);
 }
 function monthlyTick() {
   for (const v of G.villages) if (v.owner === -1 && v.id !== G.throne && sumUnits(v.units) < 6 + G.day / 25) {
@@ -1225,7 +1225,7 @@ function monthlyTick() {
   }
   const dom = dominantTribe();
   if (dom !== (G.domId ?? -1)) {
-    if (dom >= 0 && dom !== G.domLogged) G.domLogged = dom, log('👀', `${j(tribeLabel(T(dom)), '이')} 지나치게 강성해졌다. 이웃 가문들이 경계하며 서로 손을 잡기 시작하였다.`, 'diplo', 2, [dom]);
+    if (dom >= 0 && dom !== G.domLogged) G.domLogged = dom, log('👀', `${j(tribeLabel(T(dom)), '이')} 너무 강해졌다. 이웃 가문들이 경계하며 서로 친해지기 시작했다.`, 'diplo', 2, [dom]);
     G.domId = dom;
   }
   for (const a of G.tribes) for (const b of G.tribes) if (a.id < b.id && a.alive && b.alive) {
@@ -1242,7 +1242,7 @@ function yearlyTick() {
   for (const t of G.tribes) if (t.alive) t.leader.age++;
   const y = G.day / YEAR_DAYS + 1;
   const top = G.tribes.filter(t => t.alive).sort((a, b) => tribeVillages(b.id).length - tribeVillages(a.id).length)[0];
-  log('🎆', `왕관 없는 시대 ${y}년이 밝았다. 가장 넓은 영토를 지닌 가문은 영지 ${tribeVillages(top.id).length}곳의 ${ida(tribeLabel(top))}.`, 'story', 1, []);
+  log('🎆', `${y}년이 되었다. 영지가 가장 많은 가문은 ${ida(tribeLabel(top), true)}. (${tribeVillages(top.id).length}곳)`, 'story', 1, []);
 }
 function checkVictory() {
   if (G.over) return;
@@ -1251,19 +1251,19 @@ function checkVictory() {
   if (!p.alive) { end({ win: false, kind: 'fall' }); return; }
   const king = G.villages[G.throne].owner;
   if (crownLeft() === 0) {
-    if (king === p.id) { log('🏆', `${j(leaderTitle(p), '이')} 옛 왕도에서 왕관을 썼다. 왕관 없는 시대가 끝났다.`, 'story', 3, [p.id]); end({ win: true, kind: 'crown' }); }
-    else { log('👑', `${tribeLabel(T(king))}의 영주 ${j(leaderTitle(T(king)), '이')} 왕관을 썼다.`, 'story', 3, [p.id]); end({ win: false, kind: 'other', by: king }); }
+    if (king === p.id) { log('🏆', `${j(leaderTitle(p), '이')} 옛 왕성에서 대관식을 올리고 왕이 되었다.`, 'story', 3, [p.id]); end({ win: true, kind: 'crown' }); }
+    else { log('👑', `${tribeLabel(T(king))}의 영주 ${j(leaderTitle(T(king)), '이')} 왕이 되었다.`, 'story', 3, [p.id]); end({ win: false, kind: 'other', by: king }); }
     return;
   }
   const mine = tribeVillages(p.id).length;
   if (mine >= Math.ceil(G.villages.length * 0.6)) {
-    log('🏆', `${j(tribeLabel(p), '이')} 이 땅의 대부분을 손에 넣었다. 새로운 왕조의 시작이었다.`, 'story', 3, [p.id]);
+    log('🏆', `${j(tribeLabel(p), '이')} 전체 영지의 60%를 차지하고 왕이 되었다.`, 'story', 3, [p.id]);
     end({ win: true, kind: 'conquest' }); return;
   }
   const al = allianceOf(p.id);
   const others = G.tribes.filter(t => t.alive && !t.isPlayer);
   if (al && al.leader === p.id && G.day > YEAR_DAYS * 2 && others.length && others.every(t => t.allianceId === al.id)) {
-    log('🏆', `살아남은 모든 가문이 「${al.name}」의 깃발 아래 하나가 되었다. 긴 평화가 찾아왔다.`, 'story', 3, [p.id]);
+    log('🏆', `살아남은 모든 가문이 「${al.name}」에 들어왔다. 맹주인 우리 영주가 왕이 되었다.`, 'story', 3, [p.id]);
     end({ win: true, kind: 'alliance' });
   }
 }

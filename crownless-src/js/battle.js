@@ -6,9 +6,9 @@
 // =====================================================
 const Battle = (() => {
   const TAC = {
-    charge: { name: '돌격', beats: 'shot',   unit: 'cav',    tells: ['적 기수들이 말에 오른다', '적진에서 돌격 나팔을 고른다', '적 선봉이 앞으로 나선다'] },
-    guard:  { name: '방진', beats: 'charge', unit: 'spear',  tells: ['적이 방패를 맞대어 세운다', '적 창병이 줄을 촘촘히 한다', '적이 말뚝을 박고 버틴다'] },
-    shot:   { name: '사격', beats: 'guard',  unit: 'archer', tells: ['적 궁수들이 활을 메긴다', '적이 화살통을 나누어 준다', '적 궁수들이 바람을 살핀다'] },
+    charge: { name: '돌격', beats: 'shot',   unit: 'cav',    tells: ['적 기병이 말에 올라탑니다', '적이 돌격 나팔을 불려고 합니다', '적의 맨 앞줄이 달릴 준비를 합니다'] },
+    guard:  { name: '방어', beats: 'charge', unit: 'spear',  tells: ['적이 방패를 나란히 세웁니다', '적 창병이 바짝 붙어 섭니다', '적이 앞에 말뚝을 박습니다'] },
+    shot:   { name: '사격', beats: 'guard',  unit: 'archer', tells: ['적 궁병이 활을 듭니다', '적 궁병이 화살통을 챙깁니다', '적 궁병이 거리를 재고 있습니다'] },
   };
   const KEYS = Object.keys(TAC), ROUNDS = 3;
   const counterOf = k => KEYS.find(x => TAC[x].beats === k);
@@ -17,11 +17,11 @@ const Battle = (() => {
   const GAIN = { win: 0.13, tie: 0.01, lose: -0.1 }, UNIT_GAIN = 0.03, MIN = 0.7, MAX = 1.42;
   const GUESS = { win: 0.5, tie: 0.2, lose: 0.3 };   // 남은 합의 승산을 어림할 때
   const NARR = {
-    win: { charge: '화살이 날기 전에 적 궁수 사이로 파고들었다', guard: '적의 돌격이 창벽 앞에서 멈추었다', shot: '빽빽한 방진 위로 화살이 쏟아졌다' },
-    lose: { charge: '돌격이 적의 창벽에 가로막혔다', guard: '화살비에 우리 방진이 흔들렸다', shot: '활을 당기기도 전에 적 기수가 들이닥쳤다' },
-    tie: { charge: '두 돌격대가 한복판에서 맞부딪쳤다', guard: '두 방진이 서로 노려보며 버티었다', shot: '하늘에서 화살이 엇갈렸다' },
+    win: { charge: '적이 활을 쏘기 전에 덮쳤습니다', guard: '적의 돌격을 막아 냈습니다', shot: '막고만 있는 적에게 화살을 퍼부었습니다' },
+    lose: { charge: '우리 돌격이 적의 방어에 막혔습니다', guard: '막고만 있다가 적의 화살에 당했습니다', shot: '활을 쏘기 전에 적이 덮쳤습니다' },
+    tie: { charge: '양쪽이 함께 돌격해 맞부딪쳤습니다', guard: '양쪽 모두 막기만 했습니다', shot: '양쪽이 서로 활을 쏘았습니다' },
   };
-  const VERDICT = { win: '우세', tie: '팽팽', lose: '열세' };
+  const VERDICT = { win: '성공', tie: '비김', lose: '실패' };
   let S = null;   // 지금 전투. 저장하지 않으므로 새로 열면 처음부터 다시 합니다
 
   const total = u => UNIT_KEYS.reduce((s, k) => s + ((u && u[k]) || 0), 0);
@@ -133,7 +133,7 @@ const Battle = (() => {
     const v = G.villages[a.to], att = T(a.owner), def = v.owner >= 0 ? T(v.owner) : null, attack = a.owner === G.playerId;
     const foeT = attack ? def : att, me = player();
     const foe = foeT ? { tribe: foeT, name: foeT.name, title: leaderTitle(foeT), lord: leaderName(foeT.leader), traits: foeT.leader.traits }
-      : { tribe: { color: '#75614a', emoji: '⚑' }, name: '주인 없는 땅', title: `${v.name}의 수비대`, lord: '수비대', traits: null };
+      : { tribe: { color: '#75614a', emoji: '⚑' }, name: '빈 땅', title: `${v.name}의 수비대`, lord: '수비대', traits: null };
     const oInfo = fn => (typeof Officers !== 'undefined' && typeof Officers[fn] === 'function' ? guard('officer', () => Officers[fn](attack ? a : v), null) : null);
     const officer = attack ? (a.officer != null ? oInfo('battleInfo') : null) : oInfo('defenderInfo');   // 방어 때는 그 영지에 머무는 가신
     return { g: G, a, v, attack, me, foe, officer, wall: v.b.wall, p: powers(a),
@@ -204,14 +204,14 @@ const Battle = (() => {
   function mount() {
     const v = S.v, o = S.officer;
     openModal(`<div class="bt" id="bt">
-      <div class="bt-title">${esc(v.name)} ${S.attack ? '공격' : '방어'}${v.id === G.throne ? ' <small>옛 왕도</small>' : ''}</div>
-      <div class="bt-heads">${who(S.me, leaderName(S.me.leader), total(S.mine), 0)}<div class="bt-odds"><small>승산</small><b></b></div>${who(S.foe.tribe, S.foe.lord, total(S.theirs), 1)}</div>
+      <div class="bt-title">${esc(v.name)} ${S.attack ? '공격' : '방어'}${v.id === G.throne ? ' <small>왕관이 걸린 전투</small>' : ''}</div>
+      <div class="bt-heads">${who(S.me, leaderName(S.me.leader), total(S.mine), 0)}<div class="bt-odds"><small>이길 확률</small><b></b></div>${who(S.foe.tribe, S.foe.lord, total(S.theirs), 1)}</div>
       <div class="bt-bar" style="--l:${S.me.color};--r:${S.foe.tribe.color}"><i></i></div>
       <div class="bt-stage">${sceneSvg()}<div class="bt-tag s0"></div><div class="bt-tag s1"></div><div class="bt-stamp"></div><div class="bt-cut"></div></div>
       <div class="bt-low"><div class="bt-say" aria-live="polite"></div>
-        <div class="bt-tacs">${KEYS.map(k => `<button class="btn bt-tac" data-t="${k}" disabled>${icon(k)}<b>${TAC[k].name}</b><span class="up">${j(TAC[TAC[k].beats].name, '을')} 이김</span><span class="dn">${TAC[counterOf(k)].name}에 짐</span>${share(S.mine, k) >= 0.3 ? `<em>${UNITS[TAC[k].unit].name} 덕에 강함</em>` : ''}</button>`).join('')}</div>
+        <div class="bt-tacs">${KEYS.map(k => `<button class="btn bt-tac" data-t="${k}" disabled>${icon(k)}<b>${TAC[k].name}</b><span class="up">${j(TAC[TAC[k].beats].name, '을')} 이김</span><span class="dn">${TAC[counterOf(k)].name}에 짐</span>${share(S.mine, k) >= 0.3 ? `<em>${UNITS[TAC[k].unit].name}이 많아 유리</em>` : ''}</button>`).join('')}</div>
         ${o && o.skill ? `<button class="btn bt-skill" ${S.skillUsed ? 'data-used="1"' : ''} disabled><span class="bt-oic">${art(o.icon)}</span><span><b>${esc(o.skill.name)}</b><small>${esc(o.name)} · ${esc(o.skill.desc || '')}</small></span></button>` : ''}
-        <div class="bt-foot"><span class="bt-pips" aria-label="지난 합의 결과"></span><button class="btn bt-skip">맡기기</button></div></div></div>`, 'battle');
+        <div class="bt-foot"><span class="bt-pips" aria-label="지난 전술 결과"></span><button class="btn bt-skip">바로 끝내기</button></div></div></div>`, 'battle');
     S.root = $('#bt');
     S.root.addEventListener('click', onClick);
     refresh();
@@ -229,7 +229,7 @@ const Battle = (() => {
     if (el.dataset.seen && was !== pct && !calm() && el.animate) el.animate([{ transform: 'scale(1.45)' }, { transform: 'none' }], 420);
     el.dataset.seen = 1;
     q('.bt-bar i').style.width = clamp(me / (me + S.p.foe) * 100, 6, 94) + '%';
-    q('.bt-pips').innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<i class="${S.marks[i] || ''}">${S.marks[i] ? VERDICT[S.marks[i]] : i + 1 + '합'}</i>`).join('');
+    q('.bt-pips').innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<i class="${S.marks[i] || ''}">${S.marks[i] ? VERDICT[S.marks[i]] : i + 1 + '차'}</i>`).join('');
   }
   function lock(on) {
     qa('.bt-tac').forEach(b => { b.disabled = on; });
@@ -253,7 +253,7 @@ const Battle = (() => {
     S.phase = 'choose';
     qa('.bt-tag').forEach(t => t.classList.remove('on'));
     q('.bt-stamp').className = 'bt-stamp';
-    say(p.tell + '.', p.odd ? `어딘가 어색하다. 속임수라면 <u>${TAC[bluffOf(p.shown)].name}</u>` : `십중팔구 <u>${TAC[p.shown].name}</u>`, p.odd ? 'odd' : 'sure');
+    say(p.tell + '.', p.odd ? `의심스러움: ${TAC[p.shown].name}인 척 <u>${TAC[bluffOf(p.shown)].name}</u>할 수 있음` : `거의 확실: <u>${TAC[p.shown].name}</u>`, p.odd ? 'odd' : 'sure');
     qa('.bt-tac').forEach(b => b.classList.remove('on'));
     lock(false);
   }
@@ -264,15 +264,15 @@ const Battle = (() => {
     S.picks.push(k); S.marks.push(r);   // 창이 닫혀도 이 합은 이미 정해졌습니다
     lock(true); btn.classList.add('on'); sound('tap');
     [k, p.real].forEach((t, i) => { const el = q('.bt-tag.s' + i); el.textContent = TAC[t].name; el.className = `bt-tag s${i} on`; });
-    say(p.bluff ? '속임수였다!' : '합이 시작된다.', `우리 ${TAC[k].name}, 적 ${TAC[p.real].name}`);
+    say(p.bluff ? '적의 속임수였습니다!' : '적이 예상대로 움직였습니다.', `우리 ${TAC[k].name}, 적 ${TAC[p.real].name}`);
     act(0, k, p.real); act(1, p.real, k);
     later(k === 'charge' || p.real === 'charge' ? 560 : 760, () => {
       sound('clash'); hit(k, p.real);
       thin(0, r === 'lose' ? 2 : r === 'tie' ? 1 : 0); thin(1, r === 'win' ? 2 : r === 'tie' ? 1 : 0);
     });
     later(1050, () => {
-      const st = q('.bt-stamp'); st.textContent = r === 'win' ? '우세!' : r === 'lose' ? '열세' : '팽팽'; st.className = 'bt-stamp on ' + r;
-      say(NARR[r][k] + '.', r === 'win' ? '전투력이 올랐다' : r === 'lose' ? '전투력이 떨어졌다' : '승부가 나지 않았다', r);
+      const st = q('.bt-stamp'); st.textContent = r === 'win' ? '성공!' : r === 'lose' ? '실패' : '비김'; st.className = 'bt-stamp on ' + r;
+      say(NARR[r][k] + '.', r === 'win' ? '우리 전투력이 올랐습니다' : r === 'lose' ? '우리 전투력이 떨어졌습니다' : '전투력이 거의 그대로입니다', r);
       refresh();
     });
     later(2150, next);
@@ -298,7 +298,7 @@ const Battle = (() => {
     S.res = settle(a, S.attack ? { att: m, def: 1 } : { att: 1, def: m });
     S.mul = m;
     if (fast || calm()) return result();
-    say('마지막 총공세!', '깃발이 일제히 앞으로 나아간다');
+    say('마지막 공격입니다!', '모든 병사가 한꺼번에 맞붙습니다');
     qa('.bt-tag').forEach(t => t.classList.remove('on')); q('.bt-stamp').className = 'bt-stamp';
     act(0, 'charge', 'charge'); act(1, 'charge', 'charge'); sound('march');
     later(560, () => { sound('clash'); hit('charge', 'charge'); });
@@ -354,14 +354,14 @@ const Battle = (() => {
     qa('.bt-tag').forEach(t => t.classList.remove('on'));
     const st = q('.bt-stamp'); st.textContent = win ? '승리' : '패배'; st.className = 'bt-stamp on end ' + (win ? 'win' : 'lose');
     let line;
-    if (atk) line = !win ? `우리 군은 ${j(nm, '을')} 넘지 못하고 흩어졌습니다.` : r.conquered ? `${nm}에 우리 깃발이 올랐습니다.` : `전리품 ${resStr(r.loot || {})}`;
-    else line = win ? `${j(nm, '을')} 지켜냈습니다.` : r.conquered ? `${j(nm, '이')} 적의 손에 넘어갔습니다.` : `빼앗긴 물자 ${resStr(r.loot || {})}`;
+    if (atk) line = !win ? `${j(nm, '을')} 공격했지만 졌습니다.` : r.conquered ? `${j(nm, '을')} 점령했습니다.` : `얻은 전리품 ${resStr(r.loot || {})}`;
+    else line = win ? `${j(nm, '을')} 지켜 냈습니다.` : r.conquered ? `${j(nm, '을')} 적에게 빼앗겼습니다.` : `빼앗긴 자원 ${resStr(r.loot || {})}`;
     const w = S.marks.filter(m => m === 'win').length, l = S.marks.filter(m => m === 'lose').length, pct = Math.round(((S.mul || 1) - 1) * 100);
     const loss = (t, had, u) => `<div><small>${t} 손실</small><b>${total(u)}<i> / ${had}</i></b><span>${unitsStr(u)}</span></div>`;
     const ad = !win && G.rally && G.rally.id === S.a.id && typeof adBtn === 'function' ? guard('ad', () => adBtn('battle_rally', { data: { id: S.a.id } }), '') || '' : '';
     q('.bt-low').innerHTML = `<div class="bt-line ${win ? 'win' : 'lose'}">${esc(line)}</div>
       <div class="bt-loss">${loss('아군', total(S.mine), mineLost)}${loss('적군', total(S.theirs), foeLost)}</div>
-      ${S.marks.length ? `<div class="bt-sum">전술 ${w}승 ${S.marks.length - w - l}무 ${l}패${S.skillUsed ? ', 가신의 기술' : ''} · 전투력 ${pct >= 0 ? '+' : '-'}${Math.abs(pct)}%</div>` : ''}
+      ${S.marks.length ? `<div class="bt-sum">전술 ${w}승 ${S.marks.length - w - l}무 ${l}패${S.skillUsed ? ', 가신 기술 사용' : ''} · 우리 전투력 ${pct >= 0 ? '+' : '-'}${Math.abs(pct)}%</div>` : ''}
       ${ad ? `<div class="bt-ad">${ad}</div>` : ''}<button class="btn primary big bt-ok" disabled>확인</button>`;
     // 맡기기를 두 번 누르다 결과를 지나치지 않게 잠깐 잠가 둡니다
     const ok = q('.bt-ok'); setTimeout(() => { ok.disabled = false; if (ok.isConnected) ok.focus({ preventScroll: true }); }, 450);
@@ -373,7 +373,7 @@ const Battle = (() => {
     if (g.rally === undefined) g.rally = null;
     if (typeof document !== 'undefined') g.battleHook = true;
   });
-  const autoText = () => `전투 장면 ${G.autoBattle ? '꺼짐: 바로 결과만 봅니다' : '켜짐: 전술을 직접 고릅니다'}`;
+  const autoText = () => `전투 화면 ${G.autoBattle ? '꺼짐: 결과만 바로 봅니다' : '켜짐: 전술을 직접 고릅니다'}`;
   registerCard('menu', () => (G ? `<button class="btn bt-auto" data-act="battle:auto" aria-pressed="${!G.autoBattle}">${autoText()}</button>` : ''), 40);
   registerAct('battle:auto', () => {
     G.autoBattle = !G.autoBattle;
@@ -382,15 +382,15 @@ const Battle = (() => {
   });
   const canRally = ds => !!(G && !G.over && G.rally && !G.rally.used && G.day - G.rally.day <= 30 && (!ds || ds.id == null || +ds.id === G.rally.id) && tribeVillages(G.playerId).length);
   registerAd('battle_rally', {
-    label: () => '흩어진 병사 절반 되찾기', perGame: 3, can: canRally,
+    label: () => '잃은 병사 절반 되찾기', perGame: 3, can: canRally,
     reward: ds => {
       if (!canRally(ds)) return;
       const y = G.rally, home = capital(G.playerId) || nearestOwnVillage(G.playerId, y);
       y.used = true;
       addUnits(home.units, y.units);   // 주둔 한도를 넘어도 받아 줍니다
-      log('🏳️', `${y.name}에서 흩어졌던 병사들이 ${j(home.name, '으로')} 돌아왔다. (${unitsStr(y.units)})`, 'battle', 2, [G.playerId]);
+      log('🏳️', `${y.name}에서 잃은 병사 일부가 ${j(home.name, '으로')} 돌아왔다. (${unitsStr(y.units)})`, 'battle', 2, [G.playerId]);
       const box = typeof document !== 'undefined' && document.querySelector('.bt-ad');
-      if (box) box.innerHTML = `<div class="bt-back">${esc(home.name)}에 ${unitsStr(y.units)} 돌아왔습니다</div>`;
+      if (box) box.innerHTML = `<div class="bt-back">${esc(home.name)}에 병사들이 돌아왔습니다. ${unitsStr(y.units)}</div>`;
       if (typeof saveGame === 'function') saveGame();
       markDirty();
     },
@@ -399,7 +399,7 @@ const Battle = (() => {
   registerCard('overview', () => {
     if (!canRally() || typeof adBtn !== 'function') return '';
     const b = adBtn('battle_rally', { data: { id: G.rally.id } });
-    return b ? `<div class="card note bt-rally"><h3>흩어진 병사들</h3><p class="small">${esc(G.rally.name)}에서 패한 병사들이 떠돌고 있습니다. 불러 모으면 ${unitsStr(G.rally.units)} 돌아옵니다.</p>${b}</div>` : '';
+    return b ? `<div class="card note bt-rally"><h3>잃은 병사 되찾기</h3><p class="small">${esc(G.rally.name)} 전투에서 잃은 병사의 절반을 되찾을 수 있습니다. 돌아올 병사: ${unitsStr(G.rally.units)}</p>${b}</div>` : '';
   }, 30);
 
   return { open, auto, busy, simulate, planFoe, oddsOf, lopsided };
